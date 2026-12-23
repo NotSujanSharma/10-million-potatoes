@@ -46,6 +46,16 @@ def sfx():
     w = sweep(90, 1400, 1.5) * np.linspace(0, 1, int(1.5 * SR)) * .4 + noise(1.5, 300, 5000) * np.linspace(0, .5, int(1.5 * SR)) ** 2; save("prestige", fade(np.concatenate([w, bell(1046, 1.4, 3) + bell(784, 1.4, 3) + bell(523, 1.4, 3)])), .75)
     t = T(1.3); save("frenzy", fade(sum(np.sin(2 * np.pi * np.cumsum(f * (1 + .5 * np.minimum(1, t * 1.6))) / SR) for f in (220, 277, 330)) * np.minimum(1, t * 9) * np.exp(-1.4 * t)), .6)
     save("boom", fade(sweep(120, 32, 1.4, 2.6) + .5 * noise(1.4, 40, 900) * env(int(1.4 * SR), .002, 4)), .9); save("thud", fade(sweep(150, 55, .14, 22)), .6)
+    # roller shutter: slats clattering past the drum, then the rail hitting the sill
+    n = int(1.05 * SR); x = np.zeros(n); k = 0.
+    while k < .84:
+        d = .05; hit = noise(d, 700, 5200) * env(int(d * SR), .001, 95) + .8 * bell(310 + 60 * rng.random(), d, 60)[:int(d * SR)]; a = int(k * SR); x[a:a + len(hit)] += hit * (.55 + .45 * rng.random()); k += .020 + .016 * abs(k / .42 - 1)
+    a = int(.86 * SR); hit = sweep(140, 48, .19, 18) * 1.5 + noise(.19, 120, 1800) * env(int(.19 * SR), .001, 26); x[a:a + len(hit)] += hit[:n - a]; save("shutter", fade(x + .12 * noise(1.05, 60, 400)[:n]), .6)
+    # till printer: seven quick line feeds
+    x = np.zeros(int(.62 * SR))
+    for i in range(7):
+        d = .055; hit = noise(d, 1800, 7000) * env(int(d * SR), .001, 48) * (.7 + .3 * np.sign(np.sin(2 * np.pi * 190 * T(d)))); a = int(i * .08 * SR); x[a:a + len(hit)] += hit
+    save("print", fade(x), .4)
 
 def ks(f, d, bright=.5, decay=.996):   # plucked string (vectorised Karplus-Strong, one period per step)
     p = int(SR / f); n = int(d * SR); buf = filt(rng.uniform(-1, 1, p * 4), None, 1200 + 7000 * bright)[:p]; out = np.empty(n + p); i = 0

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://qj7ivs6hqfkp"
-path="res://.godot/imported/bowl.glb-e10fdff2c6267639d2f63369a204b11e.scn"
+uid="uid://bqog6fmw2pylg"
+path="res://.godot/imported/counter.glb-c466fbc1006f4fb06024045adc729bd9.scn"
 
 [deps]
 
-source_file="res://models/bowl.glb"
-dest_files=["res://.godot/imported/bowl.glb-e10fdff2c6267639d2f63369a204b11e.scn"]
+source_file="res://models/counter.glb"
+dest_files=["res://.godot/imported/counter.glb-c466fbc1006f4fb06024045adc729bd9.scn"]
 
 [params]
 

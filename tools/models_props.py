@@ -23,18 +23,56 @@ def peeler(m):  # blade at origin, handle goes up/right
     m.box((.5, .05, .012), (0, 0, .02), "steel*", bevel=.004); m.box((.5, .05, .012), (0, .06, .02), "steel*", bevel=.004)
     for x in (-.25, .25): m.rod((x, .03, .02), (x * .72, .06, .34), .022, "steel*")
     m.rod((-.18, .06, .34), (.18, .06, .34), .028, "steel*")
-    m.rod((0, .06, .34), (0, .09, .55), .035, "steel*"); m.cyl(.075, .72, (0, .14, .92), "red", rot=(-.1, 0, 0), r2=.095, bevel=.03)
-    m.ring(.085, .014, (0, .1, .58), "yellow", rot=(-.1, 0, 0)); m.ball(.03, (0, .18, 1.25), "white")
+    m.rod((0, .06, .34), (0, .09, .55), .035, "steel*"); m.cyl(.062, .16, (0, .105, .62), "steel*", rot=(-.1, 0, 0), r2=.075, bevel=.01)
+    m.cyl(.074, .34, (0, .13, .86), "red", rot=(-.1, 0, 0), r2=.098, bevel=.012); m.cyl(.098, .34, (0, .165, 1.2), "red", rot=(-.1, 0, 0), r2=.078, bevel=.05)
+    for z in (.8, .98, 1.16): m.ring(.092, .007, (0, .06 + z * .085 + .006, z), "dred", rot=(-.1, 0, 0), v=24)
+    m.ring(.05, .012, (0, .2, 1.39), "steel*", rot=(0, PI / 2, 0), v=18)
 @model
 def board(m):
-    m.box((3.3, 1.9, .12), (0, 0, .06), "lwood", bevel=.05)
-    for i in range(4): m.box((3.2, .012, .004), (0, -.66 + i * .44, .1215), "wood", bevel=0)
-    m.box((.5, .16, .02), (1.32, 0, .115), "dbrown", bevel=.008)
+    m.box((3.3, 1.9, .13), (0, 0, .065), "lwood", bevel=.045)
+    for i in range(6): m.box((3.31, .008, .02), (0, -.68 + i * .272, .122), "wood", bevel=0)
+    m.ring(.72, .018, (0, 0, .124), "wood", scale=(1.95, 1.05, .5), v=64)
+    m.cyl(.11, .15, (1.42, 0, .065), "dbrown", v=24); m.ring(.12, .012, (1.42, 0, .131), "wood", v=24)
 @model
-def table(m):
-    m.box((6.2, 2.9, .2), (0, 0, .9), "wood", bevel=.06); m.box((5.7, 2.4, .3), (0, 0, .68), "brown", bevel=.03)
-    for x in (-2.7, 2.7):
-        for y in (-1.05, 1.05): m.box((.24, .24, .8), (x, y, .4), "brown", bevel=.04)
+def counter(m):  # the worktop you stand at: runs past both edges of the screen
+    for i in range(4): m.box((4.98, 4.5, .2), (-7.5 + i * 5, .05, -.1), "terrazzo", bevel=.012)
+    m.box((20, .09, .19), (0, 2.34, -.1), "steel*", bevel=.02); m.box((19.8, .3, 1.), (0, 2.12, -.7), "dgreen", bevel=.02)
+@model
+def dressing(m):  # what lives on the counter around the board
+    # enamel bowl of peeled potatoes
+    b = (-2.62, .0, 0); m.cyl(.36, .34, (b[0], b[1], .2), "enamel", r2=.64, v=44, bevel=.02); m.ring(.64, .032, (b[0], b[1], .37), "navy", v=48); m.ring(.36, .03, (b[0], b[1], .03), "navy", v=36); m.cyl(.58, .02, (b[0], b[1], .33), "zinc", v=36)
+    k = random.Random(2)
+    for i in range(6): a = i * 1.047; m.spud(.2, (b[0] + math.cos(a) * .33, b[1] + math.sin(a) * .33, .42), "flesh", rot=(0, 0, a * 1.7), seed=i)
+    for i in range(3): a = i * 2.1 + .4; m.spud(.2, (b[0] + math.cos(a) * .15, b[1] + math.sin(a) * .15, .6), "flesh", rot=(.2, .1, a), seed=i + 7)
+    # basket of raw ones behind it
+    c = (-3.95, .75, 0); m.box((1.3, .9, .05), (c[0], c[1], .05), "wood", bevel=.01)
+    for z in (.14, .34, .54):
+        for s_ in (-1, 1): m.box((1.36, .05, .14), (c[0], c[1] + s_ * .45, z), "lwood", bevel=.012); m.box((.05, .9, .14), (c[0] + s_ * .66, c[1], z), "lwood", bevel=.012)
+    for sx in (-1, 1):
+        for sy in (-1, 1): m.box((.08, .08, .66), (c[0] + sx * .61, c[1] + sy * .4, .33), "brown", bevel=.01)
+    for i in range(18): m.spud(.19, (c[0] + k.uniform(-.48, .48), c[1] + k.uniform(-.28, .28), .5 + .16 * (i // 8) + k.uniform(0, .06)), rot=(k.uniform(-.4, .4), k.uniform(-.4, .4), k.uniform(0, 6)), seed=i)
+    # fries, salt, towel
+    m.fries((2.42, .1, 0), .56, .72, n=22); m.fries((3.1, .55, 0), .46, .6, seed=5, n=18)
+    m.cyl(.15, .36, (1.98, .95, .19), "enamel", r2=.125, v=24, bevel=.01); m.cyl(.13, .1, (1.98, .95, .41), "steel*", r2=.09, v=24, bevel=.02); m.cyl(.152, .05, (1.98, .95, .12), "navy", r2=.147, v=24)
+    [m.ball(.014, (1.98 + .05 * math.cos(i * 1.26), .95 + .05 * math.sin(i * 1.26), .462), "black", v=8) for i in range(5)]
+    t = (3.35, -.95, 0)
+    for z, w, d in ((.02, 1.5, 1.), (.055, 1.46, .96), (.09, 1.42, .92)): m.box((w, d, .038), (t[0], t[1], z), "towel", rot=(0, 0, -.22), bevel=.016)
+    for i in (-.52, -.44, .44, .52): m.box((.045, .925, .004), (t[0] + i * math.cos(.22), t[1] - i * math.sin(.22), .111), "stripe", rot=(0, 0, -.22), bevel=0)
+@model
+def conveyor(m):  # long belt that carries potatoes through all three stages
+    m.box((10.2, .62, .07), (0, 0, .335), "black", bevel=.01); m.box((10.1, .5, .1), (0, 0, .24), "dgrey", bevel=.01)
+    for s_ in (-1, 1): m.box((10.4, .07, .2), (0, s_ * .36, .31), "dgreen", bevel=.02); m.box((10.42, .085, .03), (0, s_ * .36, .415), "steel*", bevel=.008)
+    for x in (-5.12, 5.12): m.cyl(.12, .64, (x, 0, .29), "steel*", rot=(PI / 2, 0, 0), v=24)
+    for i in range(27): m.cyl(.045, .6, (-4.94 + i * .38, 0, .17), "steel*", rot=(PI / 2, 0, 0), v=12)
+    for i in range(6):
+        x = -4.7 + i * 1.88
+        for s_ in (-1, 1): m.box((.1, .08, .3), (x, s_ * .3, .12), "dsteel", bevel=.01); m.cyl(.09, .04, (x, s_ * .3, .02), "black", v=14)
+    for x, t in ((-2.75, "PEEL"), (0, "FRY"), (2.75, "SELL")):
+        m.box((.98, .035, .27), (x, -.42, .27), "enamel", bevel=.02); m.box((.92, .04, .215), (x, -.421, .27), "plate", bevel=.012); m.text(t, (x, -.443, .27), .19, "cream", depth=.004)
+        for q in (-.42, .42): m.cyl(.014, .05, (x + q, -.43, .27), "steel*", rot=(PI / 2, 0, 0), v=10)
+@model
+def plate(m):  # little enamel number plate on the lip of each terrace
+    m.box((.5, .03, .24), (0, 0, 0), "enamel", bevel=.012); m.box((.455, .034, .195), (0, 0, 0), "plate", bevel=.01)
 @model
 def carton(m): m.fries((0, 0, 0), .5, .62, n=20)
 @model
@@ -248,4 +286,4 @@ if "--" in sys.argv:
     if a and "/" in a[0]: k, n = map(int, a[0].split("/")); names = names[k::n]
     elif a: names = a
 for n in names:
-    m = Model(n); R[n](m); m.export()
+    m = Model(n); R[n](m); m.export(reach=.9 if n in ("counter", "dressing", "conveyor") else .55, floor=n != "counter", step=0 if n.startswith(("potato_", "item_")) else .3)

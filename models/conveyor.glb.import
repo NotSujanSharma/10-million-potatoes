@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b2c3qs36q67i8"
-path="res://.godot/imported/table.glb-3be5313d7e6d399de8beb382bbc874dc.scn"
+uid="uid://cw1xektl6kcsa"
+path="res://.godot/imported/conveyor.glb-69926bb1289823df8cd2e3da0ead922f.scn"
 
 [deps]
 
-source_file="res://models/table.glb"
-dest_files=["res://.godot/imported/table.glb-3be5313d7e6d399de8beb382bbc874dc.scn"]
+source_file="res://models/conveyor.glb"
+dest_files=["res://.godot/imported/conveyor.glb-69926bb1289823df8cd2e3da0ead922f.scn"]
 
 [params]
 

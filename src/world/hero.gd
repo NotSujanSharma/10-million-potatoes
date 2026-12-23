@@ -24,6 +24,7 @@ var chop: CPUParticles3D
 var ribbon: MeshInstance3D
 var crown: Node3D
 var enabled := true
+var paused := false   # a dialog or the shutter is in front
 
 var _mask := PackedByteArray()
 var _img: Image
@@ -179,7 +180,7 @@ func _process(dt: float) -> void:
 	_age += dt; _busy = maxf(0.0, _busy - dt)
 	if not is_visible_in_tree(): return
 	if Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT) == false and _down and not OS.get_cmdline_user_args().has("--bot"): _down = false; _detach()
-	var active: bool = enabled and (_down or Game.settings.hover) and not _spin and _busy <= 0.0
+	var active: bool = enabled and not paused and (_down or Game.settings.hover) and not _spin and _busy <= 0.0
 	var moved := _mouse.distance_to(_pmouse); var got := 0; var hit_any := false
 	_vel = _vel.lerp((_mouse - _pmouse) / maxf(dt, 0.001), 0.35)
 	var radius := 0.36 * Game.brush * (1.45 if Game.frenzy > 0.0 else 1.0)
@@ -294,7 +295,7 @@ func _settle(dt: float) -> void:
 	for f in _fallen:
 		if f.rest: continue
 		var n: MeshInstance3D = f.n; f.v.y -= 11.0 * dt; n.global_position += f.v * dt; n.rotate_x(f.w.x * dt); n.rotate_z(f.w.z * dt)
-		var on_table: bool = absf(n.global_position.x - global_position.x) < 2.6 and absf(n.global_position.z - global_position.z) < 1.3
+		var on_table: bool = absf(n.global_position.x - global_position.x) < 6.0 and absf(n.global_position.z - global_position.z) < 1.3
 		if on_table and f.v.y < 0 and n.global_position.y < f.floor + 0.1: f.rest = true; n.global_position.y = f.floor + 0.08; n.scale = Vector3(1, 0.7, 1)
 		elif n.global_position.y < -4.0: f.rest = true; n.visible = false
 

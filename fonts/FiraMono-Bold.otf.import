@@ -2,13 +2,13 @@
 
 importer="font_data_dynamic"
 type="FontFile"
-uid="uid://bybwp64v4iefr"
-path="res://.godot/imported/FiraSansCondensed-Heavy.otf-5db001828d78b18e37e002023e01be1e.fontdata"
+uid="uid://dul4qg1o062lh"
+path="res://.godot/imported/FiraMono-Bold.otf-54eecb341ddb40a460a30903e193d530.fontdata"
 
 [deps]
 
-source_file="res://fonts/FiraSansCondensed-Heavy.otf"
-dest_files=["res://.godot/imported/FiraSansCondensed-Heavy.otf-5db001828d78b18e37e002023e01be1e.fontdata"]
+source_file="res://fonts/FiraMono-Bold.otf"
+dest_files=["res://.godot/imported/FiraMono-Bold.otf-54eecb341ddb40a460a30903e193d530.fontdata"]
 
 [params]
 

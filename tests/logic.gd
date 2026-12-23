@@ -13,7 +13,7 @@ func _ready() -> void:
 	for id in Data.upgrades(): if not ResourceLoader.exists("res://icons/%s.png" % Data.upgrades()[id].icon): miss.append(id)
 	for id in Data.SPUDS: if not ResourceLoader.exists("res://icons/spud_%s.png" % id): miss.append(id)
 	for e in Data.ERAS: if not ResourceLoader.exists("res://models/%s.glb" % e.model) or not ResourceLoader.exists("res://audio/music_%s.ogg" % e.music): miss.append(e.name)
-	for p in Data.PERKS: if not ResourceLoader.exists("res://icons/%s.png" % Shop.PerkTree.ICON[p]) or (Data.PERKS[p][5] != "" and not Data.PERKS.has(Data.PERKS[p][5])): miss.append(p)
+	for p in Data.PERKS: if not ResourceLoader.exists("res://icons/%s.png" % Shop.PerkMap.ICON[p]) or (Data.PERKS[p][5] != "" and not Data.PERKS.has(Data.PERKS[p][5])): miss.append(p)
 	ok(miss.is_empty(), "every upgrade, variety, location and perk has its assets %s" % [miss])
 	for a in Data.ACHIEVEMENTS: ids["%s%d" % [a[0], int(a[1])]] = true
 	ok(ids.size() == Data.ACHIEVEMENTS.size(), "achievement keys are unique")

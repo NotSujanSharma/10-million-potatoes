@@ -39,7 +39,9 @@ def bell(m): m.ball(.45, (0, 0, .3), "gold*", scale=(1, 1, .9)); m.cyl(.55, .1, 
 def clock(m): m.cyl(.5, .2, (0, 0, .55), "red", rot=(PI / 2, 0, 0), bevel=.04); m.cyl(.41, .22, (0, 0, .55), "white", rot=(PI / 2, 0, 0)); m.box((.05, .03, .32), (0, -.12, .69), "black"); m.box((.24, .03, .05), (.1, -.12, .55), "black"); [m.ball(.15, (x, 0, 1.05), "yellow", v=14) for x in (-.3, .3)]; [m.limb((x, 0, .15), (x * 1.3, 0, .03), .05, "dbrown") for x in (-.28, .28)]
 def contract(m): m.box((.75, .05, 1.), (0, 0, .55), "cream", rot=(-.12, 0, .1), bevel=.01); [m.box((.5, .03, .04), (0, -.05 + i * .012, .85 - i * .13), "dgrey", rot=(-.12, 0, .1), bevel=0) for i in range(4)]; m.cyl(.12, .05, (.2, -.1, .25), "red", rot=(PI / 2 - .12, 0, .1))
 def cash(m): [m.cyl(.34, .1, (.03 * (i % 2), 0, .06 + i * .11), "gold*", bevel=.02) for i in range(6)]; m.cyl(.34, .1, (.5, -.2, .06), "gold*", bevel=.02)
-def star(m): m.spud(.42, (0, 0, .5), "gold*", seed=3); m.ring(.6, .04, (0, 0, .5), "yellow!", rot=(1.2, .3, 0))
+def star(m):   # the Golden Spud wears a crown, so it can't be mistaken for a yellow potato
+    m.spud(.46, (0, 0, .5), "gold*", seed=3); m.cyl(.25, .12, (0, 0, .93), "red", v=20)
+    for i in range(6): a = i * PI / 3; m.cyl(.085, .24, (.22 * math.cos(a), .22 * math.sin(a), 1.08), "gold*", r2=.01, v=8); m.ball(.045, (.22 * math.cos(a), .22 * math.sin(a), 1.22), "white", v=10)
 def lock(m): m.box((.75, .3, .6), (0, 0, .32), "gold*", bevel=.06); m.ring(.24, .06, (0, 0, .64), "steel*", rot=(PI / 2, 0, 0)); m.cyl(.08, .05, (0, -.16, .36), "black", rot=(PI / 2, 0, 0)); m.box((.05, .05, .18), (0, -.16, .26), "black")
 for n in "salt ketchup mayo vinegar cajun cheese gravy truffle tallow goldleaf dragon stardust crinkle shoestring waffle curly fractal spud whistle coffee bell clock contract cash star lock".split():
     m = Model("i_" + n); globals()[n](m); m.export()

@@ -1,7 +1,7 @@
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from lib import *
-PAL.update(wall1="BFE0CF", wall2="AFD4C2", plank1="C98F56", plank2="BC8049", tile1="F3E3C3", tile2="C94B3F", grass="7CB850", grass2="69A544", dirt="C9A06A",
-           night="1E1B3A", night2="2B2750", night3="393465", win="FFD777", cloud="FFF3DC", cloud2="FFE2B0", fwall="7F8C93", fwall2="6B777E", glasspane="CFE9EE", brick2="A64A35", leaf="4F9A47", leaf2="6DB650")
+PAL.update(pane="8FB6BE", wall1="A9C6B4", wall2="9DBBA9", plank1="96683F", plank2="8A5E39", tile1="E9DFC8", tile2="2D5950", grass="7E9F4A", grass2="6C8E42", dirt="C9A06A",
+           night="1E1B3A", night2="2B2750", night3="393465", win="FFD777", cloud="FFF3DC", cloud2="FFE2B0", fwall="75858A", fwall2="66757A", glasspane="CFE9EE", brick2="A64A35", leaf="557F3E", leaf2="6F9648")
 E = {}
 def env(f): E[f.__name__] = f; return f
 W = 15  # half width
@@ -17,9 +17,9 @@ def shelf(m, x, y, z, w, items):
 
 @env
 def env_kitchen(m):
-    for i in range(20): m.box((1.5, 18, .2), (-W + .75 + i * 1.5, 4, -.1), "plank1" if i % 2 else "plank2", bevel=.015)
-    for i in range(20): m.box((1.5, .2, 9), (-W + .75 + i * 1.5, 11.5, 4.5), "wall1" if i % 2 else "wall2", bevel=0)
-    m.box((30, .25, .5), (0, 11.35, .25), "white"); m.box((30, .22, .16), (0, 11.35, 2.9), "white")
+    for i in range(32): m.box((1.5, 18, .2), (-24 + .75 + i * 1.5, 4, -.1), "plank1" if i % 2 else "plank2", bevel=.015)
+    for i in range(32): m.box((1.5, .2, 9), (-24 + .75 + i * 1.5, 11.5, 4.5), "wall1" if i % 2 else "wall2", bevel=0)
+    m.box((48, .25, .5), (0, 11.35, .25), "white"); m.box((48, .22, .16), (0, 11.35, 2.9), "white")
     # window
     m.box((4.4, .2, 3.3), (0, 11.38, 4.55), "white", bevel=.05); m.box((4., .1, 2.9), (0, 11.26, 4.55), "sky!", bevel=0); m.box((.12, .16, 2.9), (0, 11.2, 4.55), "white"); m.box((4., .16, .12), (0, 11.2, 4.55), "white"); m.box((4.8, .5, .14), (0, 11.15, 2.90), "white")
     for s in (-1, 1):
@@ -59,9 +59,9 @@ def env_stand(m):
 
 @env
 def env_diner(m):
-    for i in range(15):
-        for j in range(9): m.box((2, 2, .2), (-14 + i * 2, -4 + j * 2, -.1), "tile1" if (i + j) % 2 else "tile2", bevel=0)
-    m.box((30, .3, 9), (0, 11.6, 4.5), "cream", bevel=0); m.box((30, .34, 2.4), (0, 11.56, 1.2), "red", bevel=0); [m.box((30, .4, .1), (0, 11.5, z), "steel*") for z in (2.4, 2.65)]
+    for i in range(23):
+        for j in range(9): m.box((2, 2, .2), (-22 + i * 2, -4 + j * 2, -.1), "tile1" if (i + j) % 2 else "tile2", bevel=0)
+    m.box((46, .3, 9), (0, 11.6, 4.5), "cream", bevel=0); m.box((46, .34, 2.4), (0, 11.56, 1.2), "red", bevel=0); [m.box((46, .4, .1), (0, 11.5, z), "steel*") for z in (2.4, 2.65)]
     m.box((6.6, .25, 2.2), (0, 11.35, 5.0), "black", bevel=.1); m.text("FRIES", (-.1, 11.15, 5.05), 1.75, "red!", depth=.08); m.ring(1, .05, (0, 11.18, 5.0), "yellow!", rot=(PI / 2, 0, 0), scale=(3.4, 1.12, 1), v=48)
     m.text("OPEN 24 HOURS", (0, 11.18, 3.5), .42, "teal!")
     for s in (-1, 1):
@@ -75,13 +75,13 @@ def env_diner(m):
 
 @env
 def env_factory(m):
-    m.box((40, 24, .2), (0, 6, -.1), "concrete", bevel=0)
+    m.box((60, 24, .2), (0, 6, -.1), "concrete", bevel=0)
     for i in range(30): m.box((.5, .55, .02), (-14.5 + i, -.6, .015), "yellow" if i % 2 else "black", rot=(0, 0, .5), bevel=0)
-    for i in range(10): m.box((3, .3, 10), (-13.5 + i * 3, 11.8, 5), "fwall" if i % 2 else "fwall2", bevel=.02)
+    for i in range(16): m.box((3, .3, 11), (-22.5 + i * 3, 11.8, 5), "fwall" if i % 2 else "fwall2", bevel=.02)
     for i in range(4):
-        x = -6.6 + i * 4.4; m.box((3.3, .2, 3.), (x, 11.6, 6.2), "dgrey"); m.box((3.05, .22, 2.75), (x, 11.57, 6.2), "glasspane!" if False else "sky", bevel=0)
+        x = -6.6 + i * 4.4; m.box((3.3, .2, 3.), (x, 11.6, 6.2), "dgrey"); m.box((3.05, .22, 2.75), (x, 11.57, 6.2), "pane!", bevel=0)
         [m.box((.07, .3, 2.8), (x - 1.5 + k * .75, 11.53, 6.2), "dgrey", bevel=0) for k in range(5)]; [m.box((3.1, .3, .07), (x, 11.53, 5.3 + k * .9), "dgrey", bevel=0) for k in range(3)]
-    for z, c, r in ((3.7, "red", .22), (4.25, "orange", .16), (8.4, "steel*", .3)): m.rod((-14, 11.1, z), (14, 11.1, z), r, c); [m.cyl(r * 1.35, .18, (-12 + i * 4, 11.1, z), "dgrey", rot=(0, PI / 2, 0)) for i in range(7)]
+    for z, c, r in ((3.7, "red", .22), (4.25, "orange", .16), (8.4, "steel*", .3)): m.rod((-23, 11.1, z), (23, 11.1, z), r, c); [m.cyl(r * 1.35, .18, (-12 + i * 4, 11.1, z), "dgrey", rot=(0, PI / 2, 0)) for i in range(7)]
     for s in (-1, 1):
         for i, y in enumerate((9.4, 6.2, 3.)): m.cyl(1.15, 4 - i * .7, (s * 9.4, y, 2 - i * .35), "steel*", v=30, bevel=.1); m.ball(1.15, (s * 9.4, y, 4 - i * .7), "red" if i % 2 else "yellow", scale=(1, 1, .4)); m.ring(1.17, .05, (s * 9.4, y, 1.4), "dgrey"); m.spud(.3, (s * 8.25, y - .15, 2.), seed=i, rot=(0, 0, 1.57))
         m.rod((s * 7.4, 10.9, 0), (s * 7.4, 10.9, 10), .2, "dred")
@@ -148,4 +148,4 @@ if "--" in sys.argv:
     if a and "/" in a[0]: k, n = map(int, a[0].split("/")); names = names[k::n]
     elif a: names = a
 for n in names:
-    rnd.seed(n); m = Model(n); E[n](m); m.export()
+    rnd.seed(n); m = Model(n); E[n](m); m.export(step=1.1, reach=2.2, rays=14, floor=False, lift=.05)

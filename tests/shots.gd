@@ -35,6 +35,7 @@ func state(e: int) -> void:
 func shot(j: String) -> void:
 	var p := j.split(":")
 	match p[0]:
+		"scene": state(int(p[1])); main.hud.visible = false; await wait(int(p[2]) if p.size() > 2 else 50); await snap(j); main.hud.visible = true
 		"world": state(int(p[1])); await wait(50); await snap(j)
 		"ui":
 			state(int(p[2]) if p.size() > 2 else 3); main.hud.shop.show_tab(p[1]); await wait(45); await snap(j)
@@ -62,6 +63,15 @@ func shot(j: String) -> void:
 		"perf": await perf(int(p[1]))
 		"start": Game.reset_all(); Game.reset_done.emit(); await wait(30); await snap(j)
 		"letter": state(int(p[1])); main.hud.modals.letter(int(p[1])); await wait(30); await snap(j); main.hud.modals.close()
+		"title":   # the opening screen, with a save already in progress
+			state(int(p[1])); var ti := Title.new(); ti.hud = main.hud; main.hud.title = ti; main.hud.root.add_child(ti); main.hud.root.move_child(ti, main.hud.modals.get_index()); ti.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); await wait(60); await snap(j)
+			if p.size() > 2: ti.open(); await wait(int(p[2])); await snap(j + "_open")
+			main.hud.title = null; if is_instance_valid(ti): ti.queue_free()
+		"move": state(int(p[1])); main.hud._on_era(int(p[1]) + 1); await get_tree().create_timer(1.3).timeout; await snap(j); await get_tree().create_timer(3.4).timeout; await snap(j + "_letter"); main.hud.modals.close()
+		"offline": state(3); main.hud.modals.offline({"secs": 27400.0, "peeled": 48210.0, "cash": 1.26e6, "pct": 0.5}); await wait(60); await snap(j); main.hud.modals.close()
+		"prestige": state(4); main.hud.modals.prestige(); await wait(40); await snap(j); main.hud.modals.close()
+		"size":   # size:<w>:<h>:<state>, a layout check at another window shape
+			DisplayServer.window_set_size(Vector2i(int(p[1]), int(p[2]))); state(int(p[3])); await wait(60); await snap(j); DisplayServer.window_set_size(Vector2i(1600, 900)); await wait(10)
 		"menu": state(2); main.hud.modals.settings(); await wait(30); await snap(j); main.hud.modals.close()
 		"final":
 			state(5); Game.stats.total = Data.GOAL - 50; Game.add_peeled(100); await wait(20); main.hud.modals.close(); await wait(150); await snap(j)

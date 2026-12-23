@@ -12,7 +12,7 @@ func move(p: Vector2) -> void: var e := InputEventMouseMotion.new(); e.position 
 func press(p: Vector2, down: bool) -> void: var e := InputEventMouseButton.new(); e.position = p; e.global_position = p; e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.button_mask = MOUSE_BUTTON_MASK_LEFT if down else 0; Input.parse_input_event(e)
 func click(p: Vector2, hold := 0.05) -> void: move(p); await wait(0.04); press(p, true); await wait(hold); press(p, false); await wait(0.08)
 func find(t: String, from: Node = main) -> Button:
-	for b: Button in from.find_children("*", "Button", true, false): if b.is_visible_in_tree() and b.text.begins_with(t): return b
+	for b: Button in from.find_children("*", "Button", true, false): if b.is_visible_in_tree() and str(b.get_meta("say", b.text)).begins_with(t): return b
 	return null
 func tap(t: String) -> bool:
 	var b := find(t)
@@ -26,7 +26,12 @@ func fps() -> String: return "%d fps" % Engine.get_frames_per_second()
 func _ready() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)   # the real pointer must not disturb the simulated one
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true); seed(5); print("user dir ", OS.get_user_data_dir())
+	if OS.get_cmdline_user_args().has("part=save"): await part_save(); return
 	ok(not FileAccess.file_exists(Game.SAVE), "starts with no save"); main = load("res://main.tscn").instantiate(); add_child(main); await wait(0.8); var shop: Shop = main.hud.shop; var g := Game
+	ok(main.hud.title != null and not main.hud.modals.is_open(), "the shop starts shut")
+	await peel(0.8, func(): return false); ok(g.stats.hand == 0 and main.world.hero.progress() < 0.01 if main.world.hero.has_method("progress") else g.stats.hand == 0, "no peeling through the shutter")
+	await tap("Settings"); ok(main.hud.modals.is_open(), "settings open from the title"); await tap("Done"); ok(not main.hud.modals.is_open(), "and close again")
+	await tap("Open the shop"); await wait(2.4); ok(main.hud.title == null, "the shutter rolls up")
 	ok(main.hud.modals.is_open(), "the Baron's letter opens a new game"); await tap("Start peeling"); ok(not main.hud.modals.is_open(), "letter closes")
 	if OS.get_cmdline_user_args().has("part=2"): await part2(); return
 	await peel(14.0, func(): return g.stats.hand >= 2); ok(g.stats.hand >= 2, "peeled %d potatoes by dragging" % g.stats.hand); await wait(1.5); ok(g.cash > 0, "fries sold themselves ($%s)" % g.num(g.cash))
@@ -42,9 +47,19 @@ func part2() -> void:
 	var g := Game; var shop: Shop = main.hud.shop; g.tutorial = 9
 	g.earn(3e7); await tap("Fran"); await tap("Open a new franchise"); ok(main.hud.modals.is_open(), "franchise asks first"); await tap("Open it"); ok(g.stats.prestiges == 1 and g.spud_points > 0, "franchise opened, %d Golden Spuds" % g.spud_points)
 	await click(shop._fr.tree.cells.fund[0].get_global_rect().get_center()); ok(g.perk("fund") == 1, "bought a perk")
-	g.add_peeled(300); await wait(3.4); ok(g.era == 1 and main.world.era == 1 and main.hud.modals.is_open(), "moved to %s, letter arrived, %s" % [Data.ERAS[g.era].name, fps()]); await tap("Back to work")
+	g.add_peeled(300); await wait(4.4); ok(g.era == 1 and main.world.era == 1 and main.hud.modals.is_open(), "moved to %s, letter arrived, %s" % [Data.ERAS[g.era].name, fps()]); await tap("Back to work")
 	g.save_game(); var before := g.to_dict(); g.reset_all(); g.load_game(); print("  saved %s / era %d / perks %s, loaded %s / %d / %s" % [before.stats.total, before.era, before.perks, g.stats.total, g.era, g.perks]); ok(g.stats.total == before.stats.total and g.era == 1 and g.perk("fund") == 1, "save file restores from disk")
 	g.era = 5; g.recalc(); g.stats.total = Data.GOAL - 100; main.world.set_era(5); g.add_peeled(500); await wait(0.5); await tap("Pick up the peeler"); ok(main.world.hero.spud == "last", "the last potato is on the board"); await wait(0.6)
 	await peel(14.0, func(): return g.finished); ok(g.finished and g.stats.total >= Data.GOAL, "peeled the last potato by hand"); await wait(4.6); ok(main.hud.modals.is_open() and find("Read the Baron") != null and main.world.era == 6, "ending screen, Golden Dimension, %s" % fps())
 	await tap("Read the Baron"); await tap("Back to work"); await peel(8.0, func(): return g.stats.total > Data.GOAL + 1); ok(g.stats.total > Data.GOAL, "endless mode keeps counting (%s)" % g.commas(g.stats.total))
 	done()
+
+## Opens an existing save. Put a COPY of save.json in the temporary data folder first, never the real one.
+func part_save() -> void:
+	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.SAVE)); var g := Game; main = load("res://main.tscn").instantiate(); add_child(main); await wait(1.2); await shot("title")
+	ok(g.stats.total >= raw.stats.total and g.era == int(raw.era) and g.stats.prestiges == raw.stats.prestiges, "save loads: %s potatoes, %s, %d franchises" % [g.commas(g.stats.total), Data.ERAS[g.era].name, g.stats.prestiges])
+	ok(g.ups.size() == raw.ups.size() and g.spuds.size() == raw.spuds.size() and g.ach.size() >= raw.ach.size(), "%d upgrades, %d varieties, %d awards" % [g.ups.size(), g.spuds.size(), g.ach.size()])
+	await tap("Open the shop"); await wait(2.6); await shot("open"); var b := find("Nice work"); if b: await tap("Nice work"); ok(not main.hud.modals.is_open(), "receipt closes")
+	for t in ["machines", "upgrades", "franchise", "dex", "awards"]: main.hud.shop.show_tab(t); await wait(0.25); await shot(t)
+	done()
+func shot(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://shot_%s.png" % n)

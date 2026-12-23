@@ -2,10 +2,14 @@ extends Node
 ## Renders every shop icon from the Blender models. Shard for speed: godot --path . res://tests/icons.tscn -- --nosave 0/2 (and 1/2)
 func _ready() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true); DisplayServer.window_set_size(Vector2i(160, 160))
-	var vp := SubViewport.new(); vp.size = Vector2i(256, 256); vp.transparent_bg = true; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_4X; vp.mesh_lod_threshold = 0.0; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp)
-	var c := Camera3D.new(); c.projection = Camera3D.PROJECTION_ORTHOGONAL; vp.add_child(c); c.position = Vector3(2.4, 2.2, 5); c.look_at(Vector3.ZERO)
-	var l := DirectionalLight3D.new(); l.rotation_degrees = Vector3(-46, 32, 0); l.light_energy = 1.35; vp.add_child(l)
-	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("fff2e0"); e.ambient_light_energy = 0.75; we.environment = e; vp.add_child(we)
+	var vp := SubViewport.new(); vp.size = Vector2i(576, 576); vp.transparent_bg = true; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_4X; vp.mesh_lod_threshold = 0.0; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp)
+	var c := Camera3D.new(); c.projection = Camera3D.PROJECTION_ORTHOGONAL; vp.add_child(c); c.position = Vector3(2.2, 2.3, 5); c.look_at(Vector3.ZERO)
+	# key from the upper left, cool fill, and a strong rim so the shape reads on the dark board
+	for d in [[Vector3(-42, -38, 0), 1.5, "fff0d6"], [Vector3(-18, 62, 0), 0.55, "bfe3e6"], [Vector3(-28, 168, 0), 1.4, "fff6e2"]]:
+		var l := DirectionalLight3D.new(); l.rotation_degrees = d[0]; l.light_energy = d[1]; l.light_color = Color(d[2]); vp.add_child(l)
+	var we := WorldEnvironment.new(); var e := Environment.new(); e.background_mode = Environment.BG_CLEAR_COLOR; e.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR; e.ambient_light_color = Color("dfe9ea"); e.ambient_light_energy = 0.55
+	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color("e9dcc0"); sm.sky_horizon_color = Color("fff3da"); sm.ground_horizon_color = Color("c99a5a"); sm.ground_bottom_color = Color("4a3524"); sky.sky_material = sm
+	e.sky = sky; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; we.environment = e; vp.add_child(we)
 	var jobs := []
 	for id in Data.BUILDINGS: jobs.append([id, "res://models/%s.glb" % id])
 	for x in ["peeler", "golden_spud", "carton", "crown"]: jobs.append([x, "res://models/%s.glb" % x])
@@ -21,15 +25,14 @@ func _ready() -> void:
 		elif j[1].begins_with("res://"): n = load(j[1]).instantiate()
 		else: var g := GLTFDocument.new(); var st := GLTFState.new(); g.append_from_file(j[1], st); n = g.generate_scene(st)
 		vp.add_child(n)
-		for m: MeshInstance3D in n.find_children("*", "MeshInstance3D", true, false):   # nothing to reflect in an icon, so tone metal down
-			for q in m.mesh.get_surface_count():
-				var mt = m.mesh.surface_get_material(q)
-				if mt is StandardMaterial3D and mt.metallic > 0.1: mt = mt.duplicate(); mt.metallic = 0.12; mt.roughness = 0.35; m.set_surface_override_material(q, mt)
+		if j[1] != "spud": PropMat.apply(n)
 		var ext := 0.0; var mid := _bounds(n, c); c.size = 1.0
-		var bb: Array = mid; var ctr: Vector2 = (bb[0] + bb[1]) / 2; ext = maxf(bb[1].x - bb[0].x, bb[1].y - bb[0].y); c.size = ext * 1.1
+		var bb: Array = mid; var ctr: Vector2 = (bb[0] + bb[1]) / 2; ext = maxf(bb[1].x - bb[0].x, bb[1].y - bb[0].y); c.size = ext * 1.06
 		var old := c.transform; c.position += c.basis.x * ctr.x + c.basis.y * ctr.y
 		await RenderingServer.frame_post_draw; await RenderingServer.frame_post_draw
-		var im := vp.get_texture().get_image(); im.resize(128, 128, Image.INTERPOLATE_LANCZOS); im.save_png("res://icons/%s.png" % j[0])
+		var im := vp.get_texture().get_image()
+		if j[0] == "spud_russet": im.save_png("res://tools/icon_models/%s_big.png" % j[0])
+		im.resize(192, 192, Image.INTERPOLATE_LANCZOS); im.save_png("res://icons/%s.png" % j[0])
 		c.transform = old; n.free()
 	print("ICONS ", jobs.size()); get_tree().quit()
 func _bounds(n: Node, c: Camera3D) -> Array:
