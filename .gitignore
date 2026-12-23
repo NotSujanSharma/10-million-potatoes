@@ -1,0 +1,6 @@
+.godot/
+dist/*
+!dist/.gdignore
+__pycache__/
+*.pyc
+*.blend1

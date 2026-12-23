@@ -1,0 +1,98 @@
+extends Node
+## Screenshot harness. godot --path . res://tests/shots.tscn -- --nosave out=/dir world:3 ui:upgrades ...
+## Each word is a scenario handled in shot().
+var main: Node
+var out := "user://"
+func _ready() -> void:
+	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true); seed(7)
+	var jobs := []
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("out="): out = a.substr(4)
+		elif not a.begins_with("--"): jobs.append(a)
+	main = load("res://main.tscn").instantiate(); add_child(main)
+	await wait(12)
+	for j in jobs: await shot(j)
+	get_tree().quit()
+func wait(n: int) -> void: for i in n: await get_tree().process_frame
+func snap(name_: String) -> void:
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [out, name_.replace(":", "_")])
+	print("SHOT %s fps=%d draws=%d" % [name_, Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)])
+## A believable save for each location.
+func state(e: int) -> void:
+	Game.reset_all(); Game.tutorial = 99; Game.era = e; Game.stats.total = maxf(12.0, Data.ERAS[e].at * 1.6) if e < 6 else 1.6e7; Game.finished = e == 6; Game.final_seen = e == 6
+	var tiers: Array = [1, 2, 4, 5, 6, 8, 8]; var cnt: Array = [4, 14, 22, 30, 38, 45, 60]
+	for k in Data.KINDS:
+		var l := Game.of_kind(k)
+		for i in mini(l.size(), tiers[e]): Game.owned[l[i]] = maxi(1, int(cnt[e] * (1.0 - float(i) / (tiers[e] + 0.6))))
+	for id in Data.upgrades():
+		var u: Dictionary = Data.upgrades()[id]
+		if (u.need.size() and Game.owned[u.need[0]] >= u.need[1] + 6) or (u.need.is_empty() and u.cost < pow(12.0, e + 1.3)): Game.ups[id] = true
+	for id in Data.SPUDS: if Data.SPUDS[id][1] <= e: Game.spuds[id] = int(60 * Data.SPUDS[id][2] / 100.0) + 1
+	if e >= 4: Game.spud_total = 24; Game.spud_points = 9; Game.perks = {"fund": 1, "genes": 1, "crew": 2, "loyal": 1}
+	Game.recalc(); Game.run_earned = Game.income() * 900 + 20; Game.stats.earned = Game.run_earned; Game.cash = Game.income() * 70 + 9; Game.check_achievements(); Game.recalc()
+	main.hud._toast_q.clear(); Game.stats.hand = 40 + e * 90; Game.stats.played = 600 + e * 1500; Game.reset_done.emit()
+func shot(j: String) -> void:
+	var p := j.split(":")
+	match p[0]:
+		"world": state(int(p[1])); await wait(50); await snap(j)
+		"ui":
+			state(int(p[2]) if p.size() > 2 else 3); main.hud.shop.show_tab(p[1]); await wait(45); await snap(j)
+		"profile": await profile(int(p[1]))
+		"timing":   # timing:0 all blades, timing:1 one blade, timing:2 none; run them side by side
+			# how long does a steady hand need per potato?
+			for lv in [[["blade1", "blade2", "blade3"], ["blade1"], []][int(p[1])]]:
+				state(0); for u in lv: Game.ups[u] = true
+				Game.recalc(); var h: Hero = main.world.hero; h.next("russet", false); var times := []; h.finished_potato.connect(func(_i, _p, d): times.append(snappedf(d.t, 0.01)))
+				var t0 := Time.get_ticks_msec(); var a := 0.0; var c := h.screen_pos(); mouse(c, true)
+				while times.size() < 3 and Time.get_ticks_msec() - t0 < 26000: await get_tree().process_frame; a += get_process_delta_time() * 9.0; mouse(c + Vector2(sin(a) * 125, sin(a * 0.27) * 85))
+				release(); print("TIMING blades=%d seconds per potato %s (par %.1f)" % [lv.size(), times, Hero.PAR]); for q in h.finished_potato.get_connections(): if q.callable.get_object() == self: h.finished_potato.disconnect(q.callable)
+		"stuck":   # every variety must be finishable with lazy strokes over the middle. stuck:0 and stuck:1 split the list
+			state(0); var h: Hero = main.world.hero; var ids: Array = Data.SPUDS.keys() + ["last"] if p.size() < 3 else [p[2], p[2]]; var c := h.screen_pos(); var slow := 0
+			for i in ids.size():
+				if i % 2 != int(p[1]): continue
+				Game.finished = false; h.enabled = true; h.body.visible = true; h.next(ids[i], false); var t := 0.0; var a := 0.0; var r := 0.0; mouse(c, true)
+				while h.enabled and h.spud == ids[i] and h.progress() < 1.0 and t < 12.0:
+					await get_tree().process_frame; var d := get_process_delta_time(); t += d; a += d * 10.0; r += d
+					if ids[i] == "hot": h._age = 0.0
+					if ids[i] == "couch" and r > 0.9: r = 0.0; h.body.global_basis = (Basis(Vector3.RIGHT, 1.1) * Basis(Vector3.UP, 0.5) * h.body.global_basis.orthonormalized()).scaled(h.body.scale)
+					mouse(c + Vector2(sin(a) * 105, sin(a * 0.27) * 60))
+				release(); slow += int(t >= 12.0); print("STUCK? %-10s %.1fs %s" % [ids[i], t, "STUCK at %d%%" % int(h.progress() * 100) if t >= 12.0 else "ok"])
+				if ids[i] == "last": Game.finished = true; break
+		"perf": await perf(int(p[1]))
+		"start": Game.reset_all(); Game.reset_done.emit(); await wait(30); await snap(j)
+		"letter": state(int(p[1])); main.hud.modals.letter(int(p[1])); await wait(30); await snap(j); main.hud.modals.close()
+		"menu": state(2); main.hud.modals.settings(); await wait(30); await snap(j); main.hud.modals.close()
+		"final":
+			state(5); Game.stats.total = Data.GOAL - 50; Game.add_peeled(100); await wait(20); main.hud.modals.close(); await wait(150); await snap(j)
+		"end": state(5); Game.stats.total = Data.GOAL - 1; Game.final_seen = true; Game.hand_peel("last", false); await wait(330); await snap(j); main.hud.modals.close()
+		"peel":   # drag back and forth over the potato like a person would
+			state(int(p[1])); var h: Hero = main.world.hero; h.next(p[2] if p.size() > 2 else "russet", false); await wait(4); await drag(h, int(p[3]) if p.size() > 3 else 60); await snap(j); release()
+		"order": state(2); Game.stats.total = 9000; Game._new_order(); Game.accept_order(); Game.order.have = Game.order.need * 0.4; Game.buffs["turbo"] = 15.0; Game.start_frenzy(); await wait(60); await snap(j)
+func perf(e: int) -> void:   # average frame time per quality level with everything on screen
+	state(e); main.hud._toast_q.clear(); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var q0: int = Game.settings.quality
+	for q in [0, 1, 2]:
+		Game.settings.quality = q; main.world.apply_quality(); await wait(40)
+		var t0 := Time.get_ticks_usec(); await wait(150); var ms := (Time.get_ticks_usec() - t0) / 150000.0
+		print("PERF location=%d quality=%d %.1f ms (%.0f fps) draws=%d script=%.1f ms" % [e, q, ms, 1000.0 / ms, RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0])
+	Game.settings.quality = q0
+func profile(e: int) -> void:   # GPU/CPU cost of each effect, toggled one at a time from Medium
+	state(e); main.hud._toast_q.clear(); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); Game.settings.quality = 1; main.world.apply_quality()
+	var w: World = main.world; var vp := get_viewport(); var rid := vp.get_viewport_rid(); RenderingServer.viewport_set_measure_render_time(rid, true)
+	var off := {"baseline": [func(): pass, func(): pass], "no msaa": [func(): vp.msaa_3d = 0, func(): vp.msaa_3d = 1], "no glow": [func(): w.env.glow_enabled = false, func(): w.env.glow_enabled = true], "no shadow": [func(): w.sun.shadow_enabled = false, func(): w.sun.shadow_enabled = true],
+		"no hud": [func(): main.hud.visible = false, func(): main.hud.visible = true], "no potato": [func(): w.hero.visible = false, func(): w.hero.visible = true], "no steam": [func(): for q in w.slots.values(): if q.steam: q.steam.visible = false, func(): for q in w.slots.values(): if q.steam: q.steam.visible = true],
+		"no backdrop": [func(): w.env_node.visible = false, func(): w.env_node.visible = true], "no 3d": [func(): vp.disable_3d = true, func(): vp.disable_3d = false], "scale 0.77": [func(): vp.scaling_3d_scale = 0.77, func(): vp.scaling_3d_scale = 1.0], "no scripts": [func(): w.set_process(false); w.hero.set_process(false); main.hud.set_process(false); main.hud.shop.set_process(false), func(): w.set_process(true); w.hero.set_process(true); main.hud.set_process(true); main.hud.shop.set_process(true)]}
+	for k in off:
+		off[k][0].call(); await wait(12); var g := 0.0; var c := 0.0; var t0 := Time.get_ticks_usec()
+		for i in 45: await get_tree().process_frame; g += RenderingServer.viewport_get_measured_render_time_gpu(rid); c += RenderingServer.viewport_get_measured_render_time_cpu(rid)
+		print("PROF %-12s frame %.1f ms  gpu %.1f  render-cpu %.1f" % [k, (Time.get_ticks_usec() - t0) / 45000.0, g / 45, c / 45]); off[k][1].call()
+func drag(h: Hero, frames: int) -> void:
+	var c := h.screen_pos(); mouse(c + Vector2(-60, -60), true)
+	for i in frames:
+		var a := i * 0.24; mouse(c + Vector2(sin(a) * 125, sin(a * 0.27) * 85)); await get_tree().process_frame
+func mouse(p: Vector2, press := false) -> void:
+	var e: InputEventMouse
+	if press: e = InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = true
+	else: e = InputEventMouseMotion.new()
+	e.position = p; main.world.hero._unhandled_input(e)
+func release() -> void: var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = false; main.world.hero._unhandled_input(e)

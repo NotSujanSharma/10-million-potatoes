@@ -1,0 +1,48 @@
+extends Node
+## Headless rules test. godot --headless --path . res://tests/logic.tscn
+var fails := 0
+func ok(c: bool, what: String) -> void:
+	if not c: fails += 1
+	print("  %s %s" % ["ok  " if c else "FAIL", what])
+func near(a: float, b: float) -> bool: return absf(a - b) <= maxf(1e-6, absf(b) * 1e-6)
+func _ready() -> void:
+	seed(3); Game.headless_sim = true; Game.reset_all()
+	print("content"); var ids := {}
+	for id in Data.BUILDINGS: ok(ResourceLoader.exists("res://models/%s.glb" % id) and ResourceLoader.exists("res://icons/%s.png" % id), "model and icon: " + id) if not (ResourceLoader.exists("res://models/%s.glb" % id) and ResourceLoader.exists("res://icons/%s.png" % id)) else null
+	var miss := []
+	for id in Data.upgrades(): if not ResourceLoader.exists("res://icons/%s.png" % Data.upgrades()[id].icon): miss.append(id)
+	for id in Data.SPUDS: if not ResourceLoader.exists("res://icons/spud_%s.png" % id): miss.append(id)
+	for e in Data.ERAS: if not ResourceLoader.exists("res://models/%s.glb" % e.model) or not ResourceLoader.exists("res://audio/music_%s.ogg" % e.music): miss.append(e.name)
+	for p in Data.PERKS: if not ResourceLoader.exists("res://icons/%s.png" % Shop.PerkTree.ICON[p]) or (Data.PERKS[p][5] != "" and not Data.PERKS.has(Data.PERKS[p][5])): miss.append(p)
+	ok(miss.is_empty(), "every upgrade, variety, location and perk has its assets %s" % [miss])
+	for a in Data.ACHIEVEMENTS: ids["%s%d" % [a[0], int(a[1])]] = true
+	ok(ids.size() == Data.ACHIEVEMENTS.size(), "achievement keys are unique")
+	print("economy"); ok(Game.cash == 0.0 and not Game.buy("timmy"), "cannot buy with no money")
+	Game.cash = 1e4; var c := Game.cost("timmy", 10); var s := 0.0
+	for i in 10: s += Data.BUILDINGS.timmy[2] * pow(Data.GROWTH, i)
+	ok(c == ceil(s), "bulk price equals the sum of single prices"); ok(Game.buy("timmy", 10) and near(Game.cash, 1e4 - c), "bulk buy charges the right amount")
+	var m := Game.max_afford("timmy"); ok(Game.cost("timmy", m) <= Game.cash and Game.cost("timmy", m + 1) > Game.cash, "max button is exact (%d)" % m)
+	var r: float = Game.rate.peel; Game.cash = 1e9; Game.buy_upgrade("timmy_0"); ok(near(Game.rate.peel, r * 2.0), "tier upgrade doubles output"); ok(not Game.buy_upgrade("timmy_0"), "upgrades cannot be bought twice")
+	var t0: float = Game.stats.total; var b0 := Game.backlog; for i in 100: Game.produce(0.1)
+	ok(near(Game.stats.total - t0, Game.rate.peel * 10), "peeling rate is honoured"); ok(Game.backlog >= 0 and Game.fries >= 0 and b0 == 0.0, "stocks never go negative")
+	print("final potato"); Game.stats.total = Data.GOAL - 5; Game.add_peeled(1e6); ok(Game.stats.total == Data.GOAL - 1 and Game.at_cap(), "machines stop at 9,999,999")
+	for i in 50: Game.tick(1.0)
+	ok(Game.stats.total == Data.GOAL - 1, "still one left after a minute"); ok(Game.pick_spud() == "last", "the last potato is served")
+	var d := Game.to_dict(); Game.hand_peel("last", false); ok(Game.finished and Game.stats.total == Data.GOAL and Game.era == 6, "peeling it finishes the game"); Game.add_peeled(1000); ok(Game.stats.total > Data.GOAL, "endless mode continues the count")
+	print("saving"); ok(Game.from_dict(JSON.parse_string(JSON.stringify(d))) and Game.at_cap() and Game.pick_spud() == "last" and Game.owned.timmy == 10 and Game.has("timmy_0"), "a save made at 9,999,999 restores correctly")
+	var x := Game.export_string(); var cash := Game.cash; Game.reset_all(); Game.headless_sim = true; ok(Game.import_string(x) and near(Game.cash, cash), "export / import round trip"); ok(not Game.import_string("SPUD1:garbage") and not Game.import_string("hello") and Game.owned.timmy == 10, "bad save text is refused without damage")
+	print("franchise"); Game.reset_all(); Game.stats.total = 9e5; Game.era = 4; Game.ups = {"salt": true, "blade1": true, "timmy_0": true}; Game.owned.timmy = 30; Game.earn(5e7); Game.recalc(); var g := Game.prestige_gain(); var pr: float = Game.price
+	ok(g > 0 and Game.prestige_next() > Game.run_earned, "earns %d Golden Spuds" % g); ok(Game.do_prestige() and Game.spud_points == g and Game.cash == 0 and Game.owned.timmy == 0 and Game.ups.is_empty(), "run is reset"); ok(Game.stats.total == 9e5 and Game.era == 4, "count and location survive"); ok(Game.price < pr, "sauces are gone")
+	Game.spud_points = 500; ok(not Game.buy_perk("keep"), "locked perks need their parent"); for p in ["crew", "loyal", "keep", "fund", "starter"]: Game.buy_perk(p)
+	Game.ups = {"salt": true, "timmy_0": true}; Game.earn(5e7); Game.do_prestige(); ok(Game.has("salt") and not Game.has("timmy_0"), "Institutional Memory keeps sauces only"); ok(Game.cash == 1000 and Game.owned.timmy == 10 and Game.owned.pan == 10, "starting perks apply")
+	print("offline"); var o := Game.offline(3600.0); ok(o.counted == 3600.0 and o.pct == 0.5 and o.cash > 0, "an hour away pays at 50%"); ok(Game.offline(1e7).counted == 8 * 3600.0, "capped at 8 hours"); ok(Game.offline(20.0).is_empty(), "short breaks are ignored"); ok(Game.offline(-500.0).is_empty(), "clock moved backwards is safe")
+	print("orders and events"); var done := [0, 0]; Game.order_done.connect(func(good, _r): done[0 if good else 1] += 1)
+	for i in 40:
+		Game.order = {}; Game._new_order(); Game.accept_order(); ok(Game.order.need > 0 and Game.order.reward > 0, "order") if Game.order.need <= 0 else null
+		if i % 2: Game.order.have = Game.order.need
+		else: Game.order.t = 0.01
+		Game.tick(0.1)
+	ok(done == [20, 20], "orders complete and expire %s" % [done]); for i in 60: Game.catch_golden()
+	ok(is_finite(Game.cash) and Game.stats.golden == 60, "golden potatoes pay out"); for id in Data.SPUDS: Game.hand_peel(id, true)
+	ok(Game.spuds.size() == 13, "all varieties count"); ok(Game.num(999) == "999" and Game.num(1000) == "1.00K" and Game.num(1234567) == "1.23M" and Game.num(999999) == "999K" and Game.commas(9999999) == "9,999,999", "number formatting (%s)" % Game.num(999999))
+	print("LOGIC %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails]); get_tree().quit(fails)
