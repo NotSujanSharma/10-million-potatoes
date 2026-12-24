@@ -65,6 +65,8 @@ var _busy := 0.0
 var _crown_off := false
 var _aim := Vector3.ZERO   # local direction of the patch being turned to the camera
 var _near := 0.5           # how wide a patch it aims at, as a cosine
+const SULK := 2.4          # seconds of that
+var _sulk := 0.0           # how long somebody has been stroking a couch potato in vain
 var _dry := 0.0            # how long strokes have brought nothing off
 var _om := Vector3.ZERO    # how fast the potato is rolling
 # the stroke in progress, in potato space
@@ -324,7 +326,10 @@ func _process(dt: float) -> void:
 ## Roll the least-peeled side towards the camera so strokes always have skin to find.
 func _turn(dt: float, peeling: bool) -> void:
 	if _spin or _busy > 0.0: _om = Vector3.ZERO; return
-	if spud == "couch" and Game.perk("muscle") == 0: return
+	var couch := spud == "couch" and Game.perk("muscle") == 0      # rolls over only for a right-drag, or once somebody has kept stroking where nothing is left
+	if couch and _sulk < SULK:
+		_sulk = 0.0 if peeling else _sulk + dt if _biting else _sulk
+		_om = Vector3.ZERO; return
 	if not _touched and _done == 0: body.rotate_object_local(Vector3.RIGHT, dt * 0.25); return
 	# Aim at one patch, not at the average of everything left: a ring of skin averages out to nothing and would never turn.
 	var b := body.global_basis.orthonormalized(); var to := (cam.global_position - global_position).normalized(); var to_l := (b.inverse() * to).normalized()
@@ -347,6 +352,7 @@ func _turn(dt: float, peeling: bool) -> void:
 		for i in N_SAMPLES: if _smp_done[i] == 0 and _smp[i].dot(seed_) > _near: v += _smp[i]
 	_aim = v.normalized(); var from := (b * _aim).normalized()
 	var ang := from.angle_to(to); var ax := from.cross(to)
+	if couch and ang < 0.15 and skin: _sulk = 0.0      # that was enough effort for now
 	if ax.length() < 0.01: ax = cam.global_basis.x
 	var want := ax.normalized() * (clampf(ang * (3.0 if peeling else 3.8), 0.6, 4.8) if ang >= 0.12 else 0.0)
 	_om = _om.lerp(want, 1.0 - exp(-dt * 18.0))   # it has weight: rolls into a turn and out of it

@@ -83,44 +83,80 @@ class Route extends Control:
 			draw_circle(c, 6.0, Look.BOARD_LO, true, -1.0, true)
 			draw_circle(c, 4.2, Look.CHIP if i <= stop else Look.LINE, true, -1.0, true)
 
-## One stage of peel, fry, sell. The bar is this stage's speed against the fastest stage.
-class Lane extends Control:
-	var kind := "peel"
-	var rate := 0.0
-	var share := 0.0
-	var note := ""
-	var slow := false
-	var last := false
-	var own := false       # nobody hired for this stage: you do it yourself
-	var _w := 0.0
-	var _glyph: Texture2D
-	func _init(k: String, last_: bool) -> void:
-		kind = k
-		last = last_
-		_glyph = Look.glyph(k)
-		custom_minimum_size = Vector2(0, 62)
+## Money and the three stages, written straight onto the scene: no board behind them, so nothing is covered.
+## Whatever waits for a stage stands in line beside it: peeled potatoes for the fryer, cartons for the customers. The ring round a
+## stage's sign is its speed next to the fastest one, or how far along you are where you still do the work yourself.
+class Purse extends Control:
+	const X := 22.0
+	const TOP := 97.0
+	const STEP := 29.0
+	const ROOM := 6            # that many are drawn one by one, after that the line only hints and a number says it
+	var cash := "$0"
+	var per_sec := ""
+	var per_portion := ""
+	var portions := ""
+	var rows := [{}, {}, {}]   # kind, speed, share, slow, own, waiting, mine
+	var _t := 0.0
+	var _ring := [0.0, 0.0, 0.0]
+	var _line := [0.0, 0.0, 0.0]
+	var _col := 0.0
+	var _hand := Look.glyph("hand")
+	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func put(r: float, s: float, n: String, sl: bool, o := false) -> void:
-		own = o
-		rate = r
-		share = s
-		note = n
-		slow = sl
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		custom_minimum_size = Vector2(286, TOP + STEP * 3 + 12)
 	func _process(dt: float) -> void:
-		var n := lerpf(_w, share, 1.0 - exp(-dt * 7.0))
-		if absf(n - _w) > 0.0004 or Engine.get_process_frames() % 8 == 0: _w = n; queue_redraw()
+		_t += dt
+		for i in 3:
+			if rows[i].is_empty(): continue
+			_ring[i] = lerpf(_ring[i], rows[i].share, 1.0 - exp(-dt * 7.0))
+			_line[i] = move_toward(_line[i], _icons(rows[i].waiting), dt * maxf(5.0, absf(_line[i] - _icons(rows[i].waiting)) * 5.0))
+		queue_redraw()
+	static func _icons(n: float) -> float: return floorf(n + 0.001) if n < ROOM + 1.0 else ROOM + minf(5.0, floorf(log(n / ROOM) / log(10.0) * 2.5))
 	func _draw() -> void:
-		var hot := Look.VERM if slow else Look.TEXT
-		if not last: draw_line(Vector2(17, 38), Vector2(17, size.y + 6), Look.LINE, 4.0)
-		draw_circle(Vector2(17, 20), 17, Look.VERM if slow else Look.LINE, true, -1.0, true)
-		draw_texture_rect(_glyph, Rect2(6, 9, 22, 22), false, Look.PAPER if slow else Look.TEXT)
-		Look.write(self, Look.semi, Data.KIND_NAMES[kind], Vector2(46, 17), 19, Look.TEXT)
-		if own: Look.write(self, Look.semi, "By hand", Vector2(size.x, 17), 17, Look.CHIP, 1.0)
-		else: Look.write(self, Look.display, Game.num(rate) + "/s", Vector2(size.x, 17), 18, hot, 1.0)
-		var r := Rect2(46, 25, size.x - 46, 7)
-		draw_rect(r, Color(0, 0, 0, 0.35))
-		draw_rect(Rect2(r.position, Vector2(maxf(3.0, r.size.x * _w), 7)), hot if slow else Look.CHIP if own else Look.MUTE)
-		Look.write(self, Look.medium, note, Vector2(46, 49), 15, Look.VERM.lightened(0.25) if slow else Look.MUTE)
+		Look.write(self, Look.display, cash, Vector2(X, 56), 50, Look.TEXT, 0.0, 12)
+		var w := ceilf(Look.width(Look.display, cash, 50) / 12.0) * 12.0      # in steps, so that running figures do not push it about
+		Look.write(self, Look.bold, per_sec, Vector2(X + w + 10, 56), 23, Look.CHIP, 0.0, 8)
+		var x := X + 1.0
+		x = _say(per_portion, x, 82, 18, Look.TEXT) + 7.0
+		x = _say("(" + portions + " per", x, 82, 17, Look.PAPER_LO) + 4.0
+		draw_texture_rect(Look.tex("spud"), Rect2(x - 1, 63, 25, 25), false)
+		_say(")", x + 23, 82, 17, Look.PAPER_LO)
+		var wide := 24.0
+		for r: Dictionary in rows: if not r.is_empty() and not r.own: wide = maxf(wide, Look.width(Look.display, r.speed, 18))
+		_col = wide if _col == 0.0 else lerpf(_col, wide, 0.2)
+		for i in 3: if not rows[i].is_empty(): _row(i, rows[i], TOP + i * STEP)
+	func _say(t: String, x: float, y: float, size_: int, c: Color, f: Font = null) -> float:
+		var fo: Font = f if f else Look.semi
+		Look.write(self, fo, t, Vector2(x, y), size_, c, 0.0, 7)
+		return x + Look.width(fo, t, size_)
+	func _row(i: int, r: Dictionary, y: float) -> void:
+		var hot := Color("ff9070") if r.slow else Look.CHIP if r.own else Look.TEXT
+		var c := Vector2(X + 12, y + 13)
+		draw_circle(c, 13.5, Color(Look.BOARD_LO, 0.82), true, -1.0, true)
+		draw_arc(c, 11.5, 0, TAU, 32, Color(1, 1, 1, 0.16), 2.6, true)
+		if _ring[i] > 0.01: draw_arc(c, 11.5, -PI / 2, -PI / 2 + TAU * minf(1.0, _ring[i]), 32, hot, 2.8, true)
+		draw_texture_rect(Look.glyph(r.kind), Rect2(c - Vector2(7.5, 7.5), Vector2(15, 15)), false, Look.TEXT)
+		var x := X + 34.0
+		if r.own:
+			for d in [Vector2(-1.5, 0), Vector2(1.5, 0), Vector2(0, -1.5), Vector2(0, 2)]: draw_texture_rect(_hand, Rect2(Vector2(x + 1, y + 2) + d, Vector2(21, 21)), false, Look.BOARD_LO)
+			draw_texture_rect(_hand, Rect2(x + 1, y + 2, 21, 21), false, Look.CHIP)
+		else: _say(r.speed, x, y + 19, 18, hot, Look.display)
+		x = _say(Data.KIND_NAMES[r.kind], x + _col + 10.0, y + 19, 18, hot) + 5.0
+		if r.slow: x = _say("(slowest)", x, y + 19, 16, hot) + 5.0
+		elif r.own: x = _say("(you)", x, y + 19, 16, hot) + 5.0
+		# the line of what waits
+		var pic := Look.tex("carton" if r.kind == "sell" else "spud_yukon")
+		var n := int(ceilf(_line[i] - 0.001))
+		x += 3.0
+		for k in n:
+			var grow := clampf(_line[i] - k, 0.0, 1.0)
+			var yours: bool = k < r.mine
+			var up := (2.0 if k % 2 else 0.0) + (absf(sin(_t * 4.2 - k * 0.5)) * 4.0 if yours else 0.0)
+			var at := Vector2(x + k * 11.0 + 11.0, y + 13.0 - up)
+			draw_texture_rect(pic, Rect2(at - Vector2(11, 11) * grow + Vector2(1, 2), Vector2(22, 22) * grow), false, Color(0.02, 0.07, 0.06, 0.55))
+			draw_texture_rect(pic, Rect2(at - Vector2(11, 11) * grow, Vector2(22, 22) * grow), false)
+		if r.waiting >= ROOM + 1.0: _say(Game.num(floorf(r.waiting)), x + n * 11.0 + 16.0, y + 19, 17, Look.TEXT, Look.bold)
 
 ## Frenzy meter: a row of fries that turn golden one by one.
 class FryMeter extends Control:
@@ -304,38 +340,6 @@ class Barcode extends Control:
 			if i % 2 == 0: draw_rect(Rect2(x, 0, w, size.y), Look.INK)
 			x += w + (0.6 if i % 2 else 0.0)
 			i += 1
-
-## LED news strip along the bottom edge.
-class Ticker extends ColorRect:
-	signal finished
-	const FONT := "0000000000 00005F0000 0007000700 147F147F14 242A7F2A12 2313086462 3649562050 0008070300 001C224100 0041221C00 2A1C7F1C2A 08083E0808 0080703000 0808080808 0000606000 2010080402 3E5149453E 00427F4000 7249494946 2141494D33 1814127F10 2745454539 3C4A494931 4121110907 3649494936 464949291E 0000140000 0040340000 0008142241 1414141414 0041221408 0201590906 3E415D594E 7C1211127C 7F49494936 3E41414122 7F4141413E 7F49494941 7F09090901 3E41415173 7F0808087F 00417F4100 2040413F01 7F08142241 7F40404040 7F021C027F 7F0408107F 3E4141413E 7F09090906 3E4151215E 7F09192946 2649494932 03017F0103 3F4040403F 1F2040201F 3F4038403F 6314081463 0304780403 6159494D43 007F414141 0204081020 004141417F 0402010204 4040404040 0003070800 2054547840 7F28444438 3844444428 384444287F 3854545418 00087E0902 18A4A49C78 7F08040478 00447D4000 2040403D00 7F10284400 00417F4000 7C04780478 7C08040478 3844444438 FC18242418 18242418FC 7C08040408 4854545424 04043F4424 3C4040207C 1C2040201C 3C4030403C 4428102844 4C9090907C 4464544C44 0008364100 0000770000 0041360800 0201020402"
-	var pos := 0.0
-	var _w := 0
-	var _mat: ShaderMaterial
-	static var _glyphs: PackedStringArray = FONT.split(" ")
-	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_mat = ShaderMaterial.new()
-		_mat.shader = load("res://shaders/led.gdshader")
-		material = _mat
-		resized.connect(func(): _mat.set_shader_parameter("size", size))
-	func say(t: String) -> void:
-		for r in [["→", ">"], ["×", "x"], ["—", "-"], ["…", "..."], ["ö", "o"], ["é", "e"], ["“", "\""], ["”", "\""], ["’", "'"]]: t = t.replace(r[0], r[1])
-		_w = maxi(1, t.length() * 6)
-		var im := Image.create_empty(_w, 8, false, Image.FORMAT_R8)
-		for i in t.length():
-			var k := t.unicode_at(i) - 32
-			if k < 0 or k >= _glyphs.size(): k = 31
-			for x in 5:
-				var bits := _glyphs[k].substr(x * 2, 2).hex_to_int()
-				for y in 8: if bits >> y & 1: im.set_pixel(i * 6 + x, y, Color.WHITE)
-		_mat.set_shader_parameter("strip", ImageTexture.create_from_image(im))
-		_mat.set_shader_parameter("strip_w", float(_w))
-		pos = -size.x / 3.0
-	func _process(dt: float) -> void:
-		pos += dt * 30.0
-		_mat.set_shader_parameter("scroll", pos)
-		if pos > _w: finished.emit()
 
 ## Enamel pin for an award.
 class Pin extends Control:

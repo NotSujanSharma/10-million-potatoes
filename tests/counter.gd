@@ -1,6 +1,6 @@
 extends Node
 ## The fryer, the ledge and the queue, filmed.
-## godot --path . --fixed-fps 60 res://tests/counter.tscn -- --nosave --bot out=/dir [era=0] [q=2] [fryer] [ledge] [game] [film=0.1,0.3,...] [line] [sale=0.1,...] [own=timmy:3,pan:1] [ups=tray_0,tray_1] [soak=seconds] [fill=cartons] [cash=n] [wait=seconds] [shop]
+## godot --path . --fixed-fps 60 res://tests/counter.tscn -- --nosave --bot out=/dir [era=0] [q=2] [fryer] [ledge] [game] [film=0.1,0.3,...] [line] [sale=0.1,...] [own=timmy:3,pan:1] [ups=tray_0,tray_1] [soak=seconds] [fill=cartons] [order] [last] [note=2] [news=Some_headline] [crowded] [win=1280x960] [cash=n] [wait=seconds] [shop]
 const SPOTS := {"fryer": [Vector3(4.45, 1.0, 3.3), 17.0], "ledge": [Vector3(6.25, 1.25, 3.1), 15.0], "front": [Vector3(4.6, 1.15, 3.9), 9.0], "right": [Vector3(5.2, 1.3, 2.8), 27.0], "line": [Vector3(7.0, 1.1, 0.7), 18.0], "kid": [Vector3(4.2, 1.5, 0.3), 24.0], "home": [Vector3(2.1, 1.7, -0.7), 11.0], "oil": [Vector3(4.6, 1.45, 3.2), 10.0], "leap": [Vector3(3.2, 1.9, 3.0), 30.0], "tank": [Vector3(4.03, 1.4, 3.3), 5.5]}
 var main: Node; var out := "user://"; var tag := ""
 func wait(n: int) -> void: for i in n: await get_tree().process_frame
@@ -20,7 +20,7 @@ func _ready() -> void:
 		elif a.begins_with("ups="): ups = Array(a.substr(4).split(","))
 		elif a == "hud": hud = true
 		elif not a.begins_with("--"): todo.append(a)
-	Game.reset_all(); Game.tutorial = 99; Game.settings.quality = q; Game.settings.auto_quality = false; Game.era = era; Game.cash = cash; Game.stats.total = maxf(1.0, Data.ERAS[era].at)
+	Game.reset_all(); Game.tutorial = 99; Game.settings.quality = q; Game.settings.auto_quality = false; Game.era = era; Game.finished = era == 6; Game.final_seen = era == 6; Game.cash = cash; Game.stats.total = maxf(1.0, Data.ERAS[era].at)
 	for k in own: Game.owned[k] = own[k]
 	for k in ups: Game.ups[k] = true
 	Game.recalc(); Game.reset_done.emit(); main.world.refresh_all(); main.world.apply_quality(); main.hud.visible = hud
@@ -44,6 +44,13 @@ func _ready() -> void:
 				for g in w.crowd._gone: if not g in last: last.append(g); n0[1] += 1
 				last = last.filter(func(g): return is_instance_valid(g))
 			print("SOAK own %s: at most %d on the counter, oldest %.1f s, %d taken by the crew, %d customers served in %d s, closest %.2f, states %s, earned %s" % [own, most, old, n0[0], n0[1], secs, near, seen, Game.num(Game.stats.earned - g0)])
+		elif k == "sci": Game.settings.sci = true; Game.cash = 1.23e15; Game.income_avg = 4.56e12; main.hud._shown_cash = Game.cash; Game.rate.fry = 0.4; await wait(4)
+		elif k.begins_with("note="): Game.tutorial = int(k.substr(5)); await wait(20)
+		elif k.begins_with("news="): main.world.tv.show_.breaking("test", k.substr(5).replace("_", " "), "spud", 0.0); main.world.tv.show_.next(); await wait(60)
+		elif k == "last": Game.stats.total = Data.GOAL - 1.0; await wait(200)      # the camera comes closer for the last potato
+		elif k == "order": Game._new_order(); await wait(30)
+		elif k.begins_with("win="): get_window().size = Vector2i(int(k.substr(4).split("x")[0]), int(k.split("x")[1])); await wait(30)
+		elif k == "crowded": Game.backlog = 48213.0; Game.fries = 1.2e6; await wait(90)      # long lines and long numbers in the corner
 		elif k == "shop": look.call("game"); main.hud.show_shop(true); await wait(50); await snap(k); main.hud.show_shop(false); await wait(40)
 		elif k.begins_with("film=") or k.begins_with("sale="):
 			look.call(view); await wait(3); var t := 0.0; var at := Array(k.substr(5).split(",")).map(func(x): return float(x)); var i := 0

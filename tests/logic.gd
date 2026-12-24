@@ -67,4 +67,10 @@ func _ready() -> void:
 	ok(done == [20, 20], "orders complete and expire %s" % [done]); for i in 60: Game.catch_golden()
 	ok(is_finite(Game.cash) and Game.stats.golden == 60, "golden potatoes pay out"); for id in Data.SPUDS: Game.hand_peel(id, true)
 	ok(Game.spuds.size() == 13, "all varieties count"); ok(Game.num(999) == "999" and Game.num(1000) == "1.00K" and Game.num(1234567) == "1.23M" and Game.num(999999) == "999K" and Game.commas(9999999) == "9,999,999", "number formatting (%s)" % Game.num(999999))
+	print("news"); var misfits := []; var lines := ["Local peeler has now peeled 9,999,999 potatoes by hand. Experts: \"Why?\"", "Potato number 1,000,000 peeled. Only 9,000,000 to go."]
+	for er in Data.NEWS: for li: String in er: lines.append(li.get_slice("|", 1)); if not ResourceLoader.exists("res://icons/%s.png" % li.get_slice("|", 0)): misfits.append(li)
+	for er in Data.ERAS: lines.append("Local fry business has a new address: %s." % er.name)
+	for id in Data.BUILDINGS: lines.append("New in the fry business: %s." % Data.BUILDINGS[id][1])
+	for li: String in lines: var fit := Broadcast.fit(li); if fit[1].size() * fit[0] * 1.02 > Broadcast.TEXT.size.y: misfits.append(li)
+	ok(Data.NEWS.size() == Data.ERAS.size() and misfits.is_empty(), "every headline has a picture and fits on the television %s" % [misfits])
 	print("LOGIC %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails]); get_tree().quit(fails)

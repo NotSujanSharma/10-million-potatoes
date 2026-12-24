@@ -25,10 +25,11 @@ The game saves every 15 seconds and when you quit, to `user://save.json` (on Lin
 | `src/world/fryer.gd` | The fryer on the counter: the leap, the cut in the air, frying, cartons on the ledge |
 | `src/world/crowd.gd` | The customers: walking, queueing, being served by you or by the crew |
 | `src/world/waiter.gd` | The Tray Kid: fills the tray at the belt, serves the queue, clears the counter |
+| `src/world/tv.gd`, `src/ui/broadcast.gd` | The television at the back and the news it shows. The headlines are in `src/data.gd` |
 | `src/ui/look.gd` | The style guide in code: palette, typefaces, buttons, boards. Start here to restyle anything |
-| `src/ui/parts.gd` | The shop fittings: odometer, price tags, receipts, enamel pins, LED ticker, roller shutter |
+| `src/ui/parts.gd` | The shop fittings: odometer, price tags, receipts, enamel pins, roller shutter |
 | `src/ui/` (rest) | Title screen, HUD, shop panel, dialogs |
-| `shaders/` | Potato skin and flesh, the cut map, peel, peeler, everything on the counter (`table/`), sky, painted props, terraces, menu board, shutter slats, LED sign |
+| `shaders/` | Potato skin and flesh, the cut map, peel, peeler, everything on the counter (`table/`), sky, painted props, terraces, menu board, shutter slats, television picture |
 | `ui/`, `icons/` | Logo, one-colour glyphs, rendered shop icons |
 | `tools/` | Blender scripts for every model, Python scripts for sound, music, logo, glyphs and app icon |
 | `tests/` | Logic test, play test, balance bot, screenshots, peeling close-ups and timings, counter close-ups, fryer and queue films, icon renderer |

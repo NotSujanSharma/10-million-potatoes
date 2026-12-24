@@ -62,8 +62,8 @@ func shot(j: String) -> void:
 				if ids[i] == "last": Game.finished = true; break
 		"perf": await perf(int(p[1]))
 		"start": Game.reset_all(); Game.reset_done.emit(); await wait(30); await snap(j)
-		"guide":   # the beginner's hints, one after the other
-			Game.reset_all(); Game.reset_done.emit(); await wait(30); Game.hand_peel("russet", false); await wait(50); await snap("guide_fry"); await wait(260); await snap("guide_sell"); main.world.crowd.sell(); Game.cash = 16.0; await wait(80); await snap("guide_timmy")
+		"guide":   # the notes about whom to hire, one after the other
+			Game.reset_all(); Game.reset_done.emit(); await wait(30); Game.tutorial = 2; Game.cash = 16.0; await wait(80); await snap("guide_timmy")
 			main.hud.show_shop(true); await wait(60); await snap("guide_shop"); Game.buy("timmy"); main.hud.show_shop(false); Game.cash = 30.0; await wait(90); await snap("guide_crew")
 		"letter": state(int(p[1])); main.hud.modals.letter(int(p[1])); await wait(30); await snap(j); main.hud.modals.close()
 		"title":   # the opening screen, with a save already in progress

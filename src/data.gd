@@ -188,16 +188,16 @@ const ACHIEVEMENTS := [
 
 const ORDER_WHO := ["The Mayor", "A Bus Full of Tourists", "Little League Team", "Hungry Hiker", "The Baron (in disguise)", "Wedding Party", "Night Shift Nurses", "A Very Large Dog", "Food Critic", "Marching Band", "Astronaut on Leave", "Three Raccoons in a Coat", "Grandma's Bingo Club", "Film Crew", "Lost Vikings", "Someone's Entire Family"]
 
+## icon|headline, per location. src/ui/broadcast.gd reads them out.
 const NEWS := [
-	["Local kitchen smells faintly of ambition.", "Area potato unaware of what's coming.", "Napkin contract ruled legally binding.", "Timmy asks if he can go home. Timmy lives here.", "Neighbour reports \"peeling noises\"."],
-	["Tractor traffic up 400% near roadside fry stand.", "Scarecrow resigns, cites \"potato pressure\".", "Weather: sunny, with a chance of salt.", "Farmer sells ten thousand potatoes to \"some guy with a peeler\".", "Seagulls seen forming a queue."],
-	["Diner wins award for Best Use of Neon on a Potato.", "Critics: \"I have eaten the menu. Send more menu.\"", "Salad removed from menu after zero orders in nine years.", "Baron's moustache now requires its own chair.", "Doctor recommends fries. Doctor owns fry shares."],
-	["Potato futures close higher on news of more potatoes.", "Factory whistle now plays in the key of fry.", "Peel mountain visible from neighbouring counties.", "Robot files for vacation. Request marked \"adorable\".", "Accountants flee Baron, seek refuge in break room."],
-	["Spudopolis elects tuber to city council; turnout was mashive.", "Giant rotating potato delays third flight this week.", "All roads now smell like fries. Tourism triples.", "Economists: \"The economy is potatoes.\"", "River reclassified as gravy."],
-	["Moon officially 3% potato by mass.", "Astronomers detect faint sizzling from lunar surface.", "Houston, we have a side dish.", "Tides slightly greasier than usual.", "Aliens make contact, ask for extra salt."],
-	["Universe hums gently in the key of fry.", "Baron Fritz named Assistant to the Assistant Timmy.", "Scientists peel atom; find smaller potato.", "Time itself now golden and crispy.", "Nobody remembers what the bet was about. Everyone has fries."],
+	["pan|Local kitchen smells faintly of ambition.", "spud|Area potato unaware of what's coming.", "contract|Napkin contract ruled legally binding.", "timmy|Timmy asks if he can go home. Timmy lives here.", "peeler|Neighbour reports \"peeling noises\"."],
+	["truck|Tractor traffic up 400% near roadside fry stand.", "spud_couch|Scarecrow resigns, cites \"potato pressure\".", "salt|Weather: sunny, with a chance of salt.", "peeler|Farmer sells ten thousand potatoes to \"some guy with a peeler\".", "carton|Seagulls seen forming a queue."],
+	["spud_disco|Diner wins award for Best Use of Neon on a Potato.", "waffle|Critics: \"I have eaten the menu. Send more menu.\"", "clock|Salad removed from menu after zero orders in nine years.", "crown|Baron's moustache now requires its own chair.", "carton|Doctor recommends fries. Doctor owns fry shares."],
+	["cash|Potato futures close higher on news of more potatoes.", "whistle|Factory whistle now plays in the key of fry.", "curly|Peel mountain visible from neighbouring counties.", "robot|Robot files for vacation. Request marked \"adorable\".", "coffee|Accountants flee Baron, seek refuge in break room."],
+	["spud_red|Spudopolis elects tuber to city council; turnout was mashive.", "golden_spud|Giant rotating potato delays third flight this week.", "franchise|All roads now smell like fries. Tourism triples.", "cash|Economists: \"The economy is potatoes.\"", "gravy|River reclassified as gravy."],
+	["spud|Moon officially 3% potato by mass.", "deepfryer|Astronomers detect faint sizzling from lunar surface.", "carton|Houston, we have a side dish.", "ketchup|Tides slightly greasier than usual.", "salt|Aliens make contact, ask for extra salt."],
+	["fractal|Universe hums gently in the key of fry.", "timmy|Baron Fritz named Assistant to the Assistant Timmy.", "singularity|Scientists peel atom; find smaller potato.", "clock|Time itself now golden and crispy.", "carton|Nobody remembers what the bet was about. Everyone has fries."],
 ]
-const TIPS := ["Tip: fries from potatoes you peeled wait on the counter for you. Hand them over yourself and people pay double.", "Tip: the slowest stage of Peel → Fry → Sell limits your income. Watch the red tag.", "Tip: finish a potato before the ring runs out for a Speedy Peel, worth double.", "Tip: fill the Frenzy meter by hand-peeling quickly.", "Tip: 10, 25, 50 and 100 of a machine each unlock a doubling upgrade.", "Tip: your count toward 10,000,000 is never lost when you franchise.", "Tip: right-drag spins the potato."]
 
 static var _upgrades: Dictionary = {}
 ## id -> {name, desc, cost, type, value, icon, need: [building, count] or []}
