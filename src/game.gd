@@ -29,7 +29,7 @@ const BASKET := 4.0       # potatoes it holds when they come from the crew's pil
 const BY_HAND := 2.0      # fresh off the counter, served by the boss: people pay double
 const WORTH := 1.0        # and never less than what the crew earns in this many seconds, or it would stop mattering
 const PATIENCE := 5.0     # seconds a carton waits for you before the crew may take it
-const SHELF := 7          # cartons on the counter
+const SHELF := 11         # cartons on the counter
 var headless_sim := false
 
 # --- run state (cleared by franchising)

@@ -5,7 +5,7 @@ Same coordinates as tools/table.py: Godot's, y up, from the middle of the counte
 import math, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from table import Mesh, lathe, curve, beam, grid, rot, unit, PI
-FRYER = np.array([4.95, 0, 3.2]); LEDGE = np.array([6.88, 0, 2.70]); TOP = (1.66, 1.04)     # width and depth of the serving counter
+FRYER = np.array([4.45, 0, 3.2]); LEDGE = np.array([6.355, 0, 3.2]); TOP = (1.69, 1.45)     # width and depth of the serving counter
 TANKS = (-.455, .455); TANK = (.78, .98, .10); OIL = .80      # tank width, depth, shift to the front; oil level
 BLACK, WHITE, RED, GREEN, LABEL = range(5)                                               # paints of shaders/table/plain.gdshader
 
@@ -66,7 +66,7 @@ def body():
     # ledge: painted boards, a varnished top, a bell
     w, d, h = *TOP, .50; L = LEDGE; rbox(pl, (w - .10, h, d - .08), .006, L + [0, h / 2, -.01], None, GREEN); n = 10
     for i in range(n): V, F, U = beam(h - .05, .030, (w - .06) / n, .008, 9); V = V @ rot((0, 0, 1), PI / 2).T; pl.add(V + L + [(i + .5 - n / 2) * (w - .06) / n, h / 2 + .012, d / 2 - .045], F, None, (GREEN, 0), True)
-    rbox(pl, (w - .02, .055, d - .02), .008, L + [0, .028, 0], None, GREEN); top = h + .032; rbox(wd, (w + .08, .062, d + .10), .014, L + [0, h + .001, .01], None, 0, .03, lambda V: np.stack([.17 + .66 * (V[:, 0] / (w + .08) + .5), .16 + .60 * (V[:, 2] / (d + .1) + .5) + V[:, 1] * .3], 1))
+    rbox(pl, (w - .02, .055, d - .02), .008, L + [0, .028, 0], None, GREEN); top = h + .032; rbox(wd, (w + .08, .062, d + .10), .014, L + [0, h + .001, .01], None, 0, .03, lambda V: np.stack([.17 + .66 * (V[:, 0] / (w + .08) + .5), .08 + .84 * (V[:, 2] / (d + .1) + .5) + V[:, 1] * .3], 1))
     b = L + [w / 2 - .17, top, d / 2 - .17]; turned(pl, [(0, 0), (.105, 0), (.108, .006), (.098, .016), (0, .018)], 40, b, "y", BLACK); turned(br, [(0, .020), (.090, .020), (.092, .024), (.088, .042), (.074, .066), (.050, .083), (.022, .090), (.010, .091), (.010, .108), (.022, .110), (.024, .118), (.014, .125), (0, .126)], 40, b)
     return st, pl, br, wd, lamps
 

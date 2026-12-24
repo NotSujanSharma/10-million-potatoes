@@ -3,17 +3,17 @@ class_name Fryer extends Node3D
 ## potato leaps off the board, is cut into sticks in the air, drops into a basket, fries, and is tipped into cartons on the ledge.
 ## Fryer, ledge and oil stand in models/table.glb; the baskets, sticks and cartons that move come from models/fryer.glb (tools/fryer.py).
 
-const AT := Vector3(4.95, 0.5, 3.2)
-const LEDGE := Vector3(6.88, 1.032, 2.70)
+const AT := Vector3(4.45, 0.5, 3.2)
+const LEDGE := Vector3(6.355, 1.032, 3.2)
 const TANKS := [Vector3(-0.455, 0.985, 0.10), Vector3(0.455, 0.985, 0.10)]   # middle of a basket's rim while it is down
 const HANG := Vector3(0, 0.29, -0.035)     # from there up to the rail it drains on
-const POUR := Vector3(1.12, 1.88, -0.42)
+const POUR := Vector3(1.12, 1.88, -0.12)
 const STICKS := 58
 const THIN := 0.72         # they are cut finer than the stick in the model
 const CUT := 0.34          # seconds after leaving the board
 const LAND := 0.74
 const LIFT := 0.95         # a basket comes up this long before Game counts it as done
-const ROOM := 7            # cartons on the ledge, as in Game.SHELF
+const ROOM := 11           # cartons on the ledge, as in Game.SHELF
 
 var hero: Hero
 var cam: Camera3D
@@ -56,17 +56,20 @@ func _ready() -> void:
 		var c := Node3D.new()
 		for p in [["pack_card", card], ["pack_fries", crisp]]: var m := MeshInstance3D.new(); m.mesh = part.call(p[0]); m.material_override = p[1]; c.add_child(m)
 		add_child(c); c.top_level = true; c.visible = false; c.scale = Vector3.ONE * SIZE
-		if i < ROOM: c.global_position = _slot(i); c.rotation.y = [0.12, -0.08, 0.05, -0.14, 0.10, -0.04, 0.09][i]
+		if i < ROOM: c.global_position = _slot(i); c.rotation.y = [0.12, -0.08, 0.05, -0.14, 0.10, -0.04, 0.09, -0.11, 0.06, 0.13, -0.07][i]
 		_shelf.append(c)
 	kit.free()
-	_oil = table.parts.oil.material_override
+	_oil = table.parts.oil.material_override; _oil.set_shader_parameter("middle", Vector2(AT.x + TANKS[0].x, AT.x + TANKS[1].x))
 	for i in 4:
 		var m := StandardMaterial3D.new(); m.albedo_color = Color("2f6b3a") if i % 2 == 0 else Color("7a4a10"); m.roughness = 0.2; m.emission_enabled = true; m.emission = Color("46ff7a") if i % 2 == 0 else Color("ffa028"); m.emission_energy_multiplier = 0.0
 		table.parts["lamp%d" % i].material_override = m; _lamps.append(m)
 	Game.basket_in.connect(_on_in)
 
 const SIZE := 0.84
-func _slot(n: int) -> Vector3: return LEDGE + [Vector3(-0.18, 0, 0.23), Vector3(0.22, 0, 0.25), Vector3(-0.58, 0, 0.22), Vector3(-0.17, 0, -0.23), Vector3(0.23, 0, -0.21), Vector3(-0.57, 0, -0.22), Vector3(0.62, 0, -0.20)][n]
+func _slot(n: int) -> Vector3: return LEDGE + SLOTS[n]
+const SLOTS := [Vector3(-0.13, 0, 0.45), Vector3(0.26, 0, 0.47), Vector3(-0.52, 0, 0.44),       # three rows, the front one shares its place with the bell
+	Vector3(-0.12, 0, 0.0), Vector3(0.27, 0, 0.02), Vector3(-0.51, 0, 0.01), Vector3(0.65, 0, 0.02),
+	Vector3(-0.13, 0, -0.45), Vector3(0.26, 0, -0.43), Vector3(-0.52, 0, -0.44), Vector3(0.64, 0, -0.44)]
 
 func _sticks() -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = _stick; mm.instance_count = STICKS

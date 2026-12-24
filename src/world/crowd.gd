@@ -3,7 +3,7 @@ class_name Crowd extends Node3D
 ## click the customer, the cartons, or hold the button down. The Tray Kid (waiter.gd) and the rest of the crew serve the same queue.
 ## Figures come from models/folk_*.glb (tools/people.py): body, head, eyes, arm_l, arm_r, leg_l, leg_r, each turning about its joint.
 
-const SPOTS := [Vector3(7.12, 0, 1.12), Vector3(8.45, 0, 0.32), Vector3(9.6, 0, -0.75), Vector3(10.65, 0, -1.85), Vector3(11.6, 0, -2.95)]
+const SPOTS := [Vector3(6.62, 0, 1.18), Vector3(7.95, 0, 0.38), Vector3(9.1, 0, -0.7), Vector3(10.15, 0, -1.8), Vector3(11.1, 0, -2.9)]
 const DOOR := Vector3(14.2, 0, -5.2)
 const BIG := 1.2
 const LANE := 1.52          # served customers walk off along the counter, in front of the queue
@@ -131,14 +131,14 @@ func pay(n: int) -> void: _coins.position = SPOTS[0] + Vector3(-0.5, 1.5, 0.45);
 func hand_over(from: Vector3, size := Fryer.SIZE) -> void:
 	if _q.is_empty(): return
 	var g: Guest = _q.pop_front(); _gone.append(g); g.beg = 0.0; g.hop = 1.0; g.want_hold = 1.0; var bag := fryer.carton(); add_child(bag); bag.position = from; bag.scale = Vector3.ONE * size; _bags.append([bag, g, from, 0.0, size])
-	g.way = [g.position + Vector3(0.02, 0, 0.0), Vector3(7.95, 0, LANE), Vector3(10.4, 0, LANE + 0.05), Vector3(13.8, 0, LANE - 0.3)]; g.set_meta("wait", 0.55)
+	g.way = [g.position + Vector3(0.02, 0, 0.0), Vector3(7.45, 0, LANE), Vector3(9.9, 0, LANE + 0.05), Vector3(13.8, 0, LANE - 0.3)]; g.set_meta("wait", 0.55)
 	for i in _q.size(): _q[i].face = _face(i); _q[i].way = [SPOTS[i] + _jig()]; _q[i].set_meta("wait", 0.10 + 0.13 * i)
 	_come(_q.size(), false)
 
 func _over(at: Vector2) -> bool:      # the customer in front, their bubble, the cartons and the bell
 	var foot := cam.unproject_position(SPOTS[0] + Vector3(0, 0.3, 0)); var top := wish_pos(); var w := absf(foot.y - top.y) * 0.24
 	if Rect2(top.x - w, top.y - 100.0, w * 2.0, foot.y - top.y + 100.0).has_point(at): return true
-	var a := cam.unproject_position(Fryer.LEDGE + Vector3(-0.84, 0.60, -0.45)); var b := cam.unproject_position(Fryer.LEDGE + Vector3(0.86, -0.45, 0.56)); return Rect2(a, b - a).has_point(at)
+	var a := cam.unproject_position(Fryer.LEDGE + Vector3(-0.86, 0.60, -0.64)); var b := cam.unproject_position(Fryer.LEDGE + Vector3(0.88, -0.45, 0.76)); return Rect2(a, b - a).has_point(at)
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton) or e.button_index != MOUSE_BUTTON_LEFT: return
 	if not e.pressed: _held = -1.0; return

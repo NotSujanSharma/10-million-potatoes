@@ -1,7 +1,7 @@
 extends Node
 ## The fryer, the ledge and the queue, filmed.
-## godot --path . --fixed-fps 60 res://tests/counter.tscn -- --nosave --bot out=/dir [era=0] [q=2] [fryer] [ledge] [game] [film=0.1,0.3,...] [line] [sale=0.1,...] [own=timmy:3,pan:1] [ups=tray_0,tray_1] [soak=seconds] [cash=n] [wait=seconds] [shop]
-const SPOTS := {"fryer": [Vector3(4.95, 1.0, 3.3), 17.0], "ledge": [Vector3(6.75, 1.25, 2.6), 13.0], "front": [Vector3(4.6, 1.15, 3.9), 9.0], "right": [Vector3(5.7, 1.3, 2.6), 27.0], "line": [Vector3(7.5, 1.1, 0.7), 18.0], "kid": [Vector3(4.2, 1.5, 0.3), 24.0], "home": [Vector3(2.1, 1.7, -0.7), 11.0], "oil": [Vector3(4.6, 1.45, 3.2), 10.0], "leap": [Vector3(3.2, 1.9, 3.0), 30.0], "tank": [Vector3(4.53, 1.4, 3.3), 5.5]}
+## godot --path . --fixed-fps 60 res://tests/counter.tscn -- --nosave --bot out=/dir [era=0] [q=2] [fryer] [ledge] [game] [film=0.1,0.3,...] [line] [sale=0.1,...] [own=timmy:3,pan:1] [ups=tray_0,tray_1] [soak=seconds] [fill=cartons] [cash=n] [wait=seconds] [shop]
+const SPOTS := {"fryer": [Vector3(4.45, 1.0, 3.3), 17.0], "ledge": [Vector3(6.25, 1.25, 3.1), 15.0], "front": [Vector3(4.6, 1.15, 3.9), 9.0], "right": [Vector3(5.2, 1.3, 2.8), 27.0], "line": [Vector3(7.0, 1.1, 0.7), 18.0], "kid": [Vector3(4.2, 1.5, 0.3), 24.0], "home": [Vector3(2.1, 1.7, -0.7), 11.0], "oil": [Vector3(4.6, 1.45, 3.2), 10.0], "leap": [Vector3(3.2, 1.9, 3.0), 30.0], "tank": [Vector3(4.03, 1.4, 3.3), 5.5]}
 var main: Node; var out := "user://"; var tag := ""
 func wait(n: int) -> void: for i in n: await get_tree().process_frame
 func snap(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("%s/%s%s.png" % [out, n, tag]); print("SHOT ", n)
@@ -32,6 +32,7 @@ func _ready() -> void:
 		else: eye.global_transform = home; eye.look_at(SPOTS[k][0]); eye.fov = SPOTS[k][1]; eye.current = true
 	for k: String in todo:
 		if k.begins_with("wait="): await wait(int(float(k.substr(5)) * 60))
+		elif k.begins_with("fill="): Game.fries = float(k.substr(5)); await wait(80)      # cartons on the counter, before anybody sells for you
 		elif k.begins_with("soak="):      # you peel and never sell: does anything pile up, does the queue move, does anybody walk into anybody?
 			var secs := float(k.substr(5)); var t := 0.0; var most := 0; var old := 0.0; var near := 9.0; var n0 := [0, 0]; var seen := {}; var peel := 0.0; var g0: float = Game.stats.earned; Game.cleared.connect(func(c, _p): n0[0] += c); var last: Array = []
 			while t < secs:
