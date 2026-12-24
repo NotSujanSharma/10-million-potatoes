@@ -34,10 +34,23 @@ func _ready() -> void:
 	await tap("Open the shop"); await wait(2.4); ok(main.hud.title == null, "the shutter rolls up")
 	ok(main.hud.modals.is_open(), "the Baron's letter opens a new game"); await tap("Start peeling"); ok(not main.hud.modals.is_open(), "letter closes")
 	if OS.get_cmdline_user_args().has("part=2"): await part2(); return
-	await peel(14.0, func(): return g.stats.hand >= 2); ok(g.stats.hand >= 2, "peeled %d potatoes by dragging" % g.stats.hand); await wait(1.5); ok(g.cash > 0, "fries sold themselves ($%s)" % g.num(g.cash))
+	await peel(14.0, func(): return g.stats.hand >= 2); ok(g.stats.hand >= 2, "peeled %d potatoes by dragging" % g.stats.hand); ok(g.cash == 0.0, "nothing sells itself yet")
+	var secs := 0.0
+	while secs < 9.0 and g.fries < 1.0: await wait(0.1); secs += 0.1
+	ok(g.fries >= 1.0, "the potato came out of the fryer as fries"); await wait(1.0); ok(g.cash == 0.0 and main.world.crowd.next_up(), "a customer waits for them")
+	await click(main.world.crowd.wish_pos() + Vector2(0, 60)); ok(g.cash > 0.0, "clicking the customer sells them ($%s)" % g.num(g.cash)); await wait(1.4); ok(main.world.crowd.next_up(), "the next one steps up")
+	ok(not main.hud.shop_open and find("Machines") == null, "the shop stays out of the way"); await tap("Shop"); await wait(0.7); ok(main.hud.shop_open, "the sign opens it")
 	g.cash = 40; var row: Control = shop._rows.timmy; await click(row.get_global_rect().get_center()); ok(g.owned.timmy == 1, "clicking Cousin Timmy hires him"); g.cash = 1e5; await click(row.get_global_rect().get_center(), 1.0); ok(g.owned.timmy > 5, "holding the button keeps hiring (%d)" % g.owned.timmy)
 	await tap("Upgrades"); ok(shop.tab == "upgrades", "upgrades tab"); var n := g.ups.size(); await tap("Buy everything"); ok(g.ups.size() > n, "bought %d upgrades" % g.ups.size())
 	for t in [["Spud-dex", "dex"], ["Awards", "awards"], ["Fran", "franchise"], ["Machines", "machines"]]: await tap(t[0]); ok(shop.tab == t[1], t[1] + " tab")
+	await tap("Close"); await wait(0.7); ok(not main.hud.shop_open, "and it closes again"); ok(not g.hands.peel and g.hands.fry, "Timmy peels, the frying is still up to you")
+	g.cash = 1e6; g.buy("pan", 3); g.buy("tray", 1); g.fries = 0.0; g.rack = []; await wait(0.4); var kid: Waiter = main.world.waiter; ok(kid.visible and not g.hands.sell, "the Tray Kid starts work")
+	g.hand_peel("russet", false); secs = 0.0
+	while secs < 9.0 and not (g.rack.size() > 0 and main.world.crowd.next_up()): await wait(0.1); secs += 0.1
+	ok(g.rack.size() > 0, "your own fries still land on the counter"); var tips := [0]; g.served.connect(func(_n, _p, _t): tips[0] += 1); var full: int = g.rack.size(); await click(main.world.crowd.wish_pos() + Vector2(0, 60)); ok(tips[0] == 1 and g.rack.size() == full - 1, "and clicking the customer still sells them")
+	g.rack = []; g.hand_peel("russet", false); var took := [0]; g.cleared.connect(func(n, _p): took[0] += n); var went := {}; secs = 0.0
+	while secs < 22.0 and took[0] == 0: await wait(0.1); secs += 0.1; went[kid.state] = true
+	ok(took[0] > 0 and secs < 19.0 and went.size() >= 3, "left alone, the Tray Kid comes and takes them (after %.1f s)" % secs)
 	main.world.spawn_golden(); await wait(1.5); var f: Dictionary = main.world.flyers[0]; await click(main.world.cam.unproject_position(f.n.global_position)); ok(g.stats.golden == 1, "caught a flying golden potato")
 	g._new_order(); await wait(0.2); await tap("Take it"); ok(g.order.get("active", false), "accepted an order")
 	g.ups["ab_turbo"] = true; await wait(0.3); await tap("Espresso"); ok(g.buff("turbo"), "ability fires"); await tap("Menu"); ok(main.hud.modals.is_open(), "menu opens"); await tap("Back to the potatoes"); ok(not main.hud.modals.is_open(), "menu closes")
@@ -45,7 +58,7 @@ func _ready() -> void:
 func done() -> void: print("PLAY %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails]); Game.headless_sim = true; get_tree().quit(fails)
 func part2() -> void:
 	var g := Game; var shop: Shop = main.hud.shop; g.tutorial = 9
-	g.earn(3e7); await tap("Fran"); await tap("Open a new franchise"); ok(main.hud.modals.is_open(), "franchise asks first"); await tap("Open it"); ok(g.stats.prestiges == 1 and g.spud_points > 0, "franchise opened, %d Golden Spuds" % g.spud_points)
+	g.earn(3e7); await tap("Shop"); await wait(0.7); await tap("Fran"); await tap("Open a new franchise"); ok(main.hud.modals.is_open(), "franchise asks first"); await tap("Open it"); ok(g.stats.prestiges == 1 and g.spud_points > 0, "franchise opened, %d Golden Spuds" % g.spud_points)
 	await click(shop._fr.tree.cells.fund[0].get_global_rect().get_center()); ok(g.perk("fund") == 1, "bought a perk")
 	g.add_peeled(300); await wait(4.4); ok(g.era == 1 and main.world.era == 1 and main.hud.modals.is_open(), "moved to %s, letter arrived, %s" % [Data.ERAS[g.era].name, fps()]); await tap("Back to work")
 	g.save_game(); var before := g.to_dict(); g.reset_all(); g.load_game(); print("  saved %s / era %d / perks %s, loaded %s / %d / %s" % [before.stats.total, before.era, before.perks, g.stats.total, g.era, g.perks]); ok(g.stats.total == before.stats.total and g.era == 1 and g.perk("fund") == 1, "save file restores from disk")
@@ -60,6 +73,7 @@ func part_save() -> void:
 	ok(g.stats.total >= raw.stats.total and g.era == int(raw.era) and g.stats.prestiges == raw.stats.prestiges, "save loads: %s potatoes, %s, %d franchises" % [g.commas(g.stats.total), Data.ERAS[g.era].name, g.stats.prestiges])
 	ok(g.ups.size() == raw.ups.size() and g.spuds.size() == raw.spuds.size() and g.ach.size() >= raw.ach.size(), "%d upgrades, %d varieties, %d awards" % [g.ups.size(), g.spuds.size(), g.ach.size()])
 	await tap("Open the shop"); await wait(2.6); await shot("open"); var b := find("Nice work"); if b: await tap("Nice work"); ok(not main.hud.modals.is_open(), "receipt closes")
+	await wait(0.5); await shot("play"); main.hud.show_shop(true); await wait(0.6)
 	for t in ["machines", "upgrades", "franchise", "dex", "awards"]: main.hud.shop.show_tab(t); await wait(0.25); await shot(t)
 	done()
 func shot(n: String) -> void: await RenderingServer.frame_post_draw; get_viewport().get_texture().get_image().save_png("user://shot_%s.png" % n)

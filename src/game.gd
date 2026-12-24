@@ -17,15 +17,27 @@ signal finished_game
 signal prestiged(gain: int)
 signal reset_done
 signal toast(text: String, icon: String)
+signal basket_in(i: int, potatoes: float, id: String, by_hand: bool)   # potatoes drop into basket i of the counter fryer
+signal basket_out(i: int, portions: float)                             # and come up golden
+signal served(portions: float, paid: float, tip: bool)                 # you sold fries over the counter
+signal cleared(cartons: int, paid: float)                              # the crew took what you left standing there
 
 const SAVE := "user://save.json"
 const PRESTIGE_BASE := 2.5e5
+const FRY_SECS := 3.6     # one basket in the counter fryer, from the board to golden
+const BASKET := 4.0       # potatoes it holds when they come from the crew's pile
+const BY_HAND := 2.0      # fresh off the counter, served by the boss: people pay double
+const WORTH := 1.0        # and never less than what the crew earns in this many seconds, or it would stop mattering
+const PATIENCE := 5.0     # seconds a carton waits for you before the crew may take it
+const SHELF := 7          # cartons on the counter
 var headless_sim := false
 
 # --- run state (cleared by franchising)
 var cash := 0.0
 var backlog := 0.0        # peeled potatoes waiting for the fryers
 var fries := 0.0          # portions waiting to be sold
+var rack := []            # with a crew that sells: the cartons on the counter, yours for now, as [portions, seconds they have stood there]
+var raw := 0.0            # potatoes you peeled while both baskets were nearly done
 var run_earned := 0.0
 var owned := {}           # building id -> count
 var ups := {}             # upgrade id -> true
@@ -55,10 +67,13 @@ var _save_t := 0.0
 var _ach_t := 0.0
 var _auto_t := 0.0
 var offline_report := {}
+var baskets := [[0.0, 0.0], [0.0, 0.0]]   # the counter fryer: [potatoes, seconds left]
+var want := 1.0           # portions the customer at the counter is waiting for
 var income_avg := 0.0
 
 # --- derived (see recalc)
 var rate := {"peel": 0.0, "fry": 0.0, "sell": 0.0}
+var hands := {"peel": true, "fry": true, "sell": true}   # stages nobody is hired for yet: you do those yourself
 var b_mult := {}
 var price := 1.0
 var portions := 1.0
@@ -81,7 +96,7 @@ func reset_all() -> void:
 	_reset_run()
 
 func _reset_run() -> void:
-	income_avg = 0.0; cash = 0.0; backlog = 0.0; fries = 0.0; run_earned = 0.0; owned = {}
+	income_avg = 0.0; cash = 0.0; backlog = 0.0; fries = 0.0; run_earned = 0.0; owned = {}; baskets = [[0.0, 0.0], [0.0, 0.0]]; want = 1.0; rack = []; raw = 0.0
 	var kept := {}
 	if perk("keep"):
 		for id in ups:
@@ -155,6 +170,9 @@ func bottleneck() -> String:
 	if s <= p and s <= f: return "sell"
 	return "fry" if f <= p else "peel"
 
+## The stage to point at in red; none while you still work one of them yourself.
+func neck() -> String: return "" if at_cap() or hands.peel or hands.fry or hands.sell else bottleneck()
+
 func recalc() -> void:
 	b_mult = {}; price = 1.0; portions = 1.0; hand_amount = 1.0; brush = 1.0; lead_secs = 0.0
 	var all := 1.0
@@ -176,7 +194,11 @@ func recalc() -> void:
 	for id in owned:
 		b_mult[id] = b_mult.get(id, 1.0) * all
 		rate[Data.BUILDINGS[id][0]] += owned[id] * Data.BUILDINGS[id][3] * b_mult[id]
-	rate.fry += 1.0; rate.sell += 1.5   # you can always fry and sell a little yourself
+	var alone: bool = hands.sell
+	for k in Data.KINDS: hands[k] = rate[k] <= 0.0
+	if alone and not hands.sell and fries >= 1.0: _put_out(fries); fries = 0.0      # somebody is hired: what stands on the counter stays yours
+	elif not alone and hands.sell: fries += on_counter(); rack = []
+	rate.fry += 1.0; rate.sell += 1.5   # what the counter fryer and you add to the line
 
 # ------------------------------------------------------------------ simulation
 func _process(dt: float) -> void:
@@ -194,7 +216,10 @@ func tick(dt: float) -> void:
 	if frenzy > 0.0: frenzy = maxf(0.0, frenzy - dt)
 	else: combo = maxf(0.0, combo - dt * 0.022)
 	var before: float = stats.earned
-	produce(dt)
+	_fryer(dt)
+	for r in rack: r[1] += dt
+	if not rack.is_empty() and rack[0][1] > PATIENCE * 4.0: clear_counter()      # nobody came for them in all that time
+	produce(dt, true)
 	income_avg = lerpf(income_avg, (stats.earned - before) / maxf(dt, 1e-6), 1.0 - exp(-dt * 1.5))
 	_events(dt)
 	_ach_t += dt
@@ -203,16 +228,73 @@ func tick(dt: float) -> void:
 		_auto_t += dt
 		if _auto_t > 0.4: _auto_t = 0.0; auto_buy()
 
-func produce(dt: float) -> float:
+## The line for dt seconds. Live, a stage without a machine or helper waits for you: the counter fryer below and serve().
+func produce(dt: float, live := false) -> float:
 	add_peeled(eff("peel") * dt)
-	var f := minf(backlog, eff("fry") * dt)
+	var f := 0.0 if live and hands.fry else minf(backlog, eff("fry") * dt)
 	backlog -= f; fries += f * portions
-	var s := minf(fries, eff("sell") * dt)
+	var s := 0.0 if live and hands.sell else minf(fries, eff("sell") * dt)
 	fries -= s; stats.sold += s
 	var gain := s * eff_price()
 	if s > 0.0: earn(gain)
 	if order.get("active", false) and order.type == "sell": order.have += s
 	return gain
+
+# ------------------------------------------------------------------ the counter
+## Two baskets. They take what the crew has peeled as long as no machine does the frying.
+func _fryer(dt: float) -> void:
+	for i in 2:
+		var b: Array = baskets[i]
+		if b[1] > 0.0:
+			b[1] -= dt
+			if b[1] <= 0.0:
+				var p: float = b[0] * portions; baskets[i] = [0.0, 0.0]
+				if hands.sell: fries += p
+				else: _put_out(p)
+				basket_out.emit(i, p)
+		elif raw > 0.0: var q := raw; raw = 0.0; baskets[i] = [q, FRY_SECS]; basket_in.emit(i, q, "", false)
+		elif hands.fry and backlog >= 0.999:
+			var q := minf(floorf(backlog + 0.001), BASKET * maxf(1.0, hand_amount)); backlog = maxf(0.0, backlog - q); baskets[i] = [q, FRY_SECS]; basket_in.emit(i, q, "", false)
+
+## A potato peeled by hand always jumps into the counter fryer, whoever does the frying for the crew.
+func _drop(n: float, id: String) -> void:
+	var i := 0 if baskets[0][1] <= 0.0 else 1 if baskets[1][1] <= 0.0 else 0 if baskets[0][1] > baskets[1][1] else 1
+	var late: bool = baskets[i][1] > 0.0 and baskets[i][1] < 2.0      # nearly done: this one waits for the next basket, so that quick hands never hold up the fries
+	var q := minf(n, backlog); backlog -= q
+	if late: raw += q; q = 0.0
+	baskets[i] = [baskets[i][0] + q, baskets[i][1] if baskets[i][1] > 0.0 else FRY_SECS]; basket_in.emit(i, n, id, true)
+
+## The counter once somebody sells for you: cartons you can still sell yourself, for more. Left standing, they go to the crew.
+func on_counter() -> float: return rack.reduce(func(a, r): return a + r[0], 0.0)
+func _put_out(p: float) -> void:
+	var n := clampi(roundi(p / maxf(1.0, hand_amount * portions)), 1, 4)
+	for i in n:
+		if rack.size() < SHELF: rack.append([p / n, 0.0])
+		else: rack[-1][0] += p / n
+## The crew takes up to n cartons that have waited long enough, and sells them at the usual price. Returns how many.
+func clear_counter(n := SHELF) -> int:
+	var k := 0; var p := 0.0
+	while k < n and not rack.is_empty() and rack[0][1] >= PATIENCE: p += rack.pop_front()[0]; k += 1
+	if k > 0: _sold(p); var paid := p * eff_price(); earn(paid); cleared.emit(k, paid)
+	return k
+func stale() -> bool: return not rack.is_empty() and rack[0][1] >= PATIENCE
+func _sold(p: float) -> void:
+	stats.sold += p
+	if order.get("active", false) and order.type == "sell": order.have += p
+
+## What fries bring when you hand them over yourself.
+func hand_price() -> float: return eff_price() * BY_HAND
+func worth(p: float) -> float: return maxf(p * hand_price(), 0.0 if hands.sell or hands.fry else WORTH * income())
+func can_serve() -> bool: return fries >= want - 0.001 if hands.sell else not rack.is_empty()
+## Hand the customer at the counter their fries. One in five leaves a tip.
+func serve() -> float:
+	if not can_serve(): return 0.0
+	var w: float = want if hands.sell else rack[0][0]; var tip := randf() < 0.2; var paid := worth(w) * (1.5 if tip else 1.0)
+	if hands.sell: fries = maxf(0.0, fries - w)
+	else: rack.pop_front()
+	_sold(w); earn(paid); _next_want(); served.emit(w, paid, tip); return paid
+func _next_want() -> void:   # about what one potato makes; more when fries pile up, so a full shelf never means endless clicking
+	want = maxf(1.0, roundf(maxf(hand_amount * portions * [1, 1, 1, 2].pick_random(), fries / 8.0)))
 
 func earn(v: float) -> void: cash += v; run_earned += v; stats.earned += v
 
@@ -263,6 +345,7 @@ func hand_peel(id: String, speedy: bool, failed := false, auto := false) -> floa
 	if order.get("active", false):
 		if order.type == "hand": order.have += 1
 		if order.type == "speedy" and speedy: order.have += 1
+	_drop(n, id)
 	hand_peeled.emit({"id": id, "n": n, "speedy": speedy, "failed": failed, "auto": auto})
 	return n
 
@@ -382,7 +465,7 @@ func do_prestige() -> bool:
 
 # ------------------------------------------------------------------ saving
 func to_dict() -> Dictionary:
-	return {"v": 1, "cash": cash, "backlog": backlog, "fries": fries, "run_earned": run_earned, "owned": owned, "ups": ups.keys(), "stats": stats, "spuds": spuds, "ach": ach.keys(),
+	return {"v": 1, "cash": cash, "backlog": backlog + raw + baskets[0][0] + baskets[1][0], "fries": fries + on_counter(), "run_earned": run_earned, "owned": owned, "ups": ups.keys(), "stats": stats, "spuds": spuds, "ach": ach.keys(),
 		"spud_points": spud_points, "spud_total": spud_total, "perks": perks, "era": era, "finished": finished, "final_seen": final_seen, "autobuy": autobuy, "settings": settings,
 		"tutorial": tutorial, "cooldowns": cooldowns, "time": Time.get_unix_time_from_system()}
 
@@ -401,7 +484,7 @@ func from_dict(d: Dictionary) -> bool:
 	cash = float(d.get("cash", 0)); backlog = float(d.get("backlog", 0)); fries = float(d.get("fries", 0)); run_earned = float(d.get("run_earned", 0))
 	spud_points = int(d.get("spud_points", 0)); spud_total = int(d.get("spud_total", 0)); era = clampi(int(d.get("era", 0)), 0, Data.ERAS.size() - 1)
 	finished = d.get("finished", false); final_seen = d.get("final_seen", false); autobuy = d.get("autobuy", false); tutorial = int(d.get("tutorial", 0))
-	recalc()
+	recalc(); _next_want()
 	offline_report = offline(Time.get_unix_time_from_system() - float(d.get("time", Time.get_unix_time_from_system())))
 	return true
 

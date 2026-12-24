@@ -1,5 +1,5 @@
 """Paints the surfaces of everything on the counter into shaders/table/.
-usage: table_tex.py [terrazzo] [board] [crate] [linen] [carton] [fry]      (no name = all, about a minute)
+usage: table_tex.py [terrazzo] [board] [crate] [linen] [carton] [fry] [badge]      (no name = all, about a minute)
 Colour maps carry roughness in alpha. Normal maps: RG slope (0.5 = flat), B cavity, A free. Lengths are world units; one is roughly ten centimetres."""
 import numpy as np, os, sys
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
@@ -138,6 +138,16 @@ def fry():
         c = lerp(c, np.array([.98, .97, .94]), (salt * .85)[..., None]); C.append(c); HH.append(bl * .8 + .5 * md + .30 * sp - .25 * ring + salt * 1.5); A.append(np.clip(.44 - .14 * sm(-.5, 1.5, lo) + .10 * ring - .1 * salt, .1, 1))
     hh = np.concatenate(HH, 0); save("fry_c", np.concatenate(C, 0), np.concatenate(A, 0)); save("fry_n", slope(hh, .5), 1 - .4 * sm(.4, -1.2, hh))
 
+def badge():
+    """the enamel plate on the fryer: red, cream lettering, a little chipped at the screws"""
+    W, H = 1024, 350; k = 2; im = Image.new("RGB", (W * k, H * k), (150, 28, 18)); d = ImageDraw.Draw(im); font = lambda f, s: ImageFont.truetype(os.path.join(ROOT, "fonts", f), int(s * k)); cream = (244, 232, 204)
+    d.rounded_rectangle([14 * k, 14 * k, (W - 14) * k, (H - 14) * k], 46 * k, outline=cream, width=7 * k); d.rounded_rectangle([30 * k, 30 * k, (W - 30) * k, (H - 30) * k], 34 * k, outline=(214, 160, 62), width=3 * k)
+    f = font("texgyrebonum-bolditalic.otf", 164); t = "Bubbler"; x = (W * k - d.textlength(t, f)) / 2; d.text((x + 7 * k, 40 * k + 7 * k), t, (86, 12, 8), f); d.text((x, 40 * k), t, cream, f)
+    f = font("FiraSansCondensed-Bold.otf", 48); t = "TWIN FRYER  \u00b7  190 \u00b0C"; x = (W * k - d.textlength(t, f)) / 2; d.text((x, 246 * k), t, (232, 180, 78), f); a = np.asarray(im.resize((W, H), Image.LANCZOS), np.float32) / 255
+    y, x = np.mgrid[0:H, 0:W].astype(np.float32); chip = np.zeros((H, W), np.float32); n = cloud(H, W, 9, 26, 5) * 7
+    for cx in (52, W - 52): q = np.hypot(x - cx, y - H / 2); chip = np.maximum(chip, sm(31, 25, q + n)); a = lerp(a, rgb("B9BDBB") * (.8 + .3 * sm(-12, 12, y - H / 2 - (x - cx))[..., None]), sm(15, 13, q)[..., None])
+    a = lerp(a, rgb("2A211C"), (chip * sm(13, 15, np.minimum(np.hypot(x - 52, y - H / 2), np.hypot(x - W + 52, y - H / 2))) * .85)[..., None]); a *= (1 - .10 * sm(.6, 2.2, cloud(H, W, 5, 9, 8)))[..., None]; save("badge_c", a)
+
 if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
-    for n in sys.argv[1:] or ["terrazzo", "board", "crate", "linen", "carton", "fry"]: globals()[n]()
+    for n in sys.argv[1:] or ["terrazzo", "board", "crate", "linen", "carton", "fry", "badge"]: globals()[n]()

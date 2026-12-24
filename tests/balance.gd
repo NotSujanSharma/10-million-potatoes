@@ -22,6 +22,8 @@ func _ready() -> void:
 		if hand_t <= 0.0:
 			var fz := 1.5 if Game.frenzy > 0 else 1.0
 			Game.hand_peel(Game.pick_spud(), randf() < 0.45); hand_t = 0.5 + 2.9 / (Game.brush * fz)
+		if Game.can_serve() and randf() < att * (1.0 if Game.hands.sell else arg("busy", 0.5)): Game.serve()      # about one customer a second while nobody sells for you, later only now and then
+		elif Game.stale() and randf() < 0.15: Game.clear_counter(3)
 		if not Game.order.is_empty() and not Game.order.active: Game.accept_order()
 		for a in Data.ABILITIES: if Game.has("ab_" + a) and randf() < 0.02 * skill: Game.use_ability(a)
 		if fmod(T, 1.0) < 0.4: continue

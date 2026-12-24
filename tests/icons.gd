@@ -1,5 +1,5 @@
 extends Node
-## Renders every shop icon from the Blender models. Shard for speed: godot --path . res://tests/icons.tscn -- --nosave 0/2 (and 1/2)
+## Renders every shop icon from the Blender models. Shard for speed: godot --path . res://tests/icons.tscn -- --nosave 0/2 (and 1/2), or only=tray
 func _ready() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true); DisplayServer.window_set_size(Vector2i(160, 160))
 	var vp := SubViewport.new(); vp.size = Vector2i(576, 576); vp.transparent_bg = true; vp.own_world_3d = true; vp.msaa_3d = Viewport.MSAA_4X; vp.mesh_lod_threshold = 0.0; vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(vp)
@@ -11,7 +11,7 @@ func _ready() -> void:
 	var sky := Sky.new(); var sm := ProceduralSkyMaterial.new(); sm.sky_top_color = Color("e9dcc0"); sm.sky_horizon_color = Color("fff3da"); sm.ground_horizon_color = Color("c99a5a"); sm.ground_bottom_color = Color("4a3524"); sky.sky_material = sm
 	e.sky = sky; e.reflected_light_source = Environment.REFLECTION_SOURCE_SKY; we.environment = e; vp.add_child(we)
 	var jobs := []
-	for id in Data.BUILDINGS: jobs.append([id, "res://models/%s.glb" % id])
+	for id in Data.BUILDINGS: jobs.append([id, "res://models/%s.glb" % (id if id != "tray" else "folk_server")])
 	for x in ["peeler", "golden_spud", "carton", "crown"]: jobs.append([x, "res://models/%s.glb" % x])
 	var dir := ProjectSettings.globalize_path("res://tools/icon_models/")
 	for f in DirAccess.get_files_at(dir): if f.ends_with(".glb"): jobs.append([f.trim_prefix("i_").trim_suffix(".glb"), dir + f])
@@ -19,12 +19,14 @@ func _ready() -> void:
 	var shard := [0, 1]
 	for a in OS.get_cmdline_user_args(): if "/" in a: shard = [int(a.split("/")[0]), int(a.split("/")[1])]
 	jobs = jobs.filter(func(j): return jobs.find(j) % shard[1] == shard[0])
+	for a in OS.get_cmdline_user_args(): if a.begins_with("only="): jobs = jobs.filter(func(j): return j[0] == a.substr(5))
 	for j in jobs:
 		var n: Node3D
 		if j[1] == "spud": n = _spud(j[0].trim_prefix("spud_"))
 		elif j[1].begins_with("res://"): n = load(j[1]).instantiate()
 		else: var g := GLTFDocument.new(); var st := GLTFState.new(); g.append_from_file(j[1], st); n = g.generate_scene(st)
 		vp.add_child(n)
+		if j[0] == "tray": for s in ["skate_l", "skate_r"]: n.find_child(s, true, false).free()
 		if j[1] != "spud": PropMat.apply(n)
 		var ext := 0.0; var mid := _bounds(n, c); c.size = 1.0
 		var bb: Array = mid; var ctr: Vector2 = (bb[0] + bb[1]) / 2; ext = maxf(bb[1].x - bb[0].x, bb[1].y - bb[0].y); c.size = ext * 1.06

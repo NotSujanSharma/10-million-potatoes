@@ -1,15 +1,16 @@
 class_name Table extends Node3D
-## Everything on the counter you work at: board, bowl, crate, fries, salt, towel and the counter itself.
+## Everything on the counter you work at: board, bowl, crate, fries, salt, towel, fryer, serving ledge and the counter itself.
 ## Shapes, resting places and bounced light come from tools/table.py, surfaces from tools/table_tex.py, materials from shaders/table/.
 ## The counter is polished, so it mirrors what stands on it. The camera hardly moves, so that reflection is photographed once
 ## per location with a camera held under the counter, and costs nothing after that.
 
 const DIR := "res://shaders/table/"
 const SEEN := 2            # render layer of the things the counter mirrors
-const TONES := {"trim": [Color("c3c8c8"), 0.35, true], "brass": [Color("c9a050"), 0.45, true], "nails": [Color("5d4a40"), 1.0, false], "lid": [Color("dcdfe0"), 0.06, false]}
+const TONES := {"trim": [Color("c3c8c8"), 0.35, true], "brass": [Color("c9a050"), 0.45, true], "nails": [Color("5d4a40"), 1.0, false], "lid": [Color("dcdfe0"), 0.06, false], "steel": [Color("cfd2d0"), 0.30, true], "bell": [Color("d8a840"), 0.04, false]}
 
 var hero: Hero
 var cam: Camera3D
+var parts := {}            # name -> MeshInstance3D
 var _mats: Array[ShaderMaterial] = []
 var _wood: ShaderMaterial
 var _top: ShaderMaterial
@@ -25,18 +26,23 @@ func _ready() -> void:
 	var root: Node3D = load("res://models/table.glb").instantiate(); add_child(root)
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): _dress(m, str(m.name))
 
+## A material from shaders/table/ that follows the mood of the location.
 func _mat(shader: String, tex := {}) -> ShaderMaterial:
 	var m := ShaderMaterial.new(); m.shader = load(DIR + shader + ".gdshader"); m.set_shader_parameter("noise_tex", load("res://shaders/noise.png"))
 	for k in tex: m.set_shader_parameter(k, load(DIR + tex[k] + ".png") if tex[k] is String else tex[k])
 	_mats.append(m); return m
 
 func _dress(m: MeshInstance3D, n: String) -> void:
+	parts[n] = m; if n.begins_with("lamp"): return       # the fryer lights those
 	var s: ShaderMaterial; m.layers = 1 if n in ["counter", "trim", "brass"] else 1 | SEEN
 	match n:
 		"counter": s = _mat("counter", {"stone": "terrazzo_c", "light_tex": "light_counter"}); _top = s
 		"board": s = _mat("wood", {"wood_c": "board_c", "wood_n": "board_n", "light_tex": "light_board", "slab": true}); _wood = s
 		"crate": s = _mat("wood", {"wood_c": "crate_c", "wood_n": "crate_n"})
 		"bowl": s = _mat("enamel")
+		"plain": s = _mat("plain", {"badge": "badge_c"})
+		"ledge": s = _mat("wood", {"wood_c": "board_c", "wood_n": "board_n", "varnish": 1.0})
+		"oil": s = _mat("oil"); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.layers = 1
 		"raw", "peeled":
 			var skin := Color.html(Data.SPUDS.russet[4]); s = _mat("spuds", {"pared": n == "peeled", "skin": skin, "flesh": Color.html(Data.SPUDS.yukon[5]), "net": 1.0, "spots": 0.35, "waxy": 0.0})
 			s.set_shader_parameter("skin_n", load("res://shaders/skin_n.png")); s.set_shader_parameter("skin_c", load("res://shaders/skin_c.png"))
@@ -49,7 +55,7 @@ func _dress(m: MeshInstance3D, n: String) -> void:
 			var back := _mat("glass", {"far_wall": true}); var sh := Shader.new(); sh.code = back.shader.code.replace("cull_back", "cull_front"); back.shader = sh; back.render_priority = 0
 			s = _mat("glass"); s.render_priority = 1; back.next_pass = s; m.material_override = back; m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var caster := MeshInstance3D.new(); caster.mesh = m.mesh; caster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; m.add_child(caster); return
-		_: var t: Array = TONES[n]; s = _mat("metal", {"tone": t[0], "worn": t[1], "drawn": t[2], "knurl": n == "lid"})
+		_: var t: Array = TONES[n]; s = _mat("metal", {"tone": t[0], "worn": t[1], "drawn": t[2], "knurl": n == "lid", "sheet": float(n == "steel")})
 	m.material_override = s
 
 ## A new location: its shadows lean to another colour, and other light falls on what the counter mirrors.

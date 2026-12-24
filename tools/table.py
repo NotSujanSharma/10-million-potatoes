@@ -4,6 +4,7 @@ Coordinates below are Godot's (y up), in units from the middle of the counter to
 Potatoes are dropped into the bowl and the crate by the physics engine and the towel is settled by the cloth solver, so they lie the way things lie."""
 import bpy, bmesh, hashlib, inspect, math, os, pickle, random, sys, time
 import numpy as np
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mathutils import Vector, Quaternion, Matrix
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); QUICK = "quick" in sys.argv; PI = math.pi; T0 = time.time()
 B = np.array([[1, 0, 0], [0, 0, -1], [0, 1, 0]], np.float64)                         # Godot -> Blender
@@ -108,7 +109,7 @@ def heap(mesh, items, peeled, level, first):
     return rows
 
 # ------------------------------------------------------------------ the things themselves
-BOWL = np.array([-2.62, 0, 3.75]); CRATE = np.array([-3.93, 0, 3.02]); TURN = .075; CARTS = [((2.42, 0, 3.62), .56, .74, 34, 3, .06), ((3.12, 0, 3.17), .47, .62, 28, 8, -.16)]; SALT = np.array([1.97, 0, 2.82]); TOWEL = np.array([3.36, 0, 4.72])
+BOWL = np.array([-2.62, 0, 3.75]); CRATE = np.array([-3.93, 0, 3.02]); TURN = .075; SALT = np.array([1.97, 0, 2.82]); TOWEL = np.array([3.36, 0, 4.72])
 def bowl():
     inn = curve([(.0, .062), (.20, .064), (.335, .085), (.45, .16), (.545, .27), (.600, .385)], 7); rim = [(.612 + .024 * math.cos(a), .398 + .024 * math.sin(a)) for a in np.linspace(PI * .98, -PI * .62, 14)]; out = curve([(.606, .365), (.565, .268), (.470, .152), (.372, .066), (.352, .040), (.352, .006), (.335, .0), (.322, .010), (.318, .045), (.0, .048)], 5)
     V, F, UV = lathe((inn + rim + out)[::-1], 96, BOWL); a = UV[:, 0] * 2 * PI; k = sm(.2, .4, V[:, 1]); V[:, 0] += .004 * np.cos(2 * a + 1) * k; V[:, 1] += .0025 * np.cos(3 * a) * k; prof = np.array((inn + rim + out)[::-1]); part = np.repeat([1. if len(out) <= i < len(out) + len(rim) else (.5 if i >= len(out) + len(rim) else 0.) for i in range(len(prof))], 97)
@@ -130,9 +131,9 @@ def crate():
     for c, s in (((0, .3, D / 2), (W, .66, .05)), ((0, .3, -D / 2), (W, .66, .05)), ((W / 2, .3, 0), (.05, .66, D)), ((-W / 2, .3, 0), (.05, .66, D)), ((0, .035, 0), (W, .04, D))):
         q = np.array([[a, b, e] for a in (-.5, .5) for b in (-.5, .5) for e in (-.5, .5)]) * s + c; shell.append((q @ R.T + CRATE, [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]))
     return m, nails, shell
-def carton(m, fries, at, w, h, n, seed, turn):
+def carton(m, fries, at, w, h, n, seed, turn, seg=96, rows=18, fine=(15, 16)):
     """scoop-fronted box: a rounded rectangle that widens upwards, cut low in front and high behind; then a fan of fries pushed apart until they fit"""
-    at = np.array(at); R = rot((0, 1, 0), turn); d = w * .52; seg = 96; rows = 18; a = np.arange(seg + 1) / seg; r = np.random.default_rng(seed); box = h * .62
+    at = np.array(at); R = rot((0, 1, 0), turn); d = w * .52; a = np.arange(seg + 1) / seg; r = np.random.default_rng(seed); box = h * .62
     def ringpt(s, k, inset=0.):   # s 0..1 round the box starting at the front left corner
         ww, dd = (w * lerp(.86, 1.26, k) / 2 - inset), (d * lerp(.78, 1.26, k) / 2 - inset); c = .035; per = [2 * ww, 2 * dd, 2 * ww, 2 * dd]; cum = np.cumsum([0, .34, .16, .34, .16]); i = np.clip(np.searchsorted(cum, s, "right") - 1, 0, 3); f = (s - cum[i]) / np.array([.34, .16, .34, .16])[i]; e = (f - .5) * 2; bul = (1 - e ** 2) * .014 * (.3 + k)
         x = np.select([i == 0, i == 1, i == 2], [e * ww, ww + bul * .4 - .02 * (1 - e ** 2) * k, -e * ww], -ww - bul * .4 + .02 * (1 - e ** 2) * k); z = np.select([i == 0, i == 1, i == 2], [dd + bul, -e * dd, -dd - bul], e * dd)
@@ -154,9 +155,9 @@ def carton(m, fries, at, w, h, n, seed, turn):
     def fit(V):   # below the rim the card holds them in
         q = (V - at) @ R; k = np.clip(q[:, 1] / box, 0, 1.3); over = np.clip(q[:, 1] - box * .74, 0, None) * 1.5; X = w * (.86 + .40 * k) / 2 - .012 + np.clip(q[:, 1] - box, 0, None) * 1.5; Z = d * (.78 + .48 * k) / 2 - .012; q[:, 0] = np.clip(q[:, 0], -X, X); q[:, 2] = np.clip(q[:, 2], -Z - np.clip(q[:, 1] - box * 1.3, 0, None), Z + over); return q @ R.T + at
     back = P[:, 1]; L = h * (r.uniform(.60, .98, n) - .16 * (back > .1) + .06 * (back < -.2)); L[r.choice(n, 3, False)] *= 1.13
-    for q in range(n): a0 = np.array([lo[q, 0], .06 * h, lo[q, 1]]); dirn = unit(np.array([hi[q, 0] - lo[q, 0], h * .74, hi[q, 1] - lo[q, 1]])); fry(fries, (a0 @ R.T) + at, dirn @ R.T, L[q], th * r.uniform(.84, 1.10), int(r.integers(0, 8)), r, fit)
-def fry(m, a, dirn, L, th, row, r, fit=None):
-    ns, nr = 15, 16; ang = (np.arange(nr + 1) / nr) * 2 * PI + PI / 4; sq = np.stack([np.cos(ang), np.sin(ang)], 1); pw = 8.; sq = sq / (np.abs(sq) ** pw).sum(1, keepdims=True) ** (1 / pw); wd = np.array([1, r.uniform(.84, 1.12)]) * th / 2; roll = r.uniform(0, 6.28); t0 = unit(np.cross(dirn, [.3, .2, 1.])); t1 = np.cross(dirn, t0); bend = r.normal(0, .034) * L; tw = r.normal(0, .25); V, UV = [], []; ds = r.integers(1 << 30)
+    for q in range(n): a0 = np.array([lo[q, 0], .06 * h, lo[q, 1]]); dirn = unit(np.array([hi[q, 0] - lo[q, 0], h * .74, hi[q, 1] - lo[q, 1]])); fry(fries, (a0 @ R.T) + at, dirn @ R.T, L[q], th * r.uniform(.84, 1.10), int(r.integers(0, 8)), r, fit, *fine)
+def fry(m, a, dirn, L, th, row, r, fit=None, ns=15, nr=16):
+    ang = (np.arange(nr + 1) / nr) * 2 * PI + PI / 4; sq = np.stack([np.cos(ang), np.sin(ang)], 1); pw = 8.; sq = sq / (np.abs(sq) ** pw).sum(1, keepdims=True) ** (1 / pw); wd = np.array([1, r.uniform(.84, 1.12)]) * th / 2; roll = r.uniform(0, 6.28); t0 = unit(np.cross(dirn, [.3, .2, 1.])); t1 = np.cross(dirn, t0); bend = r.normal(0, .034) * L; tw = r.normal(0, .25); V, UV = [], []; ds = r.integers(1 << 30)
     ts = np.concatenate([[0, .012], np.linspace(.04, .96, ns - 4), [.988, 1]])
     for t in ts:
         k = (1 - .22 * (t < .001 or t > .999)) * (1 - .10 * abs(2 * t - 1) ** 3); an = roll + tw * t; e0, e1 = t0 * math.cos(an) + t1 * math.sin(an), -t0 * math.sin(an) + t1 * math.cos(an); c = a + dirn * L * t + (t0 * math.cos(roll) + t1 * math.sin(roll)) * bend * 4 * t * (1 - t); V.append(c + (sq[:, :1] * wd[0] * e0 + sq[:, 1:] * wd[1] * e1) * k); UV.append(np.stack([np.full(nr + 1, .004 + .992 * t), (row + np.arange(nr + 1) / nr) / 8], 1))
@@ -223,7 +224,7 @@ def counter():
 def grains():
     """salt that missed: thick by the shaker, thinning out"""
     m = Mesh(); r = np.random.default_rng(12); cube = np.array([[a, b, c] for a in (-.5, .5) for b in (0, 1) for c in (-.5, .5)]); F = [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]
-    for i in range(420): c = SALT + np.array([.10, 0, .24]) if i < 260 else np.array([2.55, 0, 4.0]); p = c + np.array([r.normal(0, (.13 if i < 260 else .24)), 0, r.normal(0, (.09 if i < 260 else .10))]); s = r.uniform(.004, .0085); V = cube * s * r.uniform(.8, 1.2, 3); m.add(V @ rot((0, 1, 0), r.uniform(0, 6)).T + p, F, None, None, True)
+    for i in range(260): p = SALT + np.array([.10 + r.normal(0, .13), 0, .24 + r.normal(0, .09)]); s = r.uniform(.004, .0085); V = cube * s * r.uniform(.8, 1.2, 3); m.add(V @ rot((0, 1, 0), r.uniform(0, 6)).T + p, F, None, None, True)
     return m
 
 def soil():
@@ -256,12 +257,12 @@ if __name__ == "__main__":
     cguide = [(wall(c, d), Q) for c, d in (((0, 5, .60), (2, 8.8, .24)), ((0, 5, -.60), (2, 8.8, .24)), ((.80, 5, 0), (.24, 8.8, 2)), ((-.80, 5, 0), (.24, 8.8, 2)))]      # nothing may bounce out
     inbowl = settled("bowl", drop, [bshell], [guide], [BOWL + [r.uniform(-.22, .22), .45 + i * .46, r.uniform(-.22, .22)] for i in range(9)], 230, .200, 500, True, uses=(tuber, pared)); inbowl = [q for q in inbowl if math.hypot(q[0][0] - BOWL[0], q[0][2] - BOWL[2]) < .60 and q[0][1] > .1]
     incrate = settled("crate", drop, cshell, cguide, [CRATE + [(-.32 if i % 2 else .32) + r.uniform(-.06, .06), .40 + (i // 2) * .46, r.uniform(-.2, .2)] for i in range(15)], 320, .188, 700, False, uses=(tuber,)); incrate = [q for q in incrate if abs(q[0][0] - CRATE[0]) < .66 and abs(q[0][2] - CRATE[2]) < .50 and q[0][1] > .05]; say("bowl", len(inbowl), "crate", len(incrate))
-    p, w = Mesh(), Mesh(); rows = heap(p, inbowl, True, 5, 0); rows += heap(w, incrate, False, 4, len(inbowl)); ca, fr = Mesh(), Mesh(); [carton(ca, fr, *c) for c in CARTS]; g = np.random.default_rng(31)
-    for a, ang, L in (((2.02, .030, 4.03), .35, .50), ((2.86, .028, 3.98), 2.65, .44), ((2.95, .030, 3.86), 1.9, .38)): fry(fr, np.array(a), np.array([math.cos(ang), 0, -math.sin(ang)]), L, .054, int(g.integers(0, 8)), g)
-    gl, sa, li = shaker(); co, tr, br = counter(); tw = towel()
-    objs = {"counter": co.build("counter", COL["counter"]), "trim": tr.build("trim", (.55, .56, .56)), "brass": br.build("brass", (.6, .42, .16)), "board": board().build("board", COL["board"], 50), "bowl": bm_.build("bowl", (.82, .81, .76)), "peeled": p.build("peeled", (.86, .74, .42)), "raw": w.build("raw", (.40, .25, .12)), "crate": cm.build("crate", (.58, .40, .22), 40), "nails": nails.build("nails", (.2, .15, .12)), "carton": ca.build("carton", (.62, .20, .13), 60), "fries": fr.build("fries", (.80, .50, .16), 62), "towel": tw.build("towel", (.78, .75, .66), 60), "salt": sa.build("salt", (.9, .9, .88)), "lid": li.build("lid", (.6, .6, .6), 50), "grains": grains().build("grains", (.9, .9, .9), 30), "soil": soil().build("soil", (.12, .08, .05), 40)}
+    p, w = Mesh(), Mesh(); rows = heap(p, inbowl, True, 5, 0); rows += heap(w, incrate, False, 4, len(inbowl))
+    gl, sa, li = shaker(); co, tr, br = counter(); tw = towel(); import fryer; st, pl, bell, wd, lamps = fryer.body(); fo = Mesh(); [fo.add(np.array([(sx * .39, 0, sz * .49) for sx, sz in ((-1, -1), (-1, 1), (1, 1), (1, -1))]) + fryer.FRYER + [x, fryer.OIL, fryer.TANK[2]], [(0, 1, 2, 3)], np.array([(0, 0), (0, 1), (1, 1), (1, 0)]), (k, 0)) for k, x in enumerate(fryer.TANKS)]
+    objs = {"counter": co.build("counter", COL["counter"]), "trim": tr.build("trim", (.55, .56, .56)), "brass": br.build("brass", (.6, .42, .16)), "board": board().build("board", COL["board"], 50), "bowl": bm_.build("bowl", (.82, .81, .76)), "peeled": p.build("peeled", (.86, .74, .42)), "raw": w.build("raw", (.40, .25, .12)), "crate": cm.build("crate", (.58, .40, .22), 40), "nails": nails.build("nails", (.2, .15, .12)), "towel": tw.build("towel", (.78, .75, .66), 60), "salt": sa.build("salt", (.9, .9, .88)), "lid": li.build("lid", (.6, .6, .6), 50), "grains": grains().build("grains", (.9, .9, .9), 30), "soil": soil().build("soil", (.12, .08, .05), 40),
+            "steel": st.build("steel", (.60, .61, .61), 40), "plain": pl.build("plain", (.10, .16, .13), 40), "bell": bell.build("bell", (.6, .42, .16), 50), "ledge": wd.build("ledge", COL["board"], 40), "oil": fo.build("oil", (.55, .30, .06)), **{"lamp%d" % i: l.build("lamp%d" % i, (.5, .3, .1), 50) for i, l in enumerate(lamps)}}
     glass = gl.build("glass", (.9, .9, .9)); glass.hide_render = True
-    bake([o for n, o in objs.items() if n not in ("counter",)], [("counter", ((-5.2, 4.8), (1.9, 6.5), .0006), (512, 236) if QUICK else (1024, 471), "light_counter"), ("board", ((-1.65, 1.65), (3.25, 5.15), .1306), (256, 148) if QUICK else (768, 442), "light_board")])
+    bake([o for n, o in objs.items() if n not in ("counter",)], [("counter", ((-5.2, 8.2), (1.9, 6.5), .0006), (686, 236) if QUICK else (1372, 471), "light_counter"), ("board", ((-1.65, 1.65), (3.25, 5.15), .1306), (256, 148) if QUICK else (768, 442), "light_board")])
     with open(os.path.join(ROOT, "shaders", "table", "spuds.gdshaderinc"), "w") as f:
         f.write("// Written by tools/table.py: where each potato in the bowl and the crate came to rest, and how it lies (quaternion).\nconst int SPUDS = %d;\nconst vec3 REST[%d] = vec3[%d](%s);\nconst vec4 LIE[%d] = vec4[%d](%s);\n" % (len(rows), len(rows), len(rows), ", ".join("vec3(%.4f, %.4f, %.4f)" % tuple(c) for c, _ in rows), len(rows), len(rows), ", ".join("vec4(%.4f, %.4f, %.4f, %.4f)" % q for _, q in rows)))
     bpy.ops.object.select_all(action="SELECT"); bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "models", "table.glb"), export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_animations=False, export_texcoords=True, export_vertex_color="ACTIVE", export_materials="PLACEHOLDER"); say("written")

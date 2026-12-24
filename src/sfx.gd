@@ -8,11 +8,12 @@ var _track := ""
 var peel: AudioStreamPlayer
 var crisp: AudioStreamPlayer   # skin giving way, on top of the glide of the blade
 var sizzle: AudioStreamPlayer
+var boil: AudioStreamPlayer    # the fryer on the counter, close by
 
 func _ready() -> void:
 	for b in ["Music", "Fx"]: AudioServer.add_bus(); AudioServer.set_bus_name(AudioServer.bus_count - 1, b)
 	for i in 14: var p := AudioStreamPlayer.new(); p.bus = "Fx"; add_child(p); _pool.append(p)
-	peel = _loop("res://audio/peel_loop.wav"); crisp = _loop("res://audio/crisp_loop.wav"); sizzle = _loop("res://audio/sizzle_loop.ogg")
+	peel = _loop("res://audio/peel_loop.wav"); crisp = _loop("res://audio/crisp_loop.wav"); sizzle = _loop("res://audio/sizzle_loop.ogg"); boil = _loop("res://audio/boil_loop.ogg")
 	apply()
 
 func _loop(path: String) -> AudioStreamPlayer:

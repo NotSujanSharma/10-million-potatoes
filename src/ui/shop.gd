@@ -1,8 +1,10 @@
 class_name Shop extends Control
-## Right-hand menu board: a rail of tabs and one page each for machines, upgrades, franchise, spud-dex and awards.
+## The menu board that slides in from the right: a rail of tabs and one page each for machines, upgrades, franchise,
+## spud-dex and awards. The sign that opens it asks news() what is worth coming in for.
 
 signal ask_prestige
 signal ask_menu
+signal ask_close
 
 const RAIL := 68.0
 const WIDTH := 492.0
@@ -245,6 +247,10 @@ func _ready() -> void:
 		mc.add_child(p)
 		_pages[t[0]] = p
 		call("_build_" + t[0], p)
+	var out := Parts.PullTab.new()
+	add_child(out)
+	out.position = Vector2(-Parts.PullTab.W, 18)
+	out.pressed.connect(func(): ask_close.emit())
 	for s in [Game.bought, Game.prestiged]: s.connect(func(_a = null, _b = null): rebuild_dynamic())
 	Game.reset_done.connect(rebuild_dynamic)
 	Game.discovered.connect(func(_i): _dex_update())
@@ -551,6 +557,32 @@ func _aw_update() -> void:
 	_aw_head.text = "%d of %d earned. Each one raises fry prices by 1%%." % [Game.ach.size(), Data.ACHIEVEMENTS.size()]
 	for i in _aw.pins.size(): _aw.pins[i].on = Game.ach_has(i); _aw.pins[i].queue_redraw()
 
+# ------------------------------------------------------------------ the sign outside
+## What the shop has for you: {n: things you can afford that you do not have yet, name, price, near: 0..1}
+func news() -> Dictionary:
+	var n := 0
+	var goal := ""
+	var name_ := ""
+	var c := INF
+	for id in Data.upgrades():
+		if not Game.up_available(id): continue
+		var u: Dictionary = Data.upgrades()[id]
+		if Game.cash >= u.cost: n += 1
+		elif u.cost < c: c = u.cost; goal = id; name_ = u.name
+	for id in Data.BUILDINGS:
+		if not Game.b_visible(id): continue
+		var p := Game.cost(id)
+		if Game.owned[id] == 0 and Game.cash >= p: n += 1
+	# until every stage has somebody, that is all that matters
+	var first := INF
+	for k in Data.KINDS:
+		var id: String = Game.of_kind(k)[0]
+		if Game.hands[k] and Game.cost(id) < first: first = Game.cost(id); goal = id; name_ = Data.BUILDINGS[id][1]; c = first
+	if first == INF and Game.owned[Game.of_kind("peel")[0]] > 0:
+		for id in Game.of_kind(Game.bottleneck()):
+			if Game.b_visible(id) and Game.cost(id) < c: c = Game.cost(id); goal = id; name_ = Data.BUILDINGS[id][1]
+	return {"n": n, "goal": goal, "name": name_, "price": c, "near": clampf(Game.cash / c, 0.0, 1.0) if c < INF else 0.0}
+
 # ------------------------------------------------------------------ refresh
 func rebuild_dynamic() -> void:
 	if not is_inside_tree(): return
@@ -581,11 +613,11 @@ func refresh(full := false) -> void:
 	elif tab == "awards" and full and _aw.detail.head.text == "": _aw_tell(0)
 
 func _machines_refresh(full: bool) -> void:
-	var neck := Game.bottleneck() if Game.rate.peel > 0.0 and not Game.at_cap() else ""
+	var neck := Game.neck()
 	_auto.visible = Game.perk("manager") > 0
 	_auto.text = "Auto-buy: on" if Game.autobuy else "Auto-buy: off"
 	for k in _heads:
-		_heads[k][0].text = "%s/s" % Game.num(Game.eff(k))
+		_heads[k][0].text = "by hand for now" if Game.hands[k] else "%s/s" % Game.num(Game.eff(k))
 		_heads[k][1].visible = k == neck
 	for id in _rows:
 		var r: Row = _rows[id]
@@ -620,6 +652,7 @@ func _machines_refresh(full: bool) -> void:
 			r.tooltip_text = Data.BUILDINGS[id][4] + nx
 
 func _process(dt: float) -> void:
+	if not visible: _hold = Callable(); return
 	_slow += dt
 	if _slow > 0.15:
 		_slow = 0.0

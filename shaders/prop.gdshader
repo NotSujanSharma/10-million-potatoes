@@ -46,6 +46,13 @@ void fragment() {
 		c = mix(c, vec3(0.86, 0.85, 0.78), smoothstep(0.64, 0.68, d) * 0.55);
 		c = mix(c, vec3(0.55, 0.30, 0.18), smoothstep(0.74, 0.77, b) * 0.6);
 		rough = 0.24; spec = 0.45;
+	} else if (k == 9) {                       // hair, fur, straw: strands
+		float s = texture(noise_tex, vec2(q.x * 2.3 + q.y * 0.4, q.y * 0.30)).b; float s2 = texture(noise_tex, vec2(q.x * 5.1, q.y * 0.7 + 0.3)).g; c *= 0.70 + 0.34 * s + 0.24 * s2; rough = 0.52 + 0.2 * s; spec = 0.35;
+	} else if (k == 10) {                      // flannel shirt
+		vec2 g = abs(fract(q * 5.5) - 0.5), f = fwidth(q * 5.5); vec2 b = smoothstep(vec2(0.24) - f, vec2(0.24) + f, g); vec2 l = smoothstep(vec2(0.045) + f, vec2(0.045), g) * 0.7;
+		c *= mix(1.0, 0.42, (b.x + b.y) * 0.5); c = mix(c, vec3(0.80, 0.70, 0.52), max(l.x, l.y) * 0.5); c *= 0.9 + 0.2 * texture(noise_tex, q * 5.0).b; rough = 0.95; spec = 0.1;
+	} else if (k == 11) {                      // knitted wool
+		float r = q.x * 34.0, fade = smoothstep(1.2, 0.4, fwidth(r)); c *= 0.92 + 0.16 * sin(r * 6.283) * fade + 0.10 * (texture(noise_tex, q * 6.0).b - 0.5); rough = 0.95; spec = 0.1;
 	} else if (k == 7) {
 		rough = 0.6; c *= 0.96 + 0.06 * n.r;
 	} else {

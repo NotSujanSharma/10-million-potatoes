@@ -50,6 +50,7 @@ func _next() -> void:
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		if visible: close()
+		elif hud.shop_open: hud.show_shop(false)
 		else: settings()
 		get_viewport().set_input_as_handled()
 
@@ -214,7 +215,7 @@ func prestige() -> void:
 		bs.alignment = BoxContainer.ALIGNMENT_CENTER
 		b.add_child(bs)
 		bs.add_child(Look.button("Not yet", close, Look.QUIET, 19))
-		var y := Look.button("Open it", func(): close(); Game.do_prestige(); hud.shop.show_tab("franchise"), Look.DANGER, 21)
+		var y := Look.button("Open it", func(): close(); Game.do_prestige(); hud.shop.show_tab("franchise"); hud.show_shop(true), Look.DANGER, 21)
 		y.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bs.add_child(y))
 

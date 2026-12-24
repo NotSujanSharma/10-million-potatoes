@@ -29,6 +29,8 @@ var drops: CPUParticles3D
 var chop: CPUParticles3D
 var crown: Node3D
 var shape: SpudShape
+var gone: MeshInstance3D       # a potato that has just been finished, for the fryer to catch
+var gone_size := Vector3.ONE   # its half axes
 var enabled := true
 var paused := false   # a dialog or the shutter is in front
 
@@ -415,9 +417,10 @@ func _finish(failed: bool) -> void:
 	if failed: var burnt := mat.duplicate(); burnt.set_shader_parameter("flesh", Color(0.12, 0.08, 0.06)); gm = burnt
 	ghost.material_override = gm; add_child(ghost); ghost.global_transform = body.global_transform
 	var show_ := create_tween(); show_.tween_method(func(v: float): gm.set_shader_parameter("bare", minf(1.0, v * 4.0)); gm.set_shader_parameter("gleam", v), 0.0, 1.0, 0.24)
-	var t := create_tween(); t.tween_property(ghost, "scale", Vector3.ONE * _scale * 1.18, 0.05)
-	t.tween_property(ghost, "position", Vector3(-0.4, 1.5, -2.6), 0.24).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); t.parallel().tween_property(ghost, "scale", Vector3.ONE * 0.08, 0.24); t.parallel().tween_property(ghost, "rotation", ghost.rotation + Vector3(4, 2, 0), 0.24); t.tween_callback(ghost.queue_free)
-	var n := Game.hand_peel(id, speedy, failed, auto)
+	gone = ghost; gone_size = Vector3(shape.radius(Vector3.RIGHT), shape.radius(Vector3.UP), shape.radius(Vector3.BACK)); var n := Game.hand_peel(id, speedy, failed, auto)
+	if gone:                    # nobody caught it: it flies off into the distance
+		var t := create_tween(); t.tween_property(ghost, "scale", Vector3.ONE * _scale * 1.18, 0.05)
+		t.tween_property(ghost, "position", Vector3(-0.4, 1.5, -2.6), 0.24).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD); t.parallel().tween_property(ghost, "scale", Vector3.ONE * 0.08, 0.24); t.parallel().tween_property(ghost, "rotation", ghost.rotation + Vector3(4, 2, 0), 0.24); t.tween_callback(ghost.queue_free); gone = null
 	finished_potato.emit(id, screen_pos(), {"n": n, "speedy": speedy, "failed": failed, "auto": auto, "t": _t})
 	if id != "last": next(Game.pick_spud())
 	else: body.visible = false

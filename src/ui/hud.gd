@@ -1,5 +1,6 @@
 class_name Hud extends CanvasLayer
-## Everything drawn over the 3D scene. Fixed panels hug the screen edges; the middle belongs to the potato.
+## Everything drawn over the 3D scene. Fixed panels hug the screen edges; the middle belongs to the potato and the right to
+## the fryer and the customers. The shop waits behind its sign in the corner and slides in over them.
 
 const LEFT := 286.0
 const TICKER := 30.0
@@ -41,6 +42,14 @@ var _floats := 0
 var _toast_q: Array = []
 var _left_col: VBoxContainer
 var _moving: Label
+var _sign: Parts.ShopSign
+var _menu: Parts.SmallSign
+var _board: Control
+var _wish: Parts.Wish
+var _k := 0.0              # how far the shop is out, 0..1
+var _k_tw: Tween
+var shop_open := false
+var _taught := false
 
 func _ready() -> void:
 	layer = 5
@@ -54,22 +63,31 @@ func _ready() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(overlay)
+	_wish = Parts.Wish.new()
+	root.add_child(_wish)
 	_build_bottom()
 	_build_ticker()
 	_build_left()
 	_build_counter()
+	_sign = Parts.ShopSign.new()
+	root.add_child(_sign)
+	_sign.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_sign.pressed.connect(func(): show_shop(true))
+	_menu = Parts.SmallSign.new("menu", "Menu", "Sound, graphics, saves (Esc)")
+	root.add_child(_menu)
+	_menu.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_menu.pressed.connect(func(): Sfx.play("click"); modals.settings())
 	shop = Shop.new()
 	root.add_child(shop)
 	shop.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	shop.offset_left = -Shop.WIDTH
+	shop.visible = false
+	shop.ask_close.connect(func(): show_shop(false))
 	shop.ask_prestige.connect(func(): modals.prestige())
 	shop.ask_menu.connect(func(): modals.settings())
 	_toasts = Look.vbox(8)
 	root.add_child(_toasts)
 	_toasts.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_toasts.offset_left = -Shop.WIDTH - 306
-	_toasts.offset_right = -Shop.WIDTH - 16
-	_toasts.offset_top = 132
+	_toasts.offset_top = 104
 	_build_hint()
 	_card = Look.outlined(Look.label("", 62, Look.CHIP, Look.display), Look.BOARD_LO, 16)
 	_card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -105,6 +123,7 @@ func _ready() -> void:
 	root.add_child(modals)
 	modals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_wire()
+	_layout(0.0)
 	_shown_cash = Game.cash
 	counter.jump(Game.total())
 	_refresh()
@@ -119,11 +138,50 @@ func opened() -> void:
 	if Game.offline_report.size() and Game.offline_report.cash > 0.0: modals.offline(Game.offline_report)
 	elif Game.total() < 1.0: modals.letter(0)
 
-func play_center() -> float: return (LEFT + root.size.x - Shop.WIDTH) / 2.0
+func play_center() -> float: return (LEFT + root.size.x - Shop.WIDTH * _k) / 2.0
+
+# ------------------------------------------------------------------ the shop drawer
+func show_shop(on: bool) -> void:
+	if on == shop_open: return
+	shop_open = on
+	Sfx.play("drawer", 1.0 if on else 0.9, -5)
+	if on: shop.visible = true; shop.refresh(true)
+	if _k_tw: _k_tw.kill()
+	_k_tw = create_tween()
+	_k_tw.tween_method(_layout, _k, 1.0 if on else 0.0, 0.34 if on else 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if not on: _k_tw.tween_callback(func(): shop.visible = false)
+
+## Everything on the right makes room as the drawer comes out.
+func _layout(k: float) -> void:
+	_k = k
+	var w := Shop.WIDTH * k
+	shop.offset_left = -w
+	shop.offset_right = Shop.WIDTH - w
+	var up := -110.0 * k      # the signs are pulled up out of the way
+	_menu.offset_left = -78
+	_menu.offset_right = -16
+	_sign.offset_left = -78 - 10 - _sign.custom_minimum_size.x
+	_sign.offset_right = -78 - 10
+	for s: Control in [_menu, _sign]: s.offset_top = up; s.offset_bottom = up + s.custom_minimum_size.y
+	for c: Control in [_board, _buffs]: c.offset_left = (LEFT - w) / 2.0; c.offset_right = c.offset_left
+	_toasts.offset_left = -w - 306
+	_toasts.offset_right = -w - 16
+	_tick.offset_right = -w
+
+func _unhandled_key_input(e: InputEvent) -> void:
+	if not e.pressed or e.echo or title != null or modals.is_open(): return
+	match (e as InputEventKey).keycode:
+		KEY_B, KEY_TAB: show_shop(not shop_open)
+		KEY_SPACE, KEY_ENTER: world.crowd.sell()
+		_: return
+	get_viewport().set_input_as_handled()
 
 func _wire() -> void:
 	world.hero.finished_potato.connect(_on_potato)
 	world.golden_caught.connect(func(t, p): float_text(p, t, Look.CHIP, 34, 1.7))
+	Game.served.connect(_on_served)
+	Game.cleared.connect(func(_n, paid): float_text(world.cam.unproject_position(Fryer.LEDGE + Vector3(0, 0.75, 0)), "+$" + Game.num(paid), Look.TEXT, 23, 0.9))
+	Game.bought.connect(_on_hired)
 	Game.cash_popup.connect(func(v): float_text(Vector2(150, 126), "+$" + Game.num(v), Look.CHIP, 32, 1.4); Sfx.play("coin"))
 	Game.discovered.connect(func(id):
 		if Game.stats.hand > 1: toast("New variety: %s" % Data.SPUDS[id][0], Data.SPUDS[id][7], "spud_" + id)
@@ -231,8 +289,7 @@ func _build_counter() -> void:
 	var c := Look.panel(Look.shadow(Look.flat(Color("55605d"), 0, 0, 0), 14, 5))   # hangs from the top edge
 	root.add_child(c)
 	c.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	c.offset_left = (LEFT - Shop.WIDTH) / 2.0
-	c.offset_right = c.offset_left
+	_board = c
 	c.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(Look.board(Vector4(4, 0, 4, 4), Look.BOARD_LO, 0.0))
@@ -268,18 +325,13 @@ func _build_bottom() -> void:
 		_ab[id] = b
 	_fries = Parts.FryMeter.new()
 	root.add_child(_fries)
-	_fries.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	_fries.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_fries.offset_left = (LEFT - Shop.WIDTH) / 2.0
-	_fries.offset_right = _fries.offset_left
+	_fries.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	_fries.offset_top = -TICKER - 70
 	_fries.offset_bottom = -TICKER - 4
 	_buffs = Look.hbox(8)
 	root.add_child(_buffs)
 	_buffs.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
 	_buffs.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	_buffs.offset_left = (LEFT - Shop.WIDTH) / 2.0
-	_buffs.offset_right = _buffs.offset_left
 	_buffs.offset_top = 142
 
 func _build_ticker() -> void:
@@ -287,7 +339,6 @@ func _build_ticker() -> void:
 	root.add_child(_tick)
 	_tick.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	_tick.offset_top = -TICKER
-	_tick.offset_right = -Shop.WIDTH
 	_tick.finished.connect(func(): _tick.say(_news()))
 	(func(): _tick.say(_news())).call_deferred()
 
@@ -320,6 +371,14 @@ func _process(dt: float) -> void:
 	_cash.text = "$" + Game.num(_shown_cash if absf(_shown_cash - Game.cash) > maxf(0.5, Game.cash * 0.002) else Game.cash)
 	counter.value = Game.total()
 	world.hero.paused = title != null or modals.is_open()
+	world.crowd.paused = world.hero.paused
+	_fries.position.x = world.hero.screen_pos().x - _fries.size.x / 2.0
+	_wish.visible = world.crowd.next_up() and title == null
+	if _wish.visible:
+		_wish.position = world.crowd.wish_pos()
+		_wish.n = Game.want
+		_wish.tag = "$" + Game.num(Game.worth(Game.rack[0][0])) if not Game.hands.sell and not Game.rack.is_empty() else ""
+		_wish.ready_ = Game.can_serve()
 	_slow += dt
 	if _slow > 0.12:
 		_slow = 0.0
@@ -333,18 +392,22 @@ func _process(dt: float) -> void:
 			_order_v.prog.text = "%s of %s" % [Game.num(minf(o.have, o.need)), Game.num(o.need)]
 
 func _refresh() -> void:
-	_inc.text = "+$%s a second" % Game.num(Game.income_avg)
-	_price.text = "$%s a portion, %s per potato" % [Game.num(Game.eff_price()), Game.num(Game.portions)]
-	var neck := Game.bottleneck() if Game.rate.peel > 0.0 and not Game.at_cap() else ""
+	_inc.text = "+$%s a second" % Game.num(Game.income_avg) if not Game.hands.sell else "Sell to earn money" if Game.fries < 1.0 else "%s to sell" % _count(floorf(Game.fries), "portion")
+	_price.text = "$%s a portion, %s per potato" % [Game.num(Game.hand_price() if Game.hands.sell else Game.eff_price()), Game.num(Game.portions)]
+	_sign.put(shop.news())
+	var neck := Game.neck()
 	var top := 0.0001
-	for k in _lanes: top = maxf(top, Game.eff(k) / (Game.portions if k == "sell" else 1.0))
+	for k in _lanes: if not Game.hands[k]: top = maxf(top, Game.eff(k) / (Game.portions if k == "sell" else 1.0))
+	var oil: float = Game.baskets[0][0] + Game.baskets[1][0]
 	for k in _lanes:
 		var note := ""
 		if k == neck: note = "Slowest: buy more to earn more"
 		elif k == "peel": note = "%s per potato by hand" % Game.num(Game.hand_amount)
-		elif k == "fry": note = "%s peeled and waiting" % Game.num(Game.backlog)
-		else: note = "%s portions waiting" % Game.num(Game.fries)
-		_lanes[k].put(Game.eff(k), Game.eff(k) / (Game.portions if k == "sell" else 1.0) / top, note, k == neck)
+		elif k == "fry": note = "%s peeled and waiting" % Game.num(Game.backlog) if not Game.hands.fry else "%s in the oil" % _count(oil, "potato", "potatoes") if oil > 0.0 else "The fryer is hot"
+		elif not Game.rack.is_empty(): note = "%s for you: pays extra" % _count(Game.rack.size(), "carton")
+		else: note = "%s waiting" % _count(floorf(Game.fries), "portion") if not Game.hands.sell else "Click the customer to sell" if Game.can_serve() else "Next one wants %s" % Game.num(Game.want)
+		var full: float = {"peel": world.hero.progress(), "fry": world.fryer.progress(), "sell": minf(1.0, Game.fries / Game.want)}[k]
+		_lanes[k].put(Game.eff(k), full if Game.hands[k] else Game.eff(k) / (Game.portions if k == "sell" else 1.0) / top, note, k == neck, Game.hands[k])
 	var t := Game.total()
 	var e := Game.era
 	if Game.at_cap():
@@ -390,42 +453,87 @@ func _refresh() -> void:
 		c.get_child(0).text = "%s, %ds" % [BUFF_NAMES[id], ceili(Game.buffs[id])]
 	_tutorial()
 
+func _count(n: float, one: String, many := "") -> String: return "%s %s" % [Game.num(n), one if Game.num(n) == "1" else many if many != "" else one + "s"]
+
+## Steps: 0 peel, 1 fry and sell, 2 hire Timmy, 3 hire somebody for the other two, 4 done.
 func _tutorial() -> void:
-	if Game.tutorial >= 3 or modals.is_open() or title != null:
+	if Game.tutorial >= 4 or modals.is_open() or title != null:
 		_hint.visible = false
 		return
+	if Game.tutorial == 1 and (Game.owned.timmy > 0 or Game.cash >= Game.cost("timmy")): Game.tutorial = 2
 	var s := Game.tutorial
-	var hand: float = Game.stats.hand
+	if shop_open and s < 2:
+		_hint.visible = false
+		return
 	var txt := ""
 	var pos := Vector2.ZERO
 	var arrow := Vector2.ZERO
 	var ang := 0.0
+	var corner := root.size.x - 88 - 272
 	if s == 0:
-		if hand >= 2: Game.tutorial = 1
+		if Game.stats.hand >= 1: Game.tutorial = 1
 		txt = "Hold the mouse button and drag across the potato. It turns by itself."
 		pos = world.hero.screen_pos() + Vector2(-400, -230)
 		arrow = Vector2(270, 60)
 		ang = 0.7
 	elif s == 1:
-		if Game.owned.timmy > 0: Game.tutorial = 2
-		txt = "Your fries sell themselves. Keep peeling until you have $15, then hire Cousin Timmy."
-		pos = Vector2(root.size.x - Shop.WIDTH - 380, 160)
-		arrow = Vector2(292, 10)
+		if Game.stats.sold >= 2 or not Game.hands.sell: Game.tutorial = 2
+		if Game.can_serve():
+			txt = "Order up! Click the customer to sell the fries. Hold to keep selling."
+			pos = world.crowd.wish_pos() + Vector2(-380, -150)
+			arrow = Vector2(276, 26)
+			ang = 0.35
+		else:
+			txt = "Peeled potatoes jump into the fryer by themselves. Keep peeling while they turn golden."
+			pos = world.fryer.screen_pos() + Vector2(-330, -330)
+			arrow = Vector2(268, 88)
+			ang = 0.9
 	elif s == 2:
-		if Game.owned.pan + Game.owned.tray > 0 or Game.total() > 200:
-			Game.tutorial = 3
-			toast("You're in business", "Now peel ten million of them.", "carton")
-		txt = "Potatoes get peeled, fried, then sold. The red stage is the slowest. Speed it up to earn more."
-		pos = Vector2(LEFT + 86, 190)
-		arrow = Vector2(-76, 20)
-		ang = PI
+		var c := Game.cost("timmy")
+		if Game.owned.timmy > 0 or not Game.hands.peel: Game.tutorial = 3
+		if shop_open:
+			txt = "Cousin Timmy peels potatoes by himself. Click him to hire him."
+			pos = Vector2(root.size.x - Shop.WIDTH - 420, 130)
+			arrow = Vector2(292, 6)
+		elif Game.cash >= c:
+			txt = "You can afford Cousin Timmy. Open the shop and he will peel for you."
+			pos = Vector2(corner - 336, 134)
+			arrow = Vector2(290, 2)
+		else:
+			txt = "Peel, fry, sell. At $%s you can hire Cousin Timmy to do the peeling." % Game.num(c)
+			pos = Vector2(corner - 336, 134)
+			arrow = Vector2(290, 2)
+	elif s == 3:
+		if not Game.hands.fry and not Game.hands.sell:
+			Game.tutorial = 4
+			if _taught: toast("You're in business", "The line runs itself. Now peel ten million of them.", "carton")
+			return
+		_taught = true
+		txt = "Now hire the Frying Pan and the Tray Kid, and the line runs without you." if Game.hands.fry and Game.hands.sell else "Only the Frying Pan is missing. Until then the counter fryer does it." if Game.hands.fry else "Only the Tray Kid is missing. Until then you sell the fries."
+		pos = Vector2(root.size.x - Shop.WIDTH - 420, 130) if shop_open else Vector2(corner - 336, 134)
+		arrow = Vector2(290, 2)
 	_hint_l.text = txt
 	_hint.visible = true
 	(_hint.get_node("Note") as Control).reset_size()
 	_hint.position = pos
 	_hint_arrow.position = arrow
 	_hint_arrow.rotation = ang
-	_hint_arrow.flip_v = s == 2
+
+## Fries sold over the counter: the money jumps out where the customer stands.
+func _on_served(_n: float, paid: float, tip: bool) -> void:
+	var p: Vector2 = world.crowd.wish_pos() + Vector2(randf_range(-26, 26), -40)
+	float_text(p, "+$" + Game.num(paid), Look.CHIP, 36 if tip else 31, 1.0)
+	if tip: float_text(p + Vector2(0, -44), ["Keep the change!", "Nice tip!", "Delicious!"].pick_random(), Look.TEXT, 23, 1.1)
+
+## The first one hired for a stage takes it off your hands.
+func _on_hired(kind: String, id: String) -> void:
+	if kind != "building" or Game.owned[id] <= 0: return
+	var k: String = Data.BUILDINGS[id][0]
+	var n := 0
+	for q in Game.of_kind(k): n += Game.owned[q]
+	if n > 1 or Game.stats.prestiges > 0: return
+	var say: Array = {"peel": ["%s peels for you now", "Keep peeling too: yours still count."], "fry": ["%s does the frying now", "The potatoes you peel still go in the counter fryer."], "sell": ["%s sells the fries now", "Sell your own fries at the counter for double."]}[k]
+	toast(say[0] % Data.BUILDINGS[id][1], say[1], id)
 
 func _order_update() -> void:
 	var o := Game.order

@@ -31,6 +31,9 @@ const LOOK := [
 var cam: Camera3D
 var hero: Hero
 var table: Table
+var fryer: Fryer
+var crowd: Crowd
+var waiter: Waiter
 var anim := PropAnim.new()
 var env_anim := PropAnim.new()
 var env: Environment
@@ -51,6 +54,7 @@ var t := 0.0
 var coins: CPUParticles3D
 var confetti: CPUParticles3D
 var final_mode := 0.0
+var _slim := 0.0       # how much squarer than 16:9 the window is
 var _puff: Texture2D = load("res://shaders/puff.png")
 
 func _ready() -> void:
@@ -62,6 +66,9 @@ func _ready() -> void:
 	hero.position = Vector3(0, 1.36, 4.0)
 	add_child(hero)
 	table.hero = hero
+	fryer = Fryer.new(); fryer.hero = hero; fryer.cam = cam; fryer.table = table; add_child(fryer)
+	crowd = Crowd.new(); crowd.cam = cam; crowd.fryer = fryer; add_child(crowd)
+	waiter = Waiter.new(); waiter.world = self; waiter.crowd = crowd; waiter.fryer = fryer; add_child(waiter)
 	PropMat.apply(hero.tool_node)
 	PropMat.apply(hero.crown)
 	Game.bought.connect(func(k, id): if k == "building": refresh(id, true) else: refresh_all())
@@ -75,11 +82,11 @@ func _ready() -> void:
 
 func _build_camera() -> void:
 	cam = Camera3D.new()
-	cam.fov = 47
+	cam.fov = 49.5
 	cam.far = 120
 	add_child(cam)
-	cam.position = Vector3(1.0, 5.35, 9.75)
-	cam.look_at(Vector3(1.0, 1.72, 0.0))
+	cam.position = Vector3(1.65, 5.35, 9.75)      # left of the middle the potato, right of it the fryer and the customers
+	cam.look_at(Vector3(1.65, 1.72, 0.0))
 	cam_base = cam.transform
 	cam.current = true
 
@@ -306,7 +313,7 @@ func refresh(id: String, pop: bool) -> void:
 		PropMat.apply(m)
 		m.position.y = 0.034
 		root.add_child(m)
-		s.model = m
+		s.model = m; m.visible = id != "tray"      # the Tray Kid is out and about: see waiter.gd
 		anim.add(m, randf() * 5.0)
 		if Data.BUILDINGS[id][0] == "fry":
 			s.steam = _steam()
@@ -457,7 +464,8 @@ func _process(dt: float) -> void:
 	_belt(dt)
 	var active := 0.0 if Game.income_avg <= 0.01 else clampf(log(1.0 + Game.income_avg) / 14.0 + 0.12, 0.1, 1.0)
 	coins.emitting = fmod(t, 1.0) < active
-	Sfx.loop_level(Sfx.sizzle, 0.0 if Game.eff("fry") <= 1.0 or Game.at_cap() else 0.10)
+	Sfx.loop_level(Sfx.sizzle, 0.0 if Game.hands.fry or Game.at_cap() else 0.10)
+	Sfx.loop_level(Sfx.boil, minf(1.0, fryer.heat * 0.72), 0.96 + 0.05 * minf(1.5, fryer.heat))
 	shake = maxf(0.0, shake - dt * 1.8)
 	final_mode = move_toward(final_mode, 1.0 if Game.at_cap() else 0.0, dt * 0.5)
 	var l: Dictionary = LOOK[era]
@@ -469,16 +477,18 @@ func _process(dt: float) -> void:
 	var sway := Vector3(sin(t * 0.31) * 0.05, sin(t * 0.43) * 0.03, 0)
 	var rows := 0.0
 	for r in range(1, ROWS): rows += float(terraces[r].visible)
-	cam.fov = lerpf(cam.fov, 48.0 + rows * 3.1, 1.0 - exp(-dt * 1.5))   # pull back as the business grows
+	var see := 49.5 + rows * 3.0; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
+	see = rad_to_deg(2.0 * atan(tan(deg_to_rad(see) / 2.0) * slim))      # on a squarer screen the fryer and the queue still fit
+	cam.fov = lerpf(cam.fov, see, 1.0 - exp(-dt * 1.5)) if absf(slim - _slim) < 0.01 else see; _slim = slim   # pull back gently as the business grows, but fit a new window at once
 	cam.transform = cam_base
 	cam.position += sway + Vector3(randf_range(-s, s), randf_range(-s, s), 0) + Vector3(-0.1, -1.1, -1.9) * smoothstep(0.0, 1.0, final_mode) * 0.8
 
 func _belt(dt: float) -> void:
 	var pr := Game.eff("peel")
-	var act := [pr > 0.0, pr > 0.0 or Game.backlog > 0.5, Game.income_avg > 0.01]
+	var act := [pr > 0.0, pr > 0.0 or Game.backlog > 0.5 and not Game.hands.fry, not Game.hands.fry and (Game.income_avg > 0.01 or pr > 0.0)]
 	if Game.at_cap(): act = [false, false, false]
 	belt_phase = fmod(belt_phase + dt * (0.55 + 0.16 * log(1.0 + pr)), 1000.0)
-	var ranges := [[-5.0, -1.55], [-1.55, 1.55], [1.55, 5.0]]
+	var ranges := [[-5.0, -1.55], [-1.55, 5.0 if Game.hands.fry else 1.55], [1.55, 5.0]]      # with nobody frying the potatoes ride on to the counter fryer
 	for k in 3:
 		var a: float = ranges[k][0]
 		var len_: float = ranges[k][1] - a

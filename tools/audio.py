@@ -1,4 +1,4 @@
-"""Synthesises every sound in the game from scratch. usage: audio.py [sfx|kitchen|factory|space|finale|peeling ...]"""
+"""Synthesises every sound in the game from scratch. usage: audio.py [sfx|kitchen|factory|space|finale|peeling|counter ...]"""
 import numpy as np, subprocess, sys, os, wave
 SR = 44100; OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "audio")
 rng = np.random.default_rng(7)
@@ -133,5 +133,38 @@ def finale():   # hymn to the last potato
         for i in range(8): s.add(b * 4 + i * .5, ks(hz(c[i % 3] + 12 + 12 * (i // 4)), 1.2, .4, .995), .13, -.3)
         for i in (0, 1): mel[b * 2 + i] and s.add(b * 4 + i * 2, lead(hz(mel[b * 2 + i]), 2 * s.b), .2)
     s.done("music_finale", .4)
+def counter():   # the fryer, the cartons and the till: things that happen an arm's length away
+    def put(x, y, at, g=1.): a = int(at * SR); n = min(len(y), len(x) - a); x[a:a + n] += y[:n] * g
+    # a potato going through the cutter: a wet crunch made of quick little ones, then the sticks clapping together
+    x = np.zeros(int(.24 * SR))
+    for i in range(9): d = .03; put(x, noise(d, 900, 7000) * env(int(d * SR), .0008, 120) + .5 * noise(d, 250, 900) * env(int(d * SR), .001, 90), .006 + i * .0085 + rng.uniform(0, .003), .55 + .45 * np.sin(i / 8 * np.pi))
+    for i in range(6): d = .035; put(x, sweep(rng.uniform(500, 900), 260, d, 90) + .6 * noise(d, 600, 4000) * env(int(d * SR), .001, 110), .085 + i * .017 + rng.uniform(0, .008), .5 * .82 ** i)
+    save("slice", fade(x, .001, .03), .7)
+    # wet potato into hot oil: a gulp, a roar that tears into crackle and settles
+    d = 1.3; n = int(d * SR); t = T(d); x = noise(d, 1400, 10000) * (np.minimum(1, t / .015) * (.95 * np.exp(-3.4 * t) + .10 * np.exp(-1.2 * t))) + .8 * noise(d, 250, 1300) * np.minimum(1, t / .01) * np.exp(-9 * t)
+    for i in range(260): a = rng.exponential(.28); k = int(rng.uniform(.002, .009) * SR); a < d - .02 and put(x, rng.standard_normal(k) * np.exp(-np.arange(k) / k * 5), a, rng.uniform(.4, 1.9) * np.exp(-1.6 * a))
+    for i in range(16): a = rng.uniform(0, .4); f = rng.uniform(170, 420); put(x, sweep(f, f * rng.uniform(1.5, 2.3), .05, 45), a, .7 * np.exp(-4 * a))
+    save("plunge", fade(filt(x, 120, 9500), .002, .15), .8)
+    # the boil: hiss that breathes, thousands of small pops, big slow bubbles underneath
+    d = 4.25; n = int(d * SR); t = T(d); x = noise(d, 2200, 9000) * (.30 + .08 * np.interp(t, np.linspace(0, d, 40), rng.standard_normal(40)))
+    for i in range(1500): k = int(rng.uniform(.0012, .006) * SR); put(x, rng.standard_normal(k) * np.exp(-np.arange(k) / k * 5), rng.uniform(0, d - .01), rng.gamma(1.4, .42))
+    for i in range(210): f = rng.uniform(190, 620); L = rng.uniform(.018, .045); put(x, sweep(f, f * rng.uniform(1.4, 2.4), L, 40) * np.hanning(int(L * SR)), rng.uniform(0, d - .06), rng.uniform(.3, 1.1))
+    save("boil_loop", loopable(filt(x, 150, 9000)), .55, True)
+    # wire basket knocked against the rim
+    x = np.zeros(int(.5 * SR))
+    for i, a in enumerate((0, .055, .118, .172, .236)):
+        d = .22; t = T(d); hit = sum(np.sin(2 * np.pi * f * rng.uniform(.98, 1.02) * t + rng.uniform(0, 6)) * np.exp(-k * t) * g for f, k, g in ((1180, 34, .5), (2210, 42, .8), (3370, 55, 1.), (4720, 70, .8), (6350, 90, .6), (8100, 120, .4))); put(x, hit * np.minimum(1, t / .0006) + .9 * noise(d, 1800, 8000) * env(int(d * SR), .0005, 130), a, (1, .7, .85, .55, .4)[i])
+    save("rattle", fade(x, .001, .05), .5)
+    # a full carton set down on wood
+    d = .16; n = int(d * SR); x = .9 * noise(d, 350, 3800) * env(n, .002, 60) + sweep(210, 95, d, 42) * .9
+    for i in range(5): put(x, noise(.012, 1500, 7000) * env(int(.012 * SR), .0008, 300), .02 + i * .015 + rng.uniform(0, .006), .4)
+    save("pack", fade(x, .001, .03), .6)
+    # sold: coins into the drawer, and the till's bell
+    x = np.zeros(int(.75 * SR))
+    for i in range(5): f = rng.uniform(3300, 5600); a = .0 + i * .032 + rng.uniform(0, .012); put(x, (np.sin(2 * np.pi * f * T(.16)) + .7 * np.sin(2 * np.pi * f * 1.51 * T(.16)) + .4 * np.sin(2 * np.pi * f * 2.3 * T(.16))) * env(int(.16 * SR), .0006, 34), a, .45 * .85 ** i)
+    put(x, noise(.05, 300, 3000) * env(int(.05 * SR), .001, 80), .0, .5); put(x, bell(1864, .6, 7), .075, .55); put(x, bell(2349, .55, 8), .125, .42); save("sale", fade(x, .001, .08), .6)
+    x = bell(2637, 1.1, 4.2) + .5 * bell(2637 * 1.004, 1.1, 4.6); save("ding", fade(x + .25 * noise(1.1, 2000, 9000) * env(len(x), .0004, 260), .0008, .2), .45)
+    # the shop: a board on runners
+    d = .36; n = int(d * SR); t = T(d); x = noise(d, 180, 1500) * np.sin(np.pi * np.clip(t / .27, 0, 1)) ** .8 * .5 * (1 + .35 * np.sin(2 * np.pi * 41 * t)); put(x, sweep(150, 70, .09, 38) + .5 * noise(.09, 400, 2500) * env(int(.09 * SR), .001, 60), .25, 1.); save("drawer", fade(x), .6)
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ["sfx", "kitchen", "factory", "space", "finale", "peeling"]: globals()[n]()
+    for n in sys.argv[1:] or ["sfx", "kitchen", "factory", "space", "finale", "peeling", "counter"]: globals()[n]()

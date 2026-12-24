@@ -91,6 +91,7 @@ class Lane extends Control:
 	var note := ""
 	var slow := false
 	var last := false
+	var own := false       # nobody hired for this stage: you do it yourself
 	var _w := 0.0
 	var _glyph: Texture2D
 	func _init(k: String, last_: bool) -> void:
@@ -99,7 +100,8 @@ class Lane extends Control:
 		_glyph = Look.glyph(k)
 		custom_minimum_size = Vector2(0, 62)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func put(r: float, s: float, n: String, sl: bool) -> void:
+	func put(r: float, s: float, n: String, sl: bool, o := false) -> void:
+		own = o
 		rate = r
 		share = s
 		note = n
@@ -113,10 +115,11 @@ class Lane extends Control:
 		draw_circle(Vector2(17, 20), 17, Look.VERM if slow else Look.LINE, true, -1.0, true)
 		draw_texture_rect(_glyph, Rect2(6, 9, 22, 22), false, Look.PAPER if slow else Look.TEXT)
 		Look.write(self, Look.semi, Data.KIND_NAMES[kind], Vector2(46, 17), 19, Look.TEXT)
-		Look.write(self, Look.display, Game.num(rate) + "/s", Vector2(size.x, 17), 18, hot, 1.0)
+		if own: Look.write(self, Look.semi, "By hand", Vector2(size.x, 17), 17, Look.CHIP, 1.0)
+		else: Look.write(self, Look.display, Game.num(rate) + "/s", Vector2(size.x, 17), 18, hot, 1.0)
 		var r := Rect2(46, 25, size.x - 46, 7)
 		draw_rect(r, Color(0, 0, 0, 0.35))
-		draw_rect(Rect2(r.position, Vector2(maxf(3.0, r.size.x * _w), 7)), hot if slow else Look.MUTE)
+		draw_rect(Rect2(r.position, Vector2(maxf(3.0, r.size.x * _w), 7)), hot if slow else Look.CHIP if own else Look.MUTE)
 		Look.write(self, Look.medium, note, Vector2(46, 49), 15, Look.VERM.lightened(0.25) if slow else Look.MUTE)
 
 ## Frenzy meter: a row of fries that turn golden one by one.
@@ -465,3 +468,142 @@ class Shutter extends Control:
 		if to > shut: tw.tween_method(set_shut, shut, to, secs).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 		else: tw.tween_method(set_shut, shut, to, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		return tw
+
+## The sign that opens the shop, hung from the top edge. It says what you are saving for, so the shop itself can stay shut.
+class ShopSign extends Button:
+	var badge := 0
+	var goal := ""
+	var price := ""
+	var near := 0.0
+	var ok := false
+	var _w := 0.0
+	var _t := 0.0
+	var _ring := 0.0
+	var _glyph := Look.glyph("machines")
+	func _init() -> void:
+		set_meta("say", "Shop")
+		tooltip_text = "Machines, upgrades, franchise, Spud-dex and awards (B)"
+		custom_minimum_size = Vector2(272, 88)
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		for s in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	func put(d: Dictionary) -> void:
+		var can: bool = d.goal != "" and d.near >= 1.0
+		if (can and not ok) or d.n > badge: _ring = 1.0
+		badge = d.n
+		goal = d.name
+		price = "$" + Game.num(d.price) if d.goal != "" else ""
+		near = d.near
+		ok = can
+	func _process(dt: float) -> void:
+		_t += dt
+		_ring = maxf(0.0, _ring - dt * 0.9)
+		_w = lerpf(_w, near, 1.0 - exp(-dt * 7.0))
+		queue_redraw()
+	func _draw() -> void:
+		var hot := ok or badge > 0
+		var sw := sin(_t * 11.0) * 0.035 * _ring + (0.008 * sin(_t * 7.0) if is_hovered() else 0.0)
+		draw_set_transform(Vector2(size.x / 2, -14), sw)
+		var o := Vector2(-size.x / 2, 14)
+		for x in [34.0, size.x - 34.0]: draw_line(o + Vector2(x, -16), o + Vector2(x, 12), Look.STEEL, 4.0, true)
+		var r := Rect2(o + Vector2(0, 10 + (2 if button_pressed else 0)), Vector2(size.x, size.y - 12))
+		draw_style_box(Look.shadow(Look.flat(Look.BOARD_LO, 8), 12, 5, 0.4), r)
+		draw_style_box(Look.flat(Look.CHIP if hot else Look.LINE, 8), r)
+		draw_style_box(Look.flat(Look.BOARD_HI if is_hovered() else Look.BOARD, 6), r.grow(-3))
+		var p := r.position
+		draw_circle(p + Vector2(39, 38), 25, Look.CHIP, true, -1.0, true)
+		draw_texture_rect(_glyph, Rect2(p + Vector2(23, 22), Vector2(32, 32)), false, Look.INK)
+		Look.write(self, Look.display, "Shop", p + Vector2(76, 31), 25, Look.TEXT)
+		if goal != "":
+			Look.write(self, Look.semi, price, p + Vector2(size.x - 14, 51), 16, Look.CHIP if ok else Look.TEXT, 1.0)
+			var room := size.x - 14 - 76 - Look.width(Look.semi, price, 16) - 8
+			var g := goal
+			while g.length() > 4 and Look.width(Look.semi, g, 16) > room: g = g.left(-2).strip_edges() + "…"
+			Look.write(self, Look.semi, g, p + Vector2(76, 51), 16, Look.CHIP if ok else Look.MUTE)
+			var b := Rect2(p + Vector2(76, 58), Vector2(size.x - 90, 6))
+			draw_rect(b, Color(0, 0, 0, 0.4))
+			draw_rect(Rect2(b.position, Vector2(maxf(3.0, b.size.x * _w), 6)), Look.CHIP if ok else Look.MUTE)
+		if badge > 0:
+			var t := str(badge)
+			var w := maxf(28.0, Look.width(Look.bold, t, 17) + 16)
+			var c := Rect2(p + Vector2(size.x - w - 12, 9), Vector2(w, 25))
+			draw_style_box(Look.flat(Look.VERM, 13), c)
+			Look.write(self, Look.bold, t, c.position + Vector2(w / 2, 19), 17, Look.PAPER, 0.5)
+		draw_set_transform(Vector2.ZERO)
+
+## A small square sign with one glyph on it.
+class SmallSign extends Button:
+	var _glyph: Texture2D
+	func _init(id: String, say: String, tip: String) -> void:
+		_glyph = Look.glyph(id)
+		set_meta("say", say)
+		tooltip_text = tip
+		custom_minimum_size = Vector2(62, 88)
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		for s in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	func _draw() -> void:
+		draw_line(Vector2(size.x / 2, -2), Vector2(size.x / 2, 14), Look.STEEL, 4.0, true)
+		var r := Rect2(0, 10 + (2 if button_pressed else 0), size.x, size.y - 12)
+		draw_style_box(Look.shadow(Look.flat(Look.BOARD_LO, 8), 12, 5, 0.4), r)
+		draw_style_box(Look.flat(Look.LINE, 8), r)
+		draw_style_box(Look.flat(Look.BOARD_HI if is_hovered() else Look.BOARD, 6), r.grow(-3))
+		draw_texture_rect(_glyph, Rect2(r.position + Vector2(size.x / 2 - 15, 12), Vector2(30, 30)), false, Look.TEXT)
+		Look.write(self, Look.semi, get_meta("say"), r.position + Vector2(size.x / 2, 62), 14, Look.MUTE, 0.5)
+
+## The tab you push to slide the shop away again.
+class PullTab extends Button:
+	const W := 58.0
+	func _init() -> void:
+		set_meta("say", "Close")
+		tooltip_text = "Close the shop (B or Esc)"
+		custom_minimum_size = Vector2(W, 92)
+		size = custom_minimum_size
+		focus_mode = Control.FOCUS_NONE
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		for s in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
+	func _draw() -> void:
+		var s := Look.shadow(Look.flat(Look.BOARD_LO, 10), 12, 4, 0.4)
+		s.corner_radius_top_right = 0
+		s.corner_radius_bottom_right = 0
+		draw_style_box(s, Rect2(0, 0, W, size.y))
+		var c := Look.CHIP if is_hovered() else Look.TEXT
+		for q in [-1, 1]: draw_line(Vector2(W / 2 - 10, 34 - 10 * q), Vector2(W / 2 + 10, 34 + 10 * q), c, 4.5, true)
+		Look.write(self, Look.semi, "Close", Vector2(W / 2, 74), 15, c, 0.5)
+
+## Over the head of whoever is next: how many cartons they want, and whether you have them.
+class Wish extends Control:
+	var n := 1.0
+	var tag := ""        # what you would get, when that is worth saying
+	var ready_ := false
+	var glad := 0.0
+	var _t := 0.0
+	var _k := 0.0
+	var _pic := Look.tex("carton")
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	func _process(dt: float) -> void:
+		_t += dt
+		_k = move_toward(_k, 1.0 if ready_ else 0.0, dt * 5.0)
+		queue_redraw()
+	func _draw() -> void:
+		var many := n > 1.0 or tag != ""
+		var t := tag if tag != "" else "×" + Game.num(n)
+		var w := 78.0 + (Look.width(Look.display, t, 25) + 8.0 if many else 0.0)
+		var hop := absf(sin(_t * 4.2)) * 7.0 * _k
+		draw_set_transform(Vector2(0, -hop), 0.0, Vector2.ONE * (0.9 + 0.1 * _k))
+		var paper := Look.PAPER_LO.lerp(Color.WHITE, _k)
+		var r := Rect2(-w / 2, -92, w, 70)
+		draw_style_box(Look.shadow(Look.flat(paper, 16), 9, 4, 0.35), r)
+		draw_colored_polygon(PackedVector2Array([Vector2(-11, -23), Vector2(12, -23), Vector2(2, -4)]), paper)
+		if _k > 0.01:
+			var edge := Look.flat(Color(1, 1, 1, 0), 16)
+			edge.border_color = Color(Look.CHIP, _k)
+			edge.set_border_width_all(4)
+			draw_style_box(edge, r)
+		draw_texture_rect(_pic, Rect2(r.position + Vector2(10, 5), Vector2(58, 58)), false, Color(1, 1, 1, 0.45 + 0.55 * _k))
+		if many: Look.write(self, Look.display, t, r.position + Vector2(68, 45), 25, Color(Look.INK, 0.45 + 0.55 * _k))
+		draw_set_transform(Vector2.ZERO)

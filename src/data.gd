@@ -197,7 +197,7 @@ const NEWS := [
 	["Moon officially 3% potato by mass.", "Astronomers detect faint sizzling from lunar surface.", "Houston, we have a side dish.", "Tides slightly greasier than usual.", "Aliens make contact, ask for extra salt."],
 	["Universe hums gently in the key of fry.", "Baron Fritz named Assistant to the Assistant Timmy.", "Scientists peel atom; find smaller potato.", "Time itself now golden and crispy.", "Nobody remembers what the bet was about. Everyone has fries."],
 ]
-const TIPS := ["Tip: the slowest stage of Peel → Fry → Sell limits your income. Watch the red tag.", "Tip: finish a potato before the ring runs out for a Speedy Peel, worth double.", "Tip: fill the Frenzy meter by hand-peeling quickly.", "Tip: 10, 25, 50 and 100 of a machine each unlock a doubling upgrade.", "Tip: your count toward 10,000,000 is never lost when you franchise.", "Tip: right-drag spins the potato."]
+const TIPS := ["Tip: fries from potatoes you peeled wait on the counter for you. Hand them over yourself and people pay double.", "Tip: the slowest stage of Peel → Fry → Sell limits your income. Watch the red tag.", "Tip: finish a potato before the ring runs out for a Speedy Peel, worth double.", "Tip: fill the Frenzy meter by hand-peeling quickly.", "Tip: 10, 25, 50 and 100 of a machine each unlock a doubling upgrade.", "Tip: your count toward 10,000,000 is never lost when you franchise.", "Tip: right-drag spins the potato."]
 
 static var _upgrades: Dictionary = {}
 ## id -> {name, desc, cost, type, value, icon, need: [building, count] or []}

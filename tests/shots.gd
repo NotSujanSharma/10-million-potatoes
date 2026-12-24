@@ -38,7 +38,7 @@ func shot(j: String) -> void:
 		"scene": state(int(p[1])); main.hud.visible = false; await wait(int(p[2]) if p.size() > 2 else 50); await snap(j); main.hud.visible = true
 		"world": state(int(p[1])); await wait(50); await snap(j)
 		"ui":
-			state(int(p[2]) if p.size() > 2 else 3); main.hud.shop.show_tab(p[1]); await wait(45); await snap(j)
+			state(int(p[2]) if p.size() > 2 else 3); main.hud.show_shop(true); main.hud.shop.show_tab(p[1]); await wait(60); await snap(j); main.hud.show_shop(false); await wait(30)
 		"profile": await profile(int(p[1]))
 		"timing":   # timing:0 all blades, timing:1 one blade, timing:2 none; run them side by side
 			# how long does a steady hand need per potato?
@@ -62,6 +62,9 @@ func shot(j: String) -> void:
 				if ids[i] == "last": Game.finished = true; break
 		"perf": await perf(int(p[1]))
 		"start": Game.reset_all(); Game.reset_done.emit(); await wait(30); await snap(j)
+		"guide":   # the beginner's hints, one after the other
+			Game.reset_all(); Game.reset_done.emit(); await wait(30); Game.hand_peel("russet", false); await wait(50); await snap("guide_fry"); await wait(260); await snap("guide_sell"); main.world.crowd.sell(); Game.cash = 16.0; await wait(80); await snap("guide_timmy")
+			main.hud.show_shop(true); await wait(60); await snap("guide_shop"); Game.buy("timmy"); main.hud.show_shop(false); Game.cash = 30.0; await wait(90); await snap("guide_crew")
 		"letter": state(int(p[1])); main.hud.modals.letter(int(p[1])); await wait(30); await snap(j); main.hud.modals.close()
 		"title":   # the opening screen, with a save already in progress
 			state(int(p[1])); var ti := Title.new(); ti.hud = main.hud; main.hud.title = ti; main.hud.root.add_child(ti); main.hud.root.move_child(ti, main.hud.modals.get_index()); ti.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); await wait(60); await snap(j)
