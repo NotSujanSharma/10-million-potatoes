@@ -1,4 +1,4 @@
-"""Synthesises every sound in the game from scratch. usage: audio.py [sfx|kitchen|factory|space|finale ...]"""
+"""Synthesises every sound in the game from scratch. usage: audio.py [sfx|kitchen|factory|space|finale|peeling ...]"""
 import numpy as np, subprocess, sys, os, wave
 SR = 44100; OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "audio")
 rng = np.random.default_rng(7)
@@ -56,6 +56,15 @@ def sfx():
     for i in range(7):
         d = .055; hit = noise(d, 1800, 7000) * env(int(d * SR), .001, 48) * (.7 + .3 * np.sign(np.sin(2 * np.pi * 190 * T(d)))); a = int(i * .08 * SR); x[a:a + len(hit)] += hit
     save("print", fade(x), .4)
+
+def peeling():   # the close-up sounds of the blade: bite, crackle of the skin, tear, blade flipping over, peel landing
+    n = int(.075 * SR); save("nick", fade(noise(.075, 1600, 8000) * env(n, .0008, 85) + .7 * sweep(420, 150, .075, 45) + .5 * noise(.075, 300, 1200) * env(n, .004, 50)), .7)
+    n = int(.11 * SR); t = T(.11); save("snip", fade(noise(.11, 2200, 9500) * (t / .11) ** 1.6 * (t < .072) * 1.1 + noise(.11, 500, 3500) * env(n, .001, 55) * .5 + .35 * sweep(700, 220, .11, 40), .003, .03), .6)
+    n = int(.2 * SR); save("flop", fade(noise(.2, 120, 1500) * env(n, .003, 30) + .8 * sweep(170, 62, .2, 24) + .25 * noise(.2, 1500, 5000) * env(n, .001, 70)), .7)
+    save("swivel", fade(.6 * bell(3900, .05, 95)[:int(.05 * SR)] + .5 * noise(.05, 2500, 9000) * env(int(.05 * SR), .0006, 150), .0008), .5)
+    n = int(2.25 * SR); x = np.zeros(n + 4000)
+    for a in np.sort(rng.integers(0, n, 420)): k = int(rng.uniform(120, 900)); x[a:a + k] += rng.uniform(.15, 1.) ** 2 * rng.standard_normal(k) * np.exp(-np.arange(k) / (k * .22))
+    save("crisp_loop", loopable(filt(x[:n], 1500, 8500) + .10 * noise(2.25, 2500, 9000)), .6)
 
 def ks(f, d, bright=.5, decay=.996):   # plucked string (vectorised Karplus-Strong, one period per step)
     p = int(SR / f); n = int(d * SR); buf = filt(rng.uniform(-1, 1, p * 4), None, 1200 + 7000 * bright)[:p]; out = np.empty(n + p); i = 0
@@ -125,4 +134,4 @@ def finale():   # hymn to the last potato
         for i in (0, 1): mel[b * 2 + i] and s.add(b * 4 + i * 2, lead(hz(mel[b * 2 + i]), 2 * s.b), .2)
     s.done("music_finale", .4)
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ["sfx", "kitchen", "factory", "space", "finale"]: globals()[n]()
+    for n in sys.argv[1:] or ["sfx", "kitchen", "factory", "space", "finale", "peeling"]: globals()[n]()

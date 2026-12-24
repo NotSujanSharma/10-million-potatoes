@@ -30,6 +30,7 @@ const LOOK := [
 
 var cam: Camera3D
 var hero: Hero
+var table: Table
 var anim := PropAnim.new()
 var env_anim := PropAnim.new()
 var env: Environment
@@ -60,6 +61,7 @@ func _ready() -> void:
 	hero.cam = cam
 	hero.position = Vector3(0, 1.36, 4.0)
 	add_child(hero)
+	table.hero = hero
 	PropMat.apply(hero.tool_node)
 	PropMat.apply(hero.crown)
 	Game.bought.connect(func(k, id): if k == "building": refresh(id, true) else: refresh_all())
@@ -177,9 +179,7 @@ func _build_stage() -> void:
 		m.visible = r == 0
 		add_child(m)
 		terraces.append(m)
-	_prop("counter", Vector3(0, 0.5, 4.3))
-	_prop("board", Vector3(0, 0.5, 4.2))
-	_prop("dressing", Vector3(0, 0.5, 3.75))
+	table = Table.new(); table.position = Vector3(0, 0.5, 0); table.cam = cam; add_child(table)
 	_prop("conveyor", Vector3(0, 0, BELT_Z))
 	for f in ["item_raw", "item_peeled", "item_fries"]:
 		var src: Node = load("res://models/%s.glb" % f).instantiate()
@@ -391,7 +391,7 @@ func set_era(e: int) -> void:
 	env.fog_density = l.haze_d
 	window.visible = l.window > 0.0
 	window.light_energy = l.window
-	PropMat.set_mood(Color(l.shade), Color(l.sun))
+	PropMat.set_mood(Color(l.shade), Color(l.sun)); table.mood(Color(l.shade))
 	for m in terraces:
 		var mt: ShaderMaterial = m.material_override
 		mt.set_shader_parameter("style", l.style)
@@ -409,6 +409,7 @@ func apply_quality() -> void:
 	sun.shadow_enabled = q >= 1
 	window.visible = q >= 1 and LOOK[era].window > 0.0
 	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][q], true)
+	table.quality(q)
 
 # ------------------------------------------------------------------ golden potatoes
 func spawn_golden() -> void:

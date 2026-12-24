@@ -18,15 +18,59 @@ def potato_a(m): _hero(m, 1, (1.32, .92, .92))
 def potato_b(m): _hero(m, 2, (1.12, 1., .98))
 @model
 def potato_c(m): _hero(m, 5, (1.55, .78, .78))
+def _mesh(m, verts, faces, mt, part, smooth=True, bevel=0, seg=2):
+    me = bpy.data.meshes.new("u"); me.from_pydata([tuple(v) for v in verts], [], faces); me.validate(); o = bpy.data.objects.new("u", me); bpy.context.collection.objects.link(o)
+    bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
+    bpy.ops.object.select_all(action="DESELECT"); bpy.context.view_layer.objects.active = o; o.select_set(True); return m._add(mt, part, None, smooth, bevel, seg)
+def _curve(pts, n):   # Catmull-Rom through pts
+    P = [Vector(p) for p in pts]; P = [P[0] * 2 - P[1], *P, P[-1] * 2 - P[-2]]; out = []
+    for i in range(1, len(P) - 2):
+        for k in range(n): f = k / n; a, b, c, d = P[i - 1:i + 3]; out.append(.5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3))
+    return out + [P[-2]]
+def _lathe(m, prof, mt, part, v=40, squash=1., lean=0.):   # prof: (radius, height); squash flattens front to back, lean bends the grip forward
+    V, F = [], []; n = len(prof)
+    for r, z in prof: V += [(r * math.cos(k / v * 2 * PI), r * squash * math.sin(k / v * 2 * PI) + lean * max(0, z - .5) ** 2, z) for k in range(v)]
+    for i in range(n - 1): F += [(i * v + k, i * v + (k + 1) % v, (i + 1) * v + (k + 1) % v, (i + 1) * v + k) for k in range(v)]
+    F += [tuple(range(v))[::-1], tuple((n - 1) * v + k for k in range(v))]; return _mesh(m, V, F, mt, part)
 @model
-def peeler(m):  # blade at origin, handle goes up/right
-    m.box((.5, .05, .012), (0, 0, .02), "steel*", bevel=.004); m.box((.5, .05, .012), (0, .06, .02), "steel*", bevel=.004)
-    for x in (-.25, .25): m.rod((x, .03, .02), (x * .72, .06, .34), .022, "steel*")
-    m.rod((-.18, .06, .34), (.18, .06, .34), .028, "steel*")
-    m.rod((0, .06, .34), (0, .09, .55), .035, "steel*"); m.cyl(.062, .16, (0, .105, .62), "steel*", rot=(-.1, 0, 0), r2=.075, bevel=.01)
-    m.cyl(.074, .34, (0, .13, .86), "red", rot=(-.1, 0, 0), r2=.098, bevel=.012); m.cyl(.098, .34, (0, .165, 1.2), "red", rot=(-.1, 0, 0), r2=.078, bevel=.05)
-    for z in (.8, .98, 1.16): m.ring(.092, .007, (0, .06 + z * .085 + .006, z), "dred", rot=(-.1, 0, 0), v=24)
-    m.ring(.05, .012, (0, .2, 1.39), "steel*", rot=(0, PI / 2, 0), v=18)
+def peeler(m):   # a Y-peeler. The cutting edges lie along X at the origin, the handle goes up; "blade" swivels on its pins
+    # swivel blade: a strip of steel arched over a slot, honed along both long edges
+    half, nx = .300, 40; prof = [(-.088, .000), (-.070, .013), (-.050, .0235), (-.027, .031), (-.024, .0315)]; prof += [(-y, z) for y, z in prof[::-1]]; V, F = [], []; th = .0075
+    xs = [-half - .045 + (2 * half + .09) * i / nx for i in range(nx + 1)]
+    for x in xs:
+        k = max(0., (abs(x) - half) / .045); pinch = 1 - .72 * k ** 1.6                # the ends narrow into the pivots
+        for s in (0, 1): V += [(x, y * pinch, z + (.012 * k) - (th * (0. if i in (0, 9) else 1.) if s else 0)) for i, (y, z) in enumerate(prof)]
+    at = lambda i, s, j: i * 20 + s * 10 + j; hole = lambda i, j: j == 4 and abs((xs[i] + xs[i + 1]) / 2) < half - .018
+    for i in range(nx):
+        for j in range(9):
+            if hole(i, j): F += [(at(i, 0, 4), at(i + 1, 0, 4), at(i + 1, 1, 4), at(i, 1, 4)), (at(i, 0, 5), at(i + 1, 0, 5), at(i + 1, 1, 5), at(i, 1, 5))]; continue
+            F += [(at(i, 0, j), at(i + 1, 0, j), at(i + 1, 0, j + 1), at(i, 0, j + 1)), (at(i, 1, j), at(i + 1, 1, j), at(i + 1, 1, j + 1), at(i, 1, j + 1))]
+        for q in (i - 1, i + 1):
+            if not hole(i, 4) and 0 <= q < nx and hole(q, 4): e = i if q < i else i + 1; F.append((at(e, 0, 4), at(e, 0, 5), at(e, 1, 5), at(e, 1, 4)))
+    for e in (0, nx): F += [(at(e, 0, j), at(e, 0, j + 1), at(e, 1, j + 1), at(e, 1, j)) for j in range(9)]
+    m.pivot("blade", (0, 0, .034)); _mesh(m, V, F, "steel*", "blade")
+    for sx in (-1, 1): m.rod((sx * .335, 0, .040), (sx * .392, 0, .040), .0125, "steel*", "blade", v=16)
+    # frame: one flat bar bent into a Y, rounded on its edges
+    path = _curve([(-.372, 0, .020), (-.374, 0, .10), (-.366, 0, .19), (-.318, 0, .285), (-.215, 0, .360), (-.105, 0, .418), (-.048, 0, .500), (-.034, 0, .60)], 7)
+    for sx in (-1, 1):
+        V, F = [], []; ring = [(-.034, -.0045), (-.030, -.0085), (.030, -.0085), (.034, -.0045), (.034, .0045), (.030, .0085), (-.030, .0085), (-.034, .0045)]
+        for i, p in enumerate(path):
+            t = (path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]).normalized(); nn = t.cross(Vector((0, 1, 0))).normalized(); w = 1. - .30 * min(1, max(0, i / len(path) - .55) / .35)
+            V += [(sx * (p.x + nn.x * b), a * w, p.z + nn.z * b) for a, b in ring]
+        n = len(path); F = [(i * 8 + k, i * 8 + (k + 1) % 8, i * 8 + 8 + (k + 1) % 8, i * 8 + 8 + k) for i in range(n - 1) for k in range(8)] + [tuple(range(8)), tuple((n - 1) * 8 + k for k in range(8))]
+        _mesh(m, V, F, "steel*", "base")
+        m.cyl(.039, .017, (sx * .372, 0, .040), "steel*", rot=(0, PI / 2, 0), v=28, bevel=.003); m.ball(.0185, (sx * .388, 0, .040), "steel*", scale=(.62, 1, 1), v=16)
+    # the little loop for digging out eyes
+    loop = _curve([(.374, 0, .100), (.420, 0, .108), (.452, 0, .142), (.450, 0, .186), (.415, 0, .214), (.366, 0, .206)], 6); V, F = [], []
+    for i, p in enumerate(loop):
+        t = (loop[min(i + 1, len(loop) - 1)] - loop[max(i - 1, 0)]).normalized(); nn = t.cross(Vector((0, 1, 0))).normalized(); V += [(p.x + nn.x * b, a, p.z + nn.z * b) for a, b in ((-.021, -.004), (.021, -.004), (.021, .004), (-.021, .004))]
+    n = len(loop); _mesh(m, V, [(i * 4 + k, i * 4 + (k + 1) % 4, i * 4 + 4 + (k + 1) % 4, i * 4 + 4 + k) for i in range(n - 1) for k in range(4)] + [(0, 1, 2, 3), tuple((n - 1) * 4 + k for k in range(4))], "steel*", "base")
+    # ferrule and handle
+    _lathe(m, [(.050, .520), (.056, .524), (.058, .532), (.058, .548), (.054, .553), (.054, .560), (.060, .566), (.063, .580), (.066, .640)], "steel*", "base", squash=.86)
+    body = _curve([(.064, 0, .618), (.070, 0, .628), (.0735, 0, .650), (.072, 0, .700), (.0755, 0, .770), (.086, 0, .860), (.0945, 0, .960), (.0965, 0, 1.060), (.092, 0, 1.160), (.083, 0, 1.250), (.074, 0, 1.320), (.066, 0, 1.360), (.047, 0, 1.388), (.018, 0, 1.398)], 5)
+    prof = [(p.x - .0055 * sum(math.exp(-((p.z - z) / .0075) ** 2) for z in (.735, .775, .815)), p.z) for p in body]; _lathe(m, prof, "red", "handle", 48, .74, .055)
+    m.cyl(.0165, .006, (0, -.0545, 1.262), "steel*", rot=(PI / 2 - .09, 0, 0), v=20, bevel=.002)
+    m.ring(.043, .0085, (0, .044, 1.425), "steel*", rot=(0, PI / 2, 0), v=28)
 @model
 def board(m):
     m.box((3.3, 1.9, .13), (0, 0, .065), "lwood", bevel=.045)

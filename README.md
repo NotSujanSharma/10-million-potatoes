@@ -16,14 +16,15 @@ The game saves every 15 seconds and when you quit, to `user://save.json` (on Lin
 |---|---|
 | `src/data.gd` | All content and balance numbers: machines, upgrades, potatoes, perks, awards, locations, letters |
 | `src/game.gd` | Economy, progression, saving. No rendering, so tests can run it headless |
-| `src/world/` | 3D stage, the peelable potato, machine animation |
+| `src/world/` | 3D stage, machine animation |
+| `src/world/hero.gd` | The potato in your hand: blade, cuts, turning, peeler. `spud_shape.gd` is its shape as a formula, `peel.gd` is one length of peel |
 | `src/ui/look.gd` | The style guide in code: palette, typefaces, buttons, boards. Start here to restyle anything |
 | `src/ui/parts.gd` | The shop fittings: odometer, price tags, receipts, enamel pins, LED ticker, roller shutter |
 | `src/ui/` (rest) | Title screen, HUD, shop panel, dialogs |
-| `shaders/` | Peel mask, peel ribbon, sky, painted props, terraces, menu board, shutter slats, LED sign |
+| `shaders/` | Potato skin and flesh, the cut map, peel, peeler, everything on the counter (`table/`), sky, painted props, terraces, menu board, shutter slats, LED sign |
 | `ui/`, `icons/` | Logo, one-colour glyphs, rendered shop icons |
 | `tools/` | Blender scripts for every model, Python scripts for sound, music, logo, glyphs and app icon |
-| `tests/` | Logic test, play test, balance bot, screenshots, icon renderer |
+| `tests/` | Logic test, play test, balance bot, screenshots, peeling close-ups and timings, counter close-ups, icon renderer |
 
 ## The look
 
@@ -37,6 +38,9 @@ blender -b --factory-startup -P tools/models_props.py
 blender -b --factory-startup -P tools/models_envs.py
 blender -b --factory-startup -P tools/models_icons.py
 python3 tools/audio.py
+python3 tools/skin.py   # potato skin maps, about a minute
+python3 tools/table_tex.py   # surfaces of everything on the counter, about a minute
+blender -b --factory-startup -P tools/table.py   # its shapes and bounced light, about a minute (add -- quick for a rough one)
 python3 tools/glyphs.py && python3 tools/logo.py
 godot --headless --path . --import
 godot --path . res://tests/icons.tscn -- --nosave && python3 tools/appicon.py
@@ -52,6 +56,10 @@ godot --headless --path . res://tests/balance.tscn -- skill=0.6 first=6
 XDG_DATA_HOME=$(mktemp -d) godot --path . res://tests/play.tscn -- part=1
 XDG_DATA_HOME=$(mktemp -d) godot --path . res://tests/play.tscn -- part=2
 ```
+
+For work on the peeling itself, `tests/peel.tscn` films strokes up close (`film:russet:wiggle`), measures frame time (`cost:1`) and how long a potato takes (`pace:0:40`), and checks that slow strokes always finish one (`lazy:red:30`). The options are at the top of `tests/peel.gd`.
+For work on the counter (board, bowl, crate, fries, salt, towel), `tests/table.tscn` photographs each thing up close (`all`, or `bowl`, `fries`, … with `era=0` to `6` and `q=0` to `2`). `src/world/table.gd` puts it together.
+`src/world/spud_shape.gd` and `shaders/spud.gdshaderinc` hold the same formula, as do `_strip` in `hero.gd` and `shaders/cut.gdshader`. Change them together.
 
 `part=save` opens an existing save instead: put a copy of `save.json` in the temporary data folder first.
 
