@@ -3,6 +3,7 @@ shader_type spatial;
 // Where the game's own things keep the sun off, the second one shows, so their shadows fall on real stone and grass.
 // tools/backyard.sh makes the pictures; the camera here is the one in world.gd.
 render_mode ambient_light_disabled, specular_disabled, fog_disabled, cull_disabled;
+#include "res://shaders/yard/tent.gdshaderinc"
 uniform sampler2D day : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D shade : source_color, repeat_disable, filter_linear_mipmap_anisotropic;
 uniform sampler2D depth : repeat_disable, filter_nearest;     // 1 / distance
@@ -36,7 +37,7 @@ void fragment() {
 	at += (rustle * vec2(0.0011, 0.0022) * (0.25 + gust) + vec2(0.0005 * gust, 0.0) * sin(TIME * 0.9 + p.x * 5.0)) * w;
 	vec3 lit = texture(day, at).rgb * 2.0, dark = min(texture(shade, at).rgb * 2.0, lit);      // raw light; the film comes after everything is drawn (tools/film.py)
 	float cloud = smoothstep(0.42, 0.72, texture(noise_tex, wp.xz * 0.011 + vec2(-TIME * 0.0032, TIME * 0.0011)).g) * smoothstep(-4.0, -13.0, wp.z);     // a cloud's shadow crossing the lawn now and then
-	gain = (lit - dark) * (1.0 - 0.38 * cloud) * dim; ALBEDO = vec3(1.0); EMISSION = dark * dim; ROUGHNESS = 1.0;
+	gain = (lit - dark) * (1.0 - 0.38 * cloud) * past_tent(wp) * dim; ALBEDO = vec3(1.0); EMISSION = dark * dim; ROUGHNESS = 1.0;
 	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 }
 void light() { if (LIGHT_IS_DIRECTIONAL) DIFFUSE_LIGHT += gain * ATTENUATION; }

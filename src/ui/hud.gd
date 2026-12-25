@@ -23,7 +23,7 @@ var _rail: Control
 var _order: PanelContainer
 var _order_v := {}
 var _ab := {}
-var _fries: Parts.FryMeter
+var _frenzy: Parts.Meter    # fills as you peel fast, runs out again while the frenzy lasts
 var _buffs: HBoxContainer
 var _hint: Control
 var _hint_l: Label
@@ -201,6 +201,7 @@ func _build_left() -> void:
 	_left_col.custom_minimum_size.x = LEFT
 	_purse = Parts.Purse.new()
 	_left_col.add_child(_purse)
+	var bar := Look.margin(22, 0, 0, 12); _left_col.add_child(bar); _frenzy = Parts.Meter.new(9); _frenzy.custom_minimum_size.x = 210; _frenzy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; _frenzy.bg = Color(Look.BOARD_LO, 0.82); bar.add_child(_frenzy)
 	_build_order()
 	var under := Look.margin(16, 10, 0, 0); _left_col.add_child(under); _toasts = Look.vbox(8); _toasts.custom_minimum_size.x = LEFT - 34; _toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.add_child(_toasts)
 
@@ -293,11 +294,6 @@ func _build_bottom() -> void:
 		b.pressed.connect(func(): Game.use_ability(id))
 		h.add_child(b)
 		_ab[id] = b
-	_fries = Parts.FryMeter.new()
-	root.add_child(_fries)
-	_fries.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	_fries.offset_top = -82
-	_fries.offset_bottom = -16
 	_buffs = Look.hbox(8)
 	root.add_child(_buffs)
 	_buffs.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
@@ -328,7 +324,7 @@ func _process(dt: float) -> void:
 	counter.value = Game.total()
 	world.hero.paused = title != null or modals.is_open()
 	world.crowd.paused = world.hero.paused
-	_fries.position.x = world.hero.screen_pos().x - _fries.size.x / 2.0
+	_frenzy.value = lerpf(_frenzy.value, Game.frenzy / (12.0 * (1.0 + 0.5 * Game.perk("fever"))) if Game.frenzy > 0.0 else Game.combo, 1.0 - exp(-dt * 12.0))
 	_wish.visible = world.crowd.next_up() and title == null
 	if _wish.visible:
 		_wish.position = world.crowd.wish_pos()
@@ -387,15 +383,7 @@ func _refresh() -> void:
 		b.cool = clampf(cd / maxf(1.0, Data.ABILITIES[id][3]), 0.0, 1.0)
 		b.time_text = Game.clock(cd)
 		b.live = Game.buffs.get(id, 0.0) / maxf(1.0, Data.ABILITIES[id][2]) if Game.buff(id) else 0.0
-	_fries.visible = Game.stats.hand >= 3 and not Game.at_cap()
-	if Game.frenzy > 0.0:
-		_fries.value = Game.frenzy / (12.0 * (1.0 + 0.5 * Game.perk("fever")))
-		_fries.on = true
-		_fries.text = "Frenzy! Hand peeling ×3"
-	else:
-		_fries.value = Game.combo
-		_fries.on = false
-		_fries.text = "Peel fast to fill the fryer" if Game.stats.frenzies < 1 else ""
+	_frenzy.visible = Game.stats.hand >= 3 and not Game.at_cap()
 	for c in _buffs.get_children(): if not Game.buff(c.name): c.queue_free()
 	for id in Game.buffs:
 		if not BUFF_NAMES.has(id): continue

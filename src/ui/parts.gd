@@ -158,43 +158,6 @@ class Purse extends Control:
 			draw_texture_rect(pic, Rect2(at - Vector2(11, 11) * grow, Vector2(22, 22) * grow), false)
 		if r.waiting >= ROOM + 1.0: _say(Game.num(floorf(r.waiting)), x + n * 11.0 + 16.0, y + 19, 17, Look.TEXT, Look.bold)
 
-## Frenzy meter: a row of fries that turn golden one by one.
-class FryMeter extends Control:
-	const N := 18
-	var value := 0.0
-	var on := false
-	var text := ""
-	var _t := 0.0
-	var _v := 0.0
-	func _init() -> void:
-		custom_minimum_size = Vector2(N * 17 + 20, 66)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func _process(dt: float) -> void:
-		_t += dt
-		_v = lerpf(_v, value, 1.0 - exp(-dt * 12.0))
-		queue_redraw()
-	func _draw() -> void:
-		var lit := _v * N
-		for i in N:
-			var k := clampf(lit - i, 0.0, 1.0)
-			var h := 30.0 + 7.0 * sin(i * 2.4) + 4.0 * sin(i * 5.1)
-			var x := 12.0 + i * 17.0
-			var y := 62.0
-			if k > 0.0: y -= 5.0 * k
-			if on and k > 0.0: y -= absf(sin(_t * 13.0 + i * 1.3)) * 7.0
-			var lean := sin(i * 1.7) * 2.6
-			var a := Vector2(x, y)
-			var b := Vector2(x + lean, y - h)
-			var body := Color("e6d9a3").lerp(Color("ffbe32"), k)
-			var side := Color("b3a36c").lerp(Color("c9781a"), k)
-			draw_line(a + Vector2(2, 3), b + Vector2(2, 3), Color(0.02, 0.06, 0.05, 0.35), 12.0)
-			draw_line(a, b, side, 11.0)
-			draw_line(a - Vector2(2, 0), b - Vector2(2, 1), body, 7.0)
-			draw_line(a - Vector2(4, 2), b - Vector2(4, -3), Color(1, 1, 1, 0.22 + 0.25 * k), 1.6)
-		# the scoop they stand in
-		draw_style_box(Look.shadow(Look.flat(Color("3a4744"), 6), 8, 4), Rect2(0, 50, size.x, 15))
-		draw_style_box(Look.flat(Look.VERM if on else Look.STEEL, 3), Rect2(0, 47, size.x, 6))
-		if text != "": Look.write(self, Look.display, text, Vector2(size.x / 2, 12), 17, Look.TEXT, 0.5, 7)
 
 ## Round kitchen push-button for an ability, with a dial that sweeps while it recharges.
 class PushButton extends Button:

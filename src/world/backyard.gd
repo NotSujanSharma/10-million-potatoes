@@ -28,7 +28,7 @@ func _ready() -> void:
 	var p := PlaneMesh.new(); p.size = Vector2.ONE; p.subdivide_width = 511; p.subdivide_depth = 159      # one corner for every dot of depth.exr
 	var m := MeshInstance3D.new(); m.mesh = p; m.material_override = _mat; m.custom_aabb = AABB(Vector3(-200, -60, -120), Vector3(400, 160, 240)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
-	add_child(Timmy.new(_world)); add_child(Grandma.new(_world))
+	add_child(Timmy.new(_world)); add_child(Grandma.new(_world)); add_child(Tent.new())
 	for i in FLOWERS.size(): _butterfly(i)
 	add_child(_drift(5, 9.0, Vector3(-7.0, 5.6, -12.0), Vector3(4.5, 0.6, 3.0), _leaf(), Vector3(0.10, -0.34, 0.02), 1.0))
 	add_child(_drift(34, 11.0, Vector3(1.0, 2.2, -9.0), Vector3(11.0, 1.8, 6.0), _speck(), Vector3(0.012, 0.004, 0.0), 0.0))

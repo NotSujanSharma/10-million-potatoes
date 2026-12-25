@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 A = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:]); RAW, OUT = A["raw"], A["out"]; os.makedirs(RAW, exist_ok=True)
 BEHIND = [("birch", -8.83, -6.97, 2., .90), ("birch", -6.83, -9.97, 1., .95)]            # tree, x, y, turn, size; so that the potato gets most of the sun and the counter around it about half
 STANDS = {"view": (.9, -4.3, 1.75), "queue": (7.6, -.2, 1.5)}                         # the counter, and where the customers wait
+TENT = (-6.3, 11., 1.6, 11.5, 5.95, 7.7)                                               # left, right, front, back, eaves, ridge, with z towards the player: as in src/world/tent.gd and shaders/outdoors.gdshaderinc
 EL, AZ = math.radians(36), math.radians(-70); T = Vector((-math.sin(AZ) * math.cos(EL), math.cos(AZ) * math.cos(EL), -math.sin(EL)))      # the way the sun's rays go, as in backyard.py
 U = Vector((T.y, -T.x, 0)).normalized(); V = U.cross(T); V = V if V.z > 0 else -V; SIZE, MID, BEFORE = 22., 4.3, 8.2      # the picture of the leaves: its axes, its width, the height of its middle, how far before the stage it hangs
 S = bpy.context.scene; r = S.render; c = S.cycles
@@ -23,11 +24,20 @@ def setup(spp, w, h, bounces=6):
 def flat(name, col, box, cut=False):
     me = bpy.data.meshes.new(name); (x, y, z), (a, b, d) = box; v = [(x + i * a / 2, y + j * b / 2, z + k * d / 2) for i in (-1, 1) for j in (-1, 1) for k in (-1, 1)]; me.from_pydata(v, [], [(0, 1, 3, 2), (4, 6, 7, 5), (0, 4, 5, 1), (2, 3, 7, 6), (0, 2, 6, 4), (1, 5, 7, 3)]); m = bpy.data.materials.new(name); m.use_nodes = True; b_ = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"); b_.inputs["Base Color"].default_value = (*col, 1); b_.inputs["Roughness"].default_value = .6; me.materials.append(m); o = bpy.data.objects.new(name, me); S.collection.objects.link(o); return o
 
+def tent():                # the player works under it: a roof and a wall of cream canvas that glow where the sun strikes them, and a green valance to the yard
+    x0, x1, f, b, e, t = TENT; f, b = -f, -b; m = (f + b) / 2
+    for n, col, thin, faces in (("canvas", (.86, .79, .66), .55, [((x0, f, e), (x1, f, e), (x1, m, t), (x0, m, t)), ((x0, m, t), (x1, m, t), (x1, b, e), (x0, b, e)), ((x0, f, 0), (x0, b, 0), (x0, b, e), (x0, m, t), (x0, f, e))]), ("valance", (.035, .10, .075), .15, [((x0, f, e), (x1, f, e), (x1, f, e - .6), (x0, f, e - .6))])):
+        me = bpy.data.meshes.new(n); v = [q for g in faces for q in g]; i = 0; F = []
+        for g in faces: F.append(tuple(range(i, i + len(g)))); i += len(g)
+        me.from_pydata(v, [], F); k = bpy.data.materials.new(n); k.use_nodes = True; T_ = k.node_tree; T_.nodes.clear(); d, l, mix, o = (T_.nodes.new("ShaderNode" + q) for q in ("BsdfDiffuse", "BsdfTranslucent", "MixShader", "OutputMaterial")); d.inputs[0].default_value = l.inputs[0].default_value = (*col, 1); mix.inputs[0].default_value = thin
+        T_.links.new(d.outputs[0], mix.inputs[1]); T_.links.new(l.outputs[0], mix.inputs[2]); T_.links.new(mix.outputs[0], o.inputs[0]); me.materials.append(k); S.collection.objects.link(bpy.data.objects.new(n, me))
+
 if A.get("only") != "write":
     for k, x, y, a, s in BEHIND: e = bpy.data.objects.new("behind", None); e.instance_type = "COLLECTION"; e.instance_collection = bpy.data.collections[k]; e.location = (x, y, -.1); e.rotation_euler.z = a; e.scale = (s,) * 3; S.collection.objects.link(e)
     cam = bpy.data.cameras.new("light"); co = bpy.data.objects.new("light", cam); S.collection.objects.link(co); S.camera = co; cam.clip_end = 400
     # what stands on the stage, in its own colours, throws light back at its neighbours
     st = bpy.data.objects.get("stand"); st.hide_render = True; mine = [flat("top", (.385, .424, .363), ((0, -4.25, .25), (20, 4.4, .5))), flat("tier", (.05, .13, .105), ((0, .9, .37), (9.7, 2.15, .74))), flat("deck", (.36, .15, .05), ((0, .9, .77), (9.7, 2.15, .06)))]
+    tent()
     for n, at in STANDS.items():
         w = 1024 if n == "view" else 256; setup(int(A.get("spp", 96)) if n == "view" else 144, w, w // 2); c.use_denoising = True; c.denoiser = "OPENIMAGEDENOISE"; cam.type = "PANO"; cam.panorama_type = "EQUIRECTANGULAR"; co.location = at; co.rotation_euler = (math.pi / 2, 0, 0); r.filepath = "%s/%s.exr" % (RAW, n); bpy.ops.render.render(write_still=True); print("seen from", n)
     # the leaves: a white card hung across the sun's rays, just before the stage; only trees count

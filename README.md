@@ -27,6 +27,7 @@ The game saves every 15 seconds and when you quit, to `user://save.json` (on Lin
 | `src/world/crowd.gd` | The customers: walking, queueing, being served by you or by the crew |
 | `src/world/waiter.gd` | The Tray Kid: fills the tray at the belt, serves the queue, clears the counter |
 | `src/world/backyard.gd` | The first location: path-traced photographs of a backyard on a relief of the place, taking live shadows, with wind, passing clouds and butterflies. `light()` hands the yard's sun, sky and film to everything that stands in front of it |
+| `src/world/tent.gd` | The tent over the counter in that backyard, of which only the edge shows. It keeps the sun off everything the player works on (`shaders/yard/tent.gdshaderinc`) |
 | `src/world/sitter.gd` | Somebody who sits and peels in that backyard: a picture of their station and a path-traced film of them at work, laid over the photographs. `timmy.gd` is Cousin Timmy by the flower pots, `grandma.gd` Grandma in her rocking chair where the garden path meets the patio. In the other locations both are still the models on the terrace |
 | `src/ui/look.gd` | The style guide in code: palette, typefaces, buttons, boards. Start here to restyle anything |
 | `src/ui/parts.gd` | The shop fittings: odometer, price tags, receipts, enamel pins, roller shutter |
@@ -72,14 +73,14 @@ XDG_DATA_HOME=$(mktemp -d) godot --path . res://tests/play.tscn -- part=1
 XDG_DATA_HOME=$(mktemp -d) godot --path . res://tests/play.tscn -- part=2
 ```
 
-For work on the peeling itself, `tests/peel.tscn` films strokes up close (`film:russet:wiggle`), measures frame time (`cost:1`) and how long a potato takes (`pace:0:40`), and checks that slow strokes always finish one (`lazy:red:30`). The options are at the top of `tests/peel.gd`.
+For work on the peeling itself, `tests/peel.tscn` films strokes up close (`film:russet:wiggle`), measures frame time (`cost:1`) and how long a potato takes (`pace:0:40`), and checks that slow strokes always finish one (`lazy:red:30`) and that no peel lies about for more than five seconds (`gone`). The options are at the top of `tests/peel.gd`.
 `tests/counter.tscn` does the same for the fryer and the queue (`view=fryer film=0.1,0.4,0.9`, `view=line sale=0.2,0.8`, `own=timmy:3,pan:1 wait=8 game`). With `soak=90` you peel and never sell, and it reports whether anything piles up.
 For work on the counter (board, bowl, crate, fries, salt, towel), `tests/table.tscn` photographs each thing up close (`all`, or `bowl`, `fries`, … with `era=0` to `6` and `q=0` to `2`). `src/world/table.gd` puts it together.
 The backyard is photographed from where the camera in `src/world/world.gd` stands and with the sun where `LOOK[0].dir` puts it. If you move either, change `tools/backyard.py` as well and run `tools/backyard.sh` again.
 For now the stage with the machines stands at the far end of that yard: `YARD_STAGE` in `src/world/world.gd`. As long as it does, the Tray Kid stands on the paving behind the belt and takes the fries straight off it (`YARD` in `src/world/waiter.gd`).
 
 Timmy and Grandma are photographed from the same place. Where they sit and how big they are stands in `tools/timmy_light.py` (`PLACES`, `BIG`); `src/world/timmy.gd`, `grandma.gd` and `sitter.gd` repeat it, and a change means running `tools/timmy.sh` or `tools/grandma.sh` again. `tools/timmy_act.py` is what he does (numbers only), `tools/timmy.py` builds and moves him, `tools/timmy_cloth.py` hangs his clothes, `tools/timmy_set.py` is his station and every surface, `tools/timmy_render.py` the camera. `window` and `box` in `src/world/timmy.gd` must match what `timmy_render.py` prints. The `grandma_*.py` files do the same for her and borrow the rest from his: `grandma_cut.py` says where her clothes are cut, `grandma_fit.py` smooths them so that the film loops.
-There the counter, the potato and the people get the yard's own light: `shaders/outdoors.gdshaderinc` applies it, `tools/yard_light.py` measures it (the leaf shade comes from two birches behind the player, `BEHIND`), and `tools/film.py` is the film both are developed on. In the other locations `outdoors` is 0 and none of it applies.
+There the counter, the potato and the people get the yard's own light: `shaders/outdoors.gdshaderinc` applies it, `tools/yard_light.py` measures it (the light under the tent, `TENT`, whose measures `tent.gd` and `shaders/yard/tent.gdshaderinc` repeat, and beyond it the leaf shade of two birches behind the player, `BEHIND`), and `tools/film.py` is the film both are developed on. In the other locations `outdoors` is 0 and none of it applies.
 `src/world/spud_shape.gd` and `shaders/spud.gdshaderinc` hold the same formula, as do `_strip` in `hero.gd` and `shaders/cut.gdshader`. Change them together.
 
 `part=save` opens an existing save instead: put a copy of `save.json` in the temporary data folder first.

@@ -7,11 +7,14 @@ signal landed(speed: float)
 const MAX := 64            # as in the shader
 const STEP := 0.058
 const REACH := (MAX - 2) * STEP
+const LIFE := 5.0          # seconds from the first cut until it is gone
+const FADE := 0.6          # the last of them it spends shrinking away
 static var _strip: ArrayMesh
 
 var mat: ShaderMaterial
 var length := 0.0          # fed out so far
 var free := false
+var age := 0.0
 var asleep := false
 var core := 0.10          # radius of the innermost turn; each turn after it lies outside the last
 
@@ -32,6 +35,7 @@ var _hf := Vector4.ZERO
 var _ha := Vector4.ZERO
 var _still := 0.0
 var _dry := 0.0
+var _size := 1.0
 var _hitfloor := false
 var _twist := 0.0
 var _hold := 0.55          # how firmly the strip keeps its roll while it is on the blade
@@ -76,6 +80,13 @@ func _add(at: Vector3) -> void:
 func dry(dt: float) -> void:
 	var was := _dry; _dry = minf(1.0, _dry + dt / 16.0)
 	if int(was * 40.0) != int(_dry * 40.0): mat.set_shader_parameter("dry", _dry)
+
+## Nothing lies about for long. True once there is nothing left of it.
+func wither(dt: float) -> bool:
+	if age == 0.0: _size = mat.get_shader_parameter("size")
+	age += dt
+	if age > LIFE - FADE: mat.set_shader_parameter("size", _size * clampf((LIFE - age) / FADE, 0.02, 1.0))
+	return age >= LIFE
 
 func on_floor() -> bool: return _hitfloor
 func full() -> bool: return length > REACH

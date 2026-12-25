@@ -1,10 +1,11 @@
 // The light of the backyard on everything the game itself puts there. `outdoors` is 1 in the first location (less when the lights go
 // down for the last potato) and 0 everywhere else, where none of this applies. The numbers and pictures come from tools/yard_light.py.
 #include "res://shaders/yard/light.gdshaderinc"
+#include "res://shaders/yard/tent.gdshaderinc"
 global uniform float outdoors;
 global uniform sampler2D yard_view : repeat_enable, filter_linear_mipmap;
 global uniform sampler2D yard_leaves : repeat_disable, filter_linear;
-varying float v_sun;                       // how much of the sun the leaves let through here
+varying float v_sun;                       // how much of the sun the tent and the leaves let through here
 
 // soft light from all sides on a surface that faces n, standing at p
 vec3 all_round(vec3 n, vec3 p) {
@@ -25,4 +26,4 @@ float open_to(vec3 n) { return 0.5 + 0.5 * n.y + (0.5 - 0.5 * n.y) * 0.45; }
 // Last line of a fragment(): swaps the location's made-up light for the yard's. `li`: how much light reaches the spot, `keep`: how much of its own glow stays.
 #define IN_THE_YARD(li, keep) v_sun = 1.0; if (outdoors > 0.0) { \
 	vec3 yn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz); vec3 yp = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 yr = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz; float yo = clamp(li, 0.0, 1.0); \
-	IRRADIANCE = vec4(all_round(yn, yp), 1.0); RADIANCE = vec4(yard_seen(yr, ROUGHNESS) * smoothstep(0.0, 0.75, yo), 1.0); EMISSION *= keep; AO = yo; AO_LIGHT_AFFECT = 0.12; v_sun = through_leaves(yp, TIME); }
+	IRRADIANCE = vec4(all_round(yn, yp), 1.0); RADIANCE = vec4(yard_seen(yr, ROUGHNESS) * smoothstep(0.0, 0.75, yo), 1.0); EMISSION *= keep; AO = yo; AO_LIGHT_AFFECT = 0.12; v_sun = through_leaves(yp, TIME) * past_tent(yp); }
