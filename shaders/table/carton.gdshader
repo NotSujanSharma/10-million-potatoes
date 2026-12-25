@@ -11,4 +11,5 @@ void fragment() {
 	if (side > 1.5) { c.rgb = vec3(0.88, 0.82, 0.70); }
 	NORMAL = bump(NORMAL, VERTEX, wp.xy * 1.9, (fib.rg - 0.5) * 0.10); vec3 r = world(reflect(-VIEW, NORMAL), INV_VIEW_MATRIX); float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0);
 	ALBEDO = c.rgb * tint; ROUGHNESS = c.a; SPECULAR = 0.35; EMISSION = room(r, 0.30) * (0.018 + 0.10 * fr) * ao; AO = ao; AO_LIGHT_AFFECT = 0.45; v_sss = 0.15;
+	IN_THE_YARD(ao / open_to(world(NORMAL, INV_VIEW_MATRIX)), 0.0)
 }

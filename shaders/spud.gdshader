@@ -30,7 +30,7 @@ void fragment() {
 	float wet = e * mix(0.30, 1.0, exp(-max(now - m.g, 0.0) * 0.55));
 	// flesh: creamy, a little darker and tinted by the skin where the cut is shallow
 	float thin = exp(-max(past, 0.0) / 0.0085) * (1.0 - bare);
-	vec3 f = flesh * vec3(0.84, 0.81, 0.72) * (0.955 + 0.07 * c.a) * (0.985 + 0.03 * c.g); f = mix(f, f * mix(vec3(1.0), skin / max(max(skin.r, skin.g), skin.b), 0.42) * 0.97, thin);
+	vec3 f = pulp() * vec3(0.84, 0.81, 0.72) * (0.955 + 0.07 * c.a) * (0.985 + 0.03 * c.g); f = mix(f, f * mix(vec3(1.0), skin / max(max(skin.r, skin.g), skin.b), 0.42) * 0.97, thin);
 	f *= 1.0 - 0.30 * exp(-max(past, 0.0) / 0.0016) * (1.0 - bare);
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5); float metal = 0.0; vec3 emit = vec3(0.0); float bs = 1.0 - e;
 	if (mode == 1) { vec2 uv = vec2(atan(d.z, d.x) / TAU + 0.5, acos(clamp(d.y, -1.0, 1.0)) / PI); float k = h3(vec3(floor(uv * vec2(26.0, 13.0)), 1.0)); s = 0.55 + 0.45 * cos(TAU * (k + TIME * 0.35 + vec3(0.0, 0.33, 0.67))); metal = 0.55 * bs; rough = 0.18; emit = s * 0.35 * step(0.6, fract(k * 7.0 + TIME * 0.8)) * bs; }
@@ -44,4 +44,6 @@ void fragment() {
 	ALBEDO = mix(s, f, e) * mix(1.0, 0.72, smoothstep(0.0, 0.03, pit) * bs);
 	EMISSION = emit; METALLIC = metal; ROUGHNESS = mix(rough, mix(0.46, 0.20, wet), e); SPECULAR = mix(mix(0.25, 0.5, waxy), 0.6, e);
 	v_sss = mix(0.12, 1.0, e);
+	vec3 at = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz; vec3 up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;
+	IN_THE_YARD(1.0 - 0.75 * smoothstep(0.35, -0.9, up.y) * smoothstep(1.6, 0.75, at.y), 1.0)      // the board under it is in its shadow
 }

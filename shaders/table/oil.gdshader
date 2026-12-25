@@ -31,6 +31,8 @@ void fragment() {
 	vec3 deep = seen * exp(-far * vec3(0.50, 2.35, 12.0)) * 0.95 + vec3(0.110, 0.032, 0.001) * (1.0 - exp(-far * 3.0));
 	deep = mix(deep, vec3(0.66, 0.37, 0.065), clamp(froth * 0.70 + bb.z * 0.50 + bb.w * 0.14, 0.0, 1.0)); deep = mix(deep, vec3(0.95, 0.79, 0.46), clamp(bb.z * 0.42 * here + froth * 0.18, 0.0, 1.0));
 	vec3 r = world(reflect(-VIEW, NORMAL), INV_VIEW_MATRIX); float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0); float rim = smoothstep(0.0, 0.07, min(e.x * 0.78, e.y * 0.98));
-	float pane = smoothstep(0.10, 0.085, abs(r.x + 0.10)) * smoothstep(0.012, 0.022, abs(r.x + 0.10)) * smoothstep(0.60, 0.63, r.y) * smoothstep(0.80, 0.77, r.y);      // the window over the counter, standing in the oil
+	float pane = outdoors > 0.0 ? 0.0 : smoothstep(0.10, 0.085, abs(r.x + 0.10)) * smoothstep(0.012, 0.022, abs(r.x + 0.10)) * smoothstep(0.60, 0.63, r.y) * smoothstep(0.80, 0.77, r.y);      // the window over the counter, standing in the oil
 	ALBEDO = deep * mix(shade * 1.5, vec3(1.0), 0.7) * (0.55 + 0.45 * rim); ROUGHNESS = 0.07; SPECULAR = 0.22; EMISSION = (room(r, 0.02) * 1.5 + vec3(1.0, 0.95, 0.86) * pane * 1.6 * dim) * fr * rim + deep * 0.10 * dim; ALPHA = 1.0; AO = 0.6 + 0.4 * rim; v_sss = 0.4;
+	IN_THE_YARD(0.6 + 0.4 * rim, 0.7)
+	if (outdoors > 0.0) RADIANCE.rgb *= 0.0;
 }

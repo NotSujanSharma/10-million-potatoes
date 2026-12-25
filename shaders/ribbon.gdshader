@@ -36,7 +36,7 @@ void vertex() {
 void fragment() {
 	vec3 d = normalize(v_from); vec3 ds = to_skin(d); vec4 c = texture(skin_c, ds); float rough; vec3 s = skin_color(c, rough); float side = smoothstep(0.35, 0.65, v_side);
 	float grain = texture(skin_c, normalize(v_across * vec3(9.0, 7.0, 8.0) + d * 0.35)).g;   // blade lines run the length of the strip
-	vec3 f = flesh * vec3(0.92, 0.84, 0.70) * (0.84 + 0.10 * c.a + 0.14 * grain); f = mix(mix(f, skin, 0.50), f, smoothstep(0.0, 0.50, v_edge)); vec3 emit = vec3(0.0); float metal = 0.0;
+	vec3 f = pulp() * vec3(0.92, 0.84, 0.70) * (0.84 + 0.10 * c.a + 0.14 * grain); f = mix(mix(f, skin, 0.50), f, smoothstep(0.0, 0.50, v_edge)); vec3 emit = vec3(0.0); float metal = 0.0;
 	if (mode == 1) { s = 0.55 + 0.45 * cos(TAU * (h3(floor(d * 9.0)) + TIME * 0.35 + vec3(0.0, 0.33, 0.67))); emit = s * 0.15 * side; rough = 0.2; }
 	if (mode == 2) { emit = mix(flesh, skin, side) * 0.25; rough = 0.1; }
 	if (mode == 3) { s = nebula(ds, TIME); emit = (s * 0.4 + vec3(0.92, 0.95, 1.0) * stars(d * radius(d), TIME)) * side; }
@@ -46,4 +46,6 @@ void fragment() {
 	ALBEDO = mix(f, s, side) * (1.0 - 0.10 * dry); ROUGHNESS = mix(mix(0.24, 0.5, dry), rough, side); METALLIC = metal; SPECULAR = mix(0.6, 0.3, side);
 	EMISSION = emit + studio(r) * (0.11 * wet + 0.05 * waxy * side) + flesh * mix(vec3(1.0, 0.84, 0.62), skin, 0.22 + 0.5 * side) * (0.17 * (1.0 - side) + 0.08 * (1.0 - v_edge));   // peel is thin enough for light to come through
 	v_sss = 1.0;
+	if (outdoors > 0.0) { ALBEDO *= mix(0.72, 1.0, side); ROUGHNESS = max(ROUGHNESS, 0.46); SPECULAR *= mix(0.5, 1.0, side); }      // so thin that half the light goes through; damp, but no mirror for the whole sky
+	IN_THE_YARD(0.85, 0.30)
 }

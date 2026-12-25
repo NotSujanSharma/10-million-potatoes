@@ -18,4 +18,5 @@ void fragment() {
 	vec3 pale = raw * (0.90 + 0.12 * t.b); vec3 gold = c.rgb * vec3(0.93, 0.77, 0.50) * mix(vec3(1.0), kin, 0.62) * (0.92 + 0.16 * own);
 	NORMAL = bump(NORMAL, VERTEX, uv, tilt(t.rg) * mix(0.25, 0.9, k)); vec3 r = world(reflect(-VIEW, NORMAL), INV_VIEW_MATRIX); float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = mix(pale, gold, k) * tint; ROUGHNESS = mix(0.30, c.a, k * 0.8); SPECULAR = 0.5; EMISSION = room(r, 0.14) * (0.06 + 0.24 * fr) * ao; AO = ao; AO_LIGHT_AFFECT = 0.45; v_sss = mix(0.8, 0.55, k);
+	IN_THE_YARD(ao / open_to(world(NORMAL, INV_VIEW_MATRIX)), 0.0)
 }

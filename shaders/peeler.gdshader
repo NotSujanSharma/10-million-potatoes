@@ -1,4 +1,5 @@
 shader_type spatial;
+#include "res://shaders/outdoors.gdshaderinc"
 // The peeler: brushed steel frame, honed swivel blade, lacquered handle. Occlusion comes baked in UV.y (tools/lib.py).
 uniform int part = 0;                      // 0 frame, 1 blade, 2 handle
 uniform float widen = 0.0;                 // upgrades make a wider blade, not a fatter one: only the middle grows
@@ -29,4 +30,6 @@ void fragment() {
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0); vec3 r = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, NORMAL), 0.0)).xyz;
 	ALBEDO = c * mix(0.42, 1.0, ao); ROUGHNESS = rough; METALLIC = metal; SPECULAR = 0.55 * ao;
 	EMISSION = max(room(r, blur), vec3(0.0)) * (coat + (1.0 - coat) * fr) * mix(vec3(1.0), c, metal) * ao * ao;
+	IN_THE_YARD(ao, 0.0)
+	if (outdoors > 0.0) { float leaf = max(v_sun, 0.06); AO = leaf; AO_LIGHT_AFFECT = 1.0; IRRADIANCE.rgb *= ao / leaf; }
 }

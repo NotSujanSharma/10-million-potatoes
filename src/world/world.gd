@@ -9,11 +9,14 @@ const TIER_H := 0.8
 const TIER_STEP := 1.15
 const TIER_D := 2.15
 const BELT_Z := 0.72
+## For now the stage with the machines stands at the far end of the yard in the first location. Vector3.ZERO puts it back behind
+## the belt, but Cousin Timmy sits there now and Grandma next to it (sitter.gd): they would have to be photographed somewhere else first.
+const YARD_STAGE := Vector3(-0.8, 0.0, -19.1)
 
 ## Light and construction per location. `face/alt/top/lip` dress the terraces, `shade` tints occlusion, `window` is the cookie light.
 const LOOK := [
-	{sky = ["7fb0c4", "e9dcc0", "8d6a45"], stars = 0.0, sun = "ffe0b0", power = 1.55, dir = Vector3(-46, 38, 0), amb = "b9c6d6", amb_e = 0.50, haze = "cdbf9f", haze_d = 0.22,
-		style = 0, face = "3d6b5e", alt = "2f5449", top = "a8703c", lip = "efe8d6", glow = 0.0, shade = "4a3338", window = 16.0},
+	{sky = ["7fb0c4", "e9dcc0", "8d6a45"], stars = 0.0, sun = "ffefd9", power = 1.464, dir = Vector3(-36, -70, 0), amb = "b4c6dc", amb_e = 1.0, haze = "b8c6d2", haze_d = 0.0,      # the sun of tools/backyard.py, 4.6 / pi strong; the rest of the light comes from the yard itself (backyard.gd)
+		style = 0, face = "3d6b5e", alt = "2f5449", top = "a8703c", lip = "efe8d6", glow = 0.0, shade = "4a3338", window = 0.0},
 	{sky = ["4a97cc", "bfdfe6", "6f8f4c"], stars = 0.0, sun = "ffeabf", power = 1.85, dir = Vector3(-42, -40, 0), amb = "a9c4e0", amb_e = 0.55, haze = "a9cfdc", haze_d = 0.16,
 		style = 1, face = "a87648", alt = "8a5c36", top = "b98652", lip = "d9b988", glow = 0.0, shade = "3a3a4a", window = 0.0},
 	{sky = ["c9a888", "e8d3b6", "a5806a"], stars = 0.0, sun = "ffd2a0", power = 1.30, dir = Vector3(-50, 30, 0), amb = "c2b4c4", amb_e = 0.48, haze = "c79f86", haze_d = 0.20,
@@ -48,6 +51,8 @@ var slots := {}             # building id -> {root, model, label, plate, ped, st
 var terraces: Array[MeshInstance3D] = []
 var belts: Array = []
 var belt_phase := 0.0
+var _fries: Array = []        # where every carton on the belt is just now, null for none
+var _lifted := {}             # cartons taken off it: number -> how far along the belt it would be
 var flyers: Array = []
 var shake := 0.0
 var cam_base: Transform3D
@@ -171,7 +176,12 @@ func slot_pos(id: String) -> Vector3:
 	var sp := 1.31 * (1.0 + 0.145 * row)
 	var x := (-2.5 + zone * 2 + i % 2) * sp + (zone - 1) * 0.14 * (1 + row)
 	if i == 6 and k != "peel": x += 0.5 * sp   # a lone last machine sits centred
-	return Vector3(x, tier_y(row), -0.9 - row * TIER_D)
+	return Vector3(x, tier_y(row), -0.9 - row * TIER_D) + stage_at()
+
+func stage_at() -> Vector3: return YARD_STAGE if era == 0 else Vector3.ZERO
+func _place_stage() -> void:
+	for r in ROWS: var at := Vector3(0, 0, -0.9 - r * TIER_D) + stage_at(); terraces[r].position.x = at.x; terraces[r].position.z = at.z
+	for id in slots: slots[id].root.position = slot_pos(id)
 
 func _build_stage() -> void:
 	for r in ROWS:
@@ -302,7 +312,7 @@ func refresh(id: String, pop: bool) -> void:
 	var s: Dictionary = slots[id]
 	var n: int = Game.owned[id]
 	var root: Node3D = s.root
-	root.visible = n > 0
+	root.visible = n > 0 and not (era == 0 and id in Backyard.OUT)      # at Grandma's they sit out in the yard: see sitter.gd
 	if n == 0: return
 	var tr := terraces[row_of(id)]
 	if not tr.visible:   # the tiers rise as the business grows
@@ -382,16 +392,20 @@ func set_era(e: int) -> void:
 	if env_node:
 		env_anim.parts.clear()
 		env_node.queue_free()
-	env_node = load("res://models/%s.glb" % Data.ERAS[e].model).instantiate()
-	PropMat.apply(env_node, true)
+	if e == 0: env_node = Backyard.new(self)       # photographs instead of a model
+	else: env_node = load("res://models/%s.glb" % Data.ERAS[e].model).instantiate(); PropMat.apply(env_node, true)
 	add_child(env_node)
 	env_anim.add(env_node)
+	Backyard.light(self, e == 0)
+	_place_stage()
+	for id in Backyard.OUT: if slots.has(id): slots[id].root.visible = Game.owned[id] > 0 and e != 0
 	tv.set_era(e)
 	var l: Dictionary = LOOK[e]
 	sky.set_shader_parameter("top", Color(l.sky[0]))
 	sky.set_shader_parameter("horizon", Color(l.sky[1]))
 	sky.set_shader_parameter("ground", Color(l.sky[2]))
 	sky.set_shader_parameter("stars", l.stars)
+	sky.set_shader_parameter("pano", load("res://shaders/yard/view.exr") if e == 0 else null); sky.set_shader_parameter("real", float(e == 0))
 	sun.light_color = Color(l.sun)
 	sun.light_energy = l.power
 	sun.rotation_degrees = l.dir
@@ -418,8 +432,7 @@ func apply_quality() -> void:
 	env.glow_enabled = q >= 1
 	sun.shadow_enabled = q >= 1
 	window.visible = q >= 1 and LOOK[era].window > 0.0
-	RenderingServer.directional_shadow_atlas_set_size([1024, 2048, 4096][q], true)
-	table.quality(q)
+	table.quality(q); Backyard.light(self, era == 0)
 
 # ------------------------------------------------------------------ golden potatoes
 func spawn_golden() -> void:
@@ -475,7 +488,7 @@ func _process(dt: float) -> void:
 	sun.light_energy = l.power * (1.0 - 0.85 * final_mode)
 	env.ambient_light_energy = l.amb_e * (1.0 - 0.6 * final_mode)
 	window.light_energy = l.window * (1.0 - final_mode)
-	fill.light_energy = 0.9 + 1.8 * final_mode
+	fill.light_energy = (0.0 if era == 0 else 0.9) + 1.8 * final_mode      # nobody holds a lamp over the potato out in the garden
 	var s := shake * shake * 0.12 * float(Game.settings.shake)
 	var sway := Vector3(sin(t * 0.31) * 0.05, sin(t * 0.43) * 0.03, 0)
 	var rows := 0.0
@@ -486,12 +499,20 @@ func _process(dt: float) -> void:
 	cam.transform = cam_base
 	cam.position += sway + Vector3(randf_range(-s, s), randf_range(-s, s), 0) + Vector3(-0.1, -1.1, -1.9) * smoothstep(0.0, 1.0, final_mode) * 0.8
 
+## Lifts the carton nearest to x off the belt and says where it was; null if there is none within reach.
+func take_fries(x: float, reach: float) -> Variant:
+	var best := -1
+	for i in _fries.size(): if _fries[i] != null and absf(_fries[i].x - x) < reach: best = i; reach = absf(_fries[i].x - x)
+	if best < 0: return null
+	var at: Vector3 = _fries[best]; _fries[best] = null; _lifted[best] = 0.0; return at
+
 func _belt(dt: float) -> void:
 	var pr := Game.eff("peel")
 	var act := [pr > 0.0, pr > 0.0 or Game.backlog > 0.5 and not Game.hands.fry, not Game.hands.fry and (Game.income_avg > 0.01 or pr > 0.0)]
 	if Game.at_cap(): act = [false, false, false]
 	belt_phase = fmod(belt_phase + dt * (0.55 + 0.16 * log(1.0 + pr)), 1000.0)
 	var ranges := [[-5.0, -1.55], [-1.55, 5.0 if Game.hands.fry else 1.55], [1.55, 5.0]]      # with nobody frying the potatoes ride on to the counter fryer
+	_fries.resize(14); _fries.fill(null)
 	for k in 3:
 		var a: float = ranges[k][0]
 		var len_: float = ranges[k][1] - a
@@ -502,4 +523,8 @@ func _belt(dt: float) -> void:
 				continue
 			var q := fposmod(belt_phase / len_ + float(i) / n, 1.0)
 			var sc := maxf(0.01, minf(1.0, minf(q, 1.0 - q) * 12.0) * 1.2)
+			if k == 2 and i in _lifted:      # its place on the belt stays empty until the next one comes in at the start
+				if q >= _lifted[i]: _lifted[i] = q; sc = 0.001
+				else: _lifted.erase(i)
+			if k == 2 and sc > 1.0: _fries[i] = Vector3(a + q * len_, 0.37, BELT_Z + sin(i * 4.7) * 0.1)
 			belts[k].set_instance_transform(i, Transform3D(Basis(Vector3.UP, i * 2.1 if k < 2 else 0.0).scaled(Vector3.ONE * sc), Vector3(a + q * len_, 0.37, BELT_Z + sin(i * 4.7) * 0.1)))

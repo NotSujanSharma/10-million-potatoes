@@ -34,3 +34,18 @@ textures/canvas_textures/default_texture_filter=1
 anti_aliasing/quality/msaa_3d=1
 lights_and_shadows/directional_shadow/size=2048
 environment/defaults/default_clear_color=Color(0.2, 0.12, 0.08, 1)
+
+[shader_globals]
+
+outdoors={
+"type": "float",
+"value": 0.0
+}
+yard_view={
+"type": "sampler2D",
+"value": "res://shaders/yard/view.exr"
+}
+yard_leaves={
+"type": "sampler2D",
+"value": "res://shaders/yard/leaves.png"
+}

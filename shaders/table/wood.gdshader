@@ -21,4 +21,5 @@ void fragment() {
 	NORMAL = bump(NORMAL, VERTEX, uv, tilt(t.rg) * (slab ? 1.1 : 1.4));
 	vec3 r = world(reflect(-VIEW, NORMAL), INV_VIEW_MATRIX); float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 4.0); float oil = slab ? 0.045 : 0.06 * varnish;
 	ALBEDO = c.rgb * tint; ROUGHNESS = slab ? c.a : mix(0.85, 0.30, varnish); SPECULAR = slab ? 0.38 : mix(0.18, 0.5, varnish); EMISSION = room(r, 0.35) * (oil * 0.6 + oil * 3.0 * fr) * ao; AO = ao; AO_LIGHT_AFFECT = 0.45; v_sss = 0.10;
+	IN_THE_YARD(ao / open_to(world(NORMAL, INV_VIEW_MATRIX)), 0.0)
 }

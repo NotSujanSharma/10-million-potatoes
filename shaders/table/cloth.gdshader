@@ -12,4 +12,6 @@ void fragment() {
 	float fold = smoothstep(0.036, 0.030, hem); float seam = smoothstep(0.004, 0.0015, abs(hem - 0.032)); float run = step(0.35, fract((m.x < m.y ? UV.y : UV.x) / 0.030)); float stitch = smoothstep(0.0035, 0.0018, abs(hem - 0.026)) * run; c *= 1.0 - 0.30 * seam; c = mix(c, vec3(0.93, 0.91, 0.86), stitch * 0.8);
 	NORMAL = bump(NORMAL, VERTEX, q, tilt(t.rg) * 0.55 + (far.rg - 0.5) * 0.25); float fuzz = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 3.0);
 	ALBEDO = c * tint * (1.0 + 0.03 * fold); ROUGHNESS = 0.96; SPECULAR = 0.12; EMISSION = c * fuzz * 0.10 * ao * dim; AO = ao; AO_LIGHT_AFFECT = 0.45; v_sss = 0.30;
+	if (outdoors > 0.0) ALBEDO *= vec3(0.86, 0.81, 0.75);      // washed linen, not paper
+	IN_THE_YARD(ao / open_to(world(NORMAL, INV_VIEW_MATRIX)), 0.0)
 }

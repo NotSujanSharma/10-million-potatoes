@@ -7,6 +7,7 @@ varying vec3 wp;
 
 // The kitchen as a shiny thing sees it: window with its bars, lamp, pale walls, the counter below.
 vec3 room(vec3 r, float blur) {
+	if (outdoors > 0.0) return yard_seen(r, blur);
 	vec2 w = vec2(dot(r, normalize(vec3(0.80, -0.10, -0.42))), dot(r, normalize(vec3(-0.36, 0.52, -0.62)))); float f = step(0.0, dot(r, vec3(0.34, 0.80, 0.46)));
 	vec2 e = smoothstep(vec2(0.32, 0.27) + blur, vec2(0.22, 0.18) - blur, abs(w)); vec2 bar = mix(vec2(1.0), smoothstep(0.008, 0.024, abs(w)), 1.0 - min(blur * 6.0, 1.0));
 	float lamp = smoothstep(0.90 - blur, 0.98, dot(r, normalize(vec3(-0.62, 0.55, 0.56))));
@@ -22,4 +23,4 @@ vec3 bump(vec3 n, vec3 p, vec2 uv, vec2 s) {
 vec2 tilt(vec2 rg) { return rg * 2.0 - 1.0; }
 float lum(vec3 c) { return dot(c, vec3(0.30, 0.59, 0.11)); }
 // light that reaches the spot -> x occlusion for the engine, and a tint for the colour
-vec3 bounce(vec3 li, out float ao) { ao = clamp(lum(li), 0.0, 1.0); vec3 t = li / max(ao, 0.02); return mix(vec3(1.0), clamp(t, 0.4, 1.8), 0.75) * mix(mix(shade * 1.6, vec3(1.0), 0.45), vec3(1.0), smoothstep(0.0, 0.75, ao)); }
+vec3 bounce(vec3 li, out float ao) { ao = clamp(lum(li), 0.0, 1.0); vec3 t = li / max(ao, 0.02); if (outdoors > 0.0) return mix(vec3(1.0), clamp(t, 0.4, 1.8), 0.75); return mix(vec3(1.0), clamp(t, 0.4, 1.8), 0.75) * mix(mix(shade * 1.6, vec3(1.0), 0.45), vec3(1.0), smoothstep(0.0, 0.75, ao)); }

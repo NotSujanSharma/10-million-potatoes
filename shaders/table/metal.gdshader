@@ -20,4 +20,6 @@ void fragment() {
 	}
 	float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0); float ok = 1.0 - step(0.5, hole);
 	ALBEDO = mix(vec3(0.015), c * tint, ok); METALLIC = 1.0 * ok; ROUGHNESS = rough; SPECULAR = 0.5 * ok; vec3 e = room(r, 0.03 + rough * 0.25 + 0.10 * sheet) * 2.2 * smear; if (knurl) e = mix(e, e * smoothstep(-0.55, 0.62, r.y) * 1.25, 0.8); RADIANCE = vec4(e * smoothstep(0.0, 0.6, ao), 1.0); IRRADIANCE = vec4(0.0); EMISSION = room(r, 0.03 + rough * 0.25) * fr * 0.3 * ok; AO = ao; AO_LIGHT_AFFECT = 0.5; v_sss = 0.0;
+	IN_THE_YARD(ao / open_to(world(NORMAL, INV_VIEW_MATRIX)), 0.0)
+	if (outdoors > 0.0) { RADIANCE.rgb *= mix(1.0, smear, 0.5) * vec3(1.36, 1.17, 0.98); IRRADIANCE = vec4(0.0); }
 }

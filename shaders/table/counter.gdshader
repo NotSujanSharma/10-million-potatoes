@@ -14,4 +14,7 @@ void fragment() {
 	float fr = 0.05 + 0.95 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0); vec2 wave = (texture(noise_tex, wp.xz * 0.9).rg - 0.5) * 0.004;
 	vec4 e = mirror_of * vec4(wp, 1.0); vec2 at = e.xy / max(e.w, 0.01) * vec2(0.5, -0.5) + 0.5; vec4 m = textureLod(mirror, at + wave, 0.3 + rough * 4.0) * mirrored * step(max(abs(at.x - 0.5), abs(at.y - 0.5)), 0.499); float shine = clamp(fr * 5.0, 0.0, 0.6) * (1.15 - rough);
 	ALBEDO = c * (1.0 - shine * m.a); EMISSION = m.rgb * m.rgb * shine * dim * 1.1; ROUGHNESS = rough; SPECULAR = 0.42 * mix(1.0, 0.55, mirrored); AO = ao; AO_LIGHT_AFFECT = 0.45; v_sss = 0.0;
+	IN_THE_YARD(ao, 1.0)
+	// Out here the stone has the patio for a neighbour: it was chosen for a dim kitchen and would outshine it.
+	if (outdoors > 0.0) { ALBEDO *= vec3(0.74, 0.665, 0.60); EMISSION = pow(m.rgb, vec3(2.2)) * 1.5 * shine; RADIANCE.rgb *= 1.0 - m.a; }
 }

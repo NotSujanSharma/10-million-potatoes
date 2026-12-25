@@ -10,6 +10,8 @@ uniform float waxy = 0.0;                  // shine of the bare skin
 uniform int mode = 0;                      // 1 disco, 2 crystal, 3 cosmic, 4 gold, 5 hot
 uniform float heat = 0.0;
 
+// Flesh under a white sky needs more colour of its own than by a warm lamp, or it turns to chalk.
+vec3 pulp() { return outdoors > 0.0 ? pow(flesh, vec3(1.0, 1.25, 1.55)) * 0.90 : flesh; }
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 // Cosmic: slow clouds, and stars that twinkle each in its own time. ds: skin direction, p: point on the potato
 vec3 nebula(vec3 ds, float t) {
@@ -38,6 +40,7 @@ vec3 skin_color(vec4 c, out float rough) {
 	vec3 s = mix(thin_skin, rough_skin, net) * mix(0.70, 1.14, c.a);
 	s = mix(s, mix(skin, vec3(grey), 0.35) * mix(1.55, 0.52, net), c.b * spots);
 	s = mix(s, skin * mix(vec3(0.42, 0.34, 0.30), vec3(0.30, 0.25, 0.22), net), pow(pit, 1.2) * 0.85);
+	if (outdoors > 0.0) s *= 1.2;            // the colours were chosen by lamplight
 	rough = mix(mix(0.62, 0.34, waxy), 0.92, max(net, pit)) - 0.10 * c.g * net;
 	return s;
 }

@@ -12,4 +12,5 @@ void fragment() {
 	else { c = PAINT[kind] * (0.88 + 0.22 * a.r); if (kind == 3) { rough = 0.40 + 0.14 * a.g; NORMAL = bump(NORMAL, VERTEX, vec2(lp.x * 9.0, lp.y * 0.5), (texture(noise_tex, vec2(lp.x * 9.0, lp.y * 0.5)).rg - 0.5) * 0.06); } }
 	vec3 r = world(reflect(-VIEW, NORMAL), INV_VIEW_MATRIX); float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	ALBEDO = c * tint; ROUGHNESS = rough; SPECULAR = 0.5; EMISSION = room(r, 0.04 + rough * 0.4) * (0.045 + 0.7 * fr) * ao; AO = ao; AO_LIGHT_AFFECT = 0.45; v_sss = 0.0;
+	IN_THE_YARD(ao / open_to(world(NORMAL, INV_VIEW_MATRIX)), 0.0)
 }

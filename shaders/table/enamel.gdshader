@@ -16,4 +16,5 @@ void fragment() {
 	NORMAL = bump(NORMAL, VERTEX, q, vec2(a.r - 0.5, a.g - 0.5) * 0.10 + (b.rg - 0.5) * 0.02 + vec2(ring) * 0.2);
 	vec3 r = world(reflect(-VIEW, NORMAL), INV_VIEW_MATRIX); float fr = 0.045 + 0.955 * pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 5.0);
 	ALBEDO = c * tint; ROUGHNESS = mix(0.13, 0.75, knock); SPECULAR = 0.5; EMISSION = room(r, 0.02) * fr * 1.25 * (1.0 - knock) * smoothstep(0.05, 0.6, ao); AO = ao; AO_LIGHT_AFFECT = 0.4; v_sss = 0.05;
+	IN_THE_YARD(ao / open_to(world(NORMAL, INV_VIEW_MATRIX)), 0.0)
 }
