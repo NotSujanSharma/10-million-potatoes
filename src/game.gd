@@ -30,10 +30,14 @@ const BY_HAND := 2.0      # fresh off the counter, served by the boss: people pa
 const WORTH := 1.0        # and never less than what the crew earns in this many seconds, or it would stop mattering
 const PATIENCE := 5.0     # seconds a carton waits for you before the crew may take it
 const SHELF := 11         # cartons on the counter
+const UNLIMITED := 1e300  # the purse while settings.cheat is on: purchases cost nothing and real_cash is left alone
 var headless_sim := false
 
 # --- run state (cleared by franchising)
-var cash := 0.0
+var real_cash := 0.0
+var cash: float:          # what you can spend; add and subtract on real_cash
+	get: return UNLIMITED if settings.cheat else real_cash
+	set(v): real_cash = v
 var backlog := 0.0        # peeled potatoes waiting for the fryers
 var fries := 0.0          # portions waiting to be sold
 var rack := []            # with a crew that sells: the cartons on the counter, yours for now, as [portions, seconds they have stood there]
@@ -52,7 +56,7 @@ var era := 0
 var finished := false
 var final_seen := false
 var autobuy := false
-var settings := {"sfx": 0.8, "music": 0.55, "quality": 1, "auto_quality": true, "fullscreen": false, "hover": false, "shake": true, "sci": false}
+var settings := {"sfx": 0.8, "music": 0.55, "quality": 1, "auto_quality": true, "fullscreen": false, "hover": false, "shake": true, "sci": false, "cheat": false}
 var tutorial := 0
 
 # --- live state
@@ -134,6 +138,7 @@ func cost(id: String, n := 1) -> float:
 	var c: float = Data.BUILDINGS[id][2] * cost_mult * pow(Data.GROWTH, owned[id])
 	return ceil(c * (pow(Data.GROWTH, n) - 1.0) / (Data.GROWTH - 1.0))
 func max_afford(id: String) -> int:
+	if settings.cheat: return 100
 	var c: float = Data.BUILDINGS[id][2] * cost_mult * pow(Data.GROWTH, owned[id])
 	return maxi(0, int(floor(log(cash * (Data.GROWTH - 1.0) / c + 1.0) / log(Data.GROWTH) + 1e-9)))
 func unit_rate(id: String) -> float: return Data.BUILDINGS[id][3] * b_mult.get(id, 1.0)
@@ -296,7 +301,8 @@ func serve() -> float:
 func _next_want() -> void:   # about what one potato makes; more when fries pile up, so a full shelf never means endless clicking
 	want = maxf(1.0, roundf(maxf(hand_amount * portions * [1, 1, 1, 2].pick_random(), fries / 8.0)))
 
-func earn(v: float) -> void: cash += v; run_earned += v; stats.earned += v
+func pay(v: float) -> void: if not settings.cheat: real_cash -= v
+func earn(v: float) -> void: real_cash += v; run_earned += v; stats.earned += v
 
 func add_peeled(n: float) -> void:
 	if at_cap(): return
@@ -357,12 +363,12 @@ func buy(id: String, n := 1) -> bool:
 	if n <= 0: return false
 	var c := cost(id, n)
 	if cash < c: return false
-	cash -= c; owned[id] += n; recalc(); bought.emit("building", id); return true
+	pay(c); owned[id] += n; recalc(); bought.emit("building", id); return true
 
 func buy_upgrade(id: String) -> bool:
 	var u: Dictionary = Data.upgrades()[id]
 	if ups.has(id) or cash < u.cost: return false
-	cash -= u.cost; ups[id] = true; recalc(); bought.emit("upgrade", id); return true
+	pay(u.cost); ups[id] = true; recalc(); bought.emit("upgrade", id); return true
 
 func buy_perk(id: String) -> bool:
 	if not perk_open(id): return false
@@ -439,7 +445,7 @@ func catch_golden() -> String:
 	stats.golden += 1
 	match randi() % 4:
 		0:
-			var g := maxf(50.0 * price, maxf(income() * 90.0, cash * 0.12)); earn(g); cash_popup.emit(g); return "LUCKY SPUD!\n+$%s" % num(g)
+			var g := maxf(50.0 * price, maxf(income() * 90.0, real_cash * 0.12)); earn(g); cash_popup.emit(g); return "LUCKY SPUD!\n+$%s" % num(g)
 		1: buffs["peelstorm"] = 20.0; buff_started.emit("peelstorm"); return "PEELSTORM!\nCrew peels 5x faster"
 		2: buffs["feast"] = 20.0; buff_started.emit("feast"); return "FEEDING FRENZY!\nFry and sell 5x faster"
 		_: buffs["goldhands"] = 15.0; buff_started.emit("goldhands"); return "GOLDEN HANDS!\nHand peeling counts 10x"
@@ -465,7 +471,7 @@ func do_prestige() -> bool:
 
 # ------------------------------------------------------------------ saving
 func to_dict() -> Dictionary:
-	return {"v": 1, "cash": cash, "backlog": backlog + raw + baskets[0][0] + baskets[1][0], "fries": fries + on_counter(), "run_earned": run_earned, "owned": owned, "ups": ups.keys(), "stats": stats, "spuds": spuds, "ach": ach.keys(),
+	return {"v": 1, "cash": real_cash, "backlog": backlog + raw + baskets[0][0] + baskets[1][0], "fries": fries + on_counter(), "run_earned": run_earned, "owned": owned, "ups": ups.keys(), "stats": stats, "spuds": spuds, "ach": ach.keys(),
 		"spud_points": spud_points, "spud_total": spud_total, "perks": perks, "era": era, "finished": finished, "final_seen": final_seen, "autobuy": autobuy, "settings": settings,
 		"tutorial": tutorial, "cooldowns": cooldowns, "time": Time.get_unix_time_from_system()}
 
@@ -491,9 +497,9 @@ func from_dict(d: Dictionary) -> bool:
 func offline(secs: float) -> Dictionary:
 	if secs < 60.0 or rate.peel <= 0.0: return {}
 	var lvl := perk("night"); var t := minf(secs, [8, 16, 24][lvl] * 3600.0); var k: float = [0.5, 0.75, 1.0][lvl]
-	var c0 := cash; var p0: float = stats.total
+	var c0 := real_cash; var p0: float = stats.total
 	for i in 60: produce(t * k / 60.0)
-	return {"secs": secs, "counted": t, "cash": cash - c0, "peeled": stats.total - p0, "pct": k}
+	return {"secs": secs, "counted": t, "cash": real_cash - c0, "peeled": stats.total - p0, "pct": k}
 
 func save_game() -> void:
 	if headless_sim: return
@@ -531,7 +537,7 @@ func num(v: float) -> String:
 	if v < 0: return "-" + num(-v)
 	if v < 10.0 and absf(v - roundf(v)) > 0.04: return "%.1f" % v
 	if v < 1000.0: return str(int(v))
-	if settings.sci: var e := int(floor(log(v) / log(10.0) + 1e-9)); return "%.2fe%d" % [v / pow(10, e), e]
+	if settings.sci or v >= 1e39: var e := int(floor(log(v) / log(10.0) + 1e-9)); return "%.2fe%d" % [v / pow(10, e), e]
 	var i := mini(int(floor(log(v) / log(1000.0) + 1e-9)), SUFFIX.size() - 1)
 	var x := v / pow(1000.0, i)
 	var k := 100.0 if x < 10.0 else 10.0 if x < 100.0 else 1.0   # round down, so 999,999 never shows as 1000K

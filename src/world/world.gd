@@ -37,7 +37,6 @@ var table: Table
 var fryer: Fryer
 var crowd: Crowd
 var waiter: Waiter
-var tv: Television
 var anim := PropAnim.new()
 var env_anim := PropAnim.new()
 var env: Environment
@@ -75,7 +74,6 @@ func _ready() -> void:
 	fryer = Fryer.new(); fryer.hero = hero; fryer.cam = cam; fryer.table = table; add_child(fryer)
 	crowd = Crowd.new(); crowd.cam = cam; crowd.fryer = fryer; add_child(crowd)
 	waiter = Waiter.new(); waiter.world = self; waiter.crowd = crowd; waiter.fryer = fryer; add_child(waiter)
-	tv = Television.new(); add_child(tv)
 	PropMat.apply(hero.tool_node)
 	PropMat.apply(hero.crown)
 	Game.bought.connect(func(k, id): if k == "building": refresh(id, true) else: refresh_all())
@@ -399,7 +397,6 @@ func set_era(e: int) -> void:
 	Backyard.light(self, e == 0)
 	_place_stage()
 	for id in Backyard.OUT: if slots.has(id): slots[id].root.visible = Game.owned[id] > 0 and e != 0
-	tv.set_era(e)
 	var l: Dictionary = LOOK[e]
 	sky.set_shader_parameter("top", Color(l.sky[0]))
 	sky.set_shader_parameter("horizon", Color(l.sky[1]))
