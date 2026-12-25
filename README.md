@@ -12,6 +12,7 @@ Click the customer in front (or press Space) to sell the fries, hold to keep sel
 Cartons you leave on the counter for more than five seconds are taken along by the Tray Kid and sold at the usual price. Clicking the fryer shakes the basket, which speeds it up a little.
 The shop opens from its sign at the top right, or with B or Tab. Esc closes it, and otherwise opens the menu.
 At first you do everything by hand. Cousin Timmy takes over the peeling, the Frying Pan the frying and the Tray Kid the selling, each from the moment you hire them.
+For testing, Settings has "Money (cheat): Unlimited": everything in the shop is free, and your real money comes back when you switch it off.
 The game saves every 15 seconds and when you quit, to `user://save.json` (on Linux, `~/.local/share/godot/app_userdata/Ten Million Potatoes/`).
 
 ## Layout
@@ -25,11 +26,10 @@ The game saves every 15 seconds and when you quit, to `user://save.json` (on Lin
 | `src/world/fryer.gd` | The fryer on the counter: the leap, the cut in the air, frying, cartons on the ledge |
 | `src/world/crowd.gd` | The customers: walking, queueing, being served by you or by the crew |
 | `src/world/waiter.gd` | The Tray Kid: fills the tray at the belt, serves the queue, clears the counter |
-| `src/world/tv.gd`, `src/ui/broadcast.gd` | The television at the back and the news it shows. The headlines are in `src/data.gd` |
 | `src/ui/look.gd` | The style guide in code: palette, typefaces, buttons, boards. Start here to restyle anything |
 | `src/ui/parts.gd` | The shop fittings: odometer, price tags, receipts, enamel pins, roller shutter |
 | `src/ui/` (rest) | Title screen, HUD, shop panel, dialogs |
-| `shaders/` | Potato skin and flesh, the cut map, peel, peeler, everything on the counter (`table/`), sky, painted props, terraces, menu board, shutter slats, television picture |
+| `shaders/` | Potato skin and flesh, the cut map, peel, peeler, everything on the counter (`table/`), sky, painted props, terraces, menu board, shutter slats |
 | `ui/`, `icons/` | Logo, one-colour glyphs, rendered shop icons |
 | `tools/` | Blender scripts for every model, Python scripts for sound, music, logo, glyphs and app icon |
 | `tests/` | Logic test, play test, balance bot, screenshots, peeling close-ups and timings, counter close-ups, fryer and queue films, icon renderer |

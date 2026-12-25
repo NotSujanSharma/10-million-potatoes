@@ -246,6 +246,7 @@ func settings() -> void:
 		_choice(b, "Peel by", ["Hold and drag", "Hover only"], int(Game.settings.hover), func(i): Game.settings.hover = i == 1)
 		_choice(b, "Screen shake", ["Off", "On"], int(Game.settings.shake), func(i): Game.settings.shake = i == 1)
 		_choice(b, "Big numbers", ["1.23M", "1.23e6"], int(Game.settings.sci), func(i): Game.settings.sci = i == 1)
+		_choice(b, "Money (cheat)", ["Normal", "Unlimited"], int(Game.settings.cheat), func(i): Game.settings.cheat = i == 1)
 		b.add_child(Look.rule())
 		var h := Look.hbox(8)
 		b.add_child(h)

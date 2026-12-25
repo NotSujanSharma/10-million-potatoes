@@ -114,7 +114,7 @@ func _ready() -> void:
 	modals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_wire()
 	_layout(0.0)
-	_shown_cash = Game.cash
+	_shown_cash = Game.real_cash
 	counter.jump(Game.total())
 	_refresh()
 	if Game.headless_sim or OS.get_cmdline_user_args().has("--notitle"):
@@ -165,7 +165,7 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 func _wire() -> void:
 	world.hero.finished_potato.connect(_on_potato)
-	world.golden_caught.connect(func(t, p): float_text(p, t, Look.CHIP, 34, 1.7); world.tv.show_.breaking("golden", "Golden potato seen over the counter, then in somebody's pocket.", "golden_spud", 300.0))
+	world.golden_caught.connect(func(t, p): float_text(p, t, Look.CHIP, 34, 1.7))
 	Game.served.connect(_on_served)
 	Game.cleared.connect(func(_n, paid): float_text(world.cam.unproject_position(Fryer.LEDGE + Vector3(0, 0.75, 0)), "+$" + Game.num(paid), Look.TEXT, 23, 0.9))
 	Game.bought.connect(_on_hired)
@@ -189,10 +189,10 @@ func _wire() -> void:
 		banner("New franchise\n+%d Golden Spud%s" % [g, "" if g == 1 else "s"], 2.0)
 		Sfx.play("prestige")
 		world.celebrate()
-		_shown_cash = Game.cash)
+		_shown_cash = Game.real_cash)
 	Game.final_ready.connect(func(): Sfx.music("finale"); banner("The last potato", 3.0); modals.last_potato())
 	Game.finished_game.connect(_finale)
-	Game.reset_done.connect(func(): _shown_cash = Game.cash; counter.jump(Game.total()); _order_update(); _refresh())
+	Game.reset_done.connect(func(): _shown_cash = Game.real_cash; counter.jump(Game.total()); _order_update(); _refresh())
 
 # ------------------------------------------------------------------ construction
 func _build_left() -> void:
@@ -323,8 +323,8 @@ func _build_hint() -> void:
 
 # ------------------------------------------------------------------ live values
 func _process(dt: float) -> void:
-	_shown_cash = lerpf(_shown_cash, Game.cash, 1.0 - exp(-dt * 12.0))
-	_purse.cash = "$" + Game.num(_shown_cash if absf(_shown_cash - Game.cash) > maxf(0.5, Game.cash * 0.002) else Game.cash)
+	_shown_cash = lerpf(_shown_cash, Game.real_cash, 1.0 - exp(-dt * 12.0))
+	_purse.cash = "Unlimited" if Game.settings.cheat else "$" + Game.num(_shown_cash if absf(_shown_cash - Game.cash) > maxf(0.5, Game.cash * 0.002) else Game.cash)
 	counter.value = Game.total()
 	world.hero.paused = title != null or modals.is_open()
 	world.crowd.paused = world.hero.paused
