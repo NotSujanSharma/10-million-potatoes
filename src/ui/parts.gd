@@ -93,7 +93,7 @@ class Corner extends ColorRect:
 	func _process(dt: float) -> void:
 		var need := maxf(560.0, purse.reach * 1.42)
 		_wide = need if _wide == 0.0 else lerpf(_wide, need, 1.0 - exp(-dt * 3.0))
-		var s := Vector2(_wide, purse.custom_minimum_size.y * 1.62)
+		var s := Vector2(_wide, purse.custom_minimum_size.y * 2.15)
 		if not size.is_equal_approx(s): size = s; (material as ShaderMaterial).set_shader_parameter("size", s)
 
 ## Money and the three stages, written on nothing but a soft shadow in the corner (Corner), so the scene shows through.
