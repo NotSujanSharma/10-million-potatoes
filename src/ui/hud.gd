@@ -13,12 +13,9 @@ var modals: Modals
 var overlay: Reticle
 var shutter: Parts.Shutter
 var title: Title
-var counter: Parts.Odometer
+var counter: Parts.Lights
 
 var _purse: Parts.Purse
-var _route: Parts.Route
-var _here: Label
-var _there: Label
 var _rail: Control
 var _order: PanelContainer
 var _order_v := {}
@@ -39,7 +36,6 @@ var _left_col: VBoxContainer
 var _moving: Label
 var _sign: Parts.ShopSign
 var _menu: Parts.SmallSign
-var _board: Control
 var _wish: Parts.Wish
 var _k := 0.0              # how far the shop is out, 0..1
 var _k_tw: Tween
@@ -153,7 +149,7 @@ func _layout(k: float) -> void:
 	_sign.offset_left = -78 - 10 - _sign.custom_minimum_size.x
 	_sign.offset_right = -78 - 10
 	for s: Control in [_menu, _sign]: s.offset_top = up; s.offset_bottom = up + s.custom_minimum_size.y
-	for c: Control in [_board, _buffs]: c.offset_left = (ASIDE * k - w) / 2.0; c.offset_right = c.offset_left
+	for c: Control in [counter, _buffs]: c.offset_left = (ASIDE * k - w) / 2.0; c.offset_right = c.offset_left
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed or e.echo or title != null or modals.is_open(): return
@@ -258,29 +254,10 @@ func _build_order() -> void:
 	_rail.visible = false
 
 func _build_counter() -> void:
-	var c := Look.panel(Look.shadow(Look.flat(Color("55605d"), 0, 0, 0), 14, 5))   # hangs from the top edge
-	root.add_child(c)
-	c.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_board = c
-	c.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.add_child(Look.board(Vector4(4, 0, 4, 4), Look.BOARD_LO, 0.0))
-	var m := Look.margin(14, 9, 14, 11)
-	c.add_child(m)
-	var v := Look.vbox(5)
-	m.add_child(v)
-	counter = Parts.Odometer.new()
-	counter.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	v.add_child(counter)
-	_route = Parts.Route.new()
-	v.add_child(_route)
-	var h := Look.hbox(8)
-	v.add_child(h)
-	_here = Look.label("", 16, Look.TEXT, Look.semi)
-	h.add_child(_here)
-	h.add_child(Look.spacer())
-	_there = Look.label("", 16, Look.MUTE, Look.medium)
-	h.add_child(_there)
+	counter = Parts.Lights.new()      # hangs from the top edge
+	root.add_child(counter)
+	counter.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	counter.grow_horizontal = Control.GROW_DIRECTION_BOTH
 
 func _build_bottom() -> void:
 	var h := Look.hbox(2)
@@ -362,20 +339,23 @@ func _refresh() -> void:
 			"waiting": 0.0 if k == "peel" else Game.backlog + Game.raw if k == "fry" else Game.fries + mine}
 	var t := Game.total()
 	var e := Game.era
+	var mid := play_center()
+	counter.night = e == 1 or e == 5
+	counter.span = clampf(2.0 * minf(mid - _purse.reach, root.size.x - lerpf(100.0 + _sign.custom_minimum_size.x, Shop.WIDTH, _k) - mid) - 30.0, 380.0, 640.0)
 	if Game.at_cap():
-		_route.put(6, 1.0)
-		_here.text = "One left"
-		_there.text = "Peel it yourself"
+		counter.put(6, 1.0)
+		counter.here = "One left"
+		counter.there = "Peel it yourself"
 	elif Game.finished:
-		_route.put(6, 1.0)
-		_here.text = Data.ERAS[e].name
-		_there.text = "Fries sell for ×%s" % Game.mult(Data.ERAS[e].bonus)
+		counter.put(6, 1.0)
+		counter.here = Data.ERAS[e].name
+		counter.there = "Fries sell for ×%s" % Game.mult(Data.ERAS[e].bonus)
 	else:
 		var a: float = Data.ERAS[e].at
 		var b: float = Data.ERAS[e + 1].at
-		_route.put(e, (t - a) / (b - a))
-		_here.text = Data.ERAS[e].name
-		_there.text = "%.1f%% of the way" % (t / Data.GOAL * 100.0) if e + 2 == Data.ERAS.size() else "Next move at %s" % Game.commas(b)
+		counter.put(e, (t - a) / (b - a))
+		counter.here = Data.ERAS[e].name
+		counter.there = "%.1f%% of the way" % (t / Data.GOAL * 100.0) if e + 2 == Data.ERAS.size() else "Next move at %s" % Game.commas(b)
 	for id in _ab:
 		var b: Parts.PushButton = _ab[id]
 		b.visible = Game.has("ab_" + id)

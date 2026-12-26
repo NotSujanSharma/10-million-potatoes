@@ -41,9 +41,16 @@ func shot(j: String) -> void:
 			main.hud.visible = false; var r: Roadside = main.world.env_node; for i in 2: r._road[i] = {at = float(p[2]) if i == int(p[1]) else -1.0, wait = 99.0}
 			await wait(3); await snap(j); main.hud.visible = true
 		"world": state(int(p[1])); await wait(50); await snap(j)
+		"count":   # count:<location>, the bulbs with the mouse on them, and count:<location>:<potatoes> with that many peeled
+			state(int(p[1])); if p.size() > 2: Game.stats.total = float(p[2]); main.hud.counter.jump(float(p[2]))
+			await wait(20); var e := InputEventMouseMotion.new(); e.position = Vector2(800, 60); e.global_position = e.position; if p.size() < 3: get_viewport().push_input(e, true)
+			await wait(60); await snap(j); print("COUNT says %s / %s (%.1f)" % [main.hud.counter.here, main.hud.counter.there, main.hud.counter._tell]); e.position = Vector2(800, 500); get_viewport().push_input(e, true); await wait(40); print("COUNT away %.1f" % main.hud.counter._tell)
 		"tent":   # tent:<rows of machines>, how far the camera has pulled back in the backyard; add a name to hide the interface
 			state(0); for r in range(1, 4): main.world.terraces[r].visible = r <= int(p[1])
 			main.hud.visible = p.size() < 3; await get_tree().create_timer(4.0).timeout; await snap(j); main.hud.visible = true
+		"rows":   # rows:<location>:<rows>, that many rows of machines on the stage
+			state(int(p[1])); for id in Data.BUILDINGS: if main.world.row_of(id) < int(p[2]): Game.owned[id] = maxi(Game.owned[id], 7)
+			Game.recalc(); main.world.refresh_all(); main.hud.visible = false; await get_tree().create_timer(4.0).timeout; await snap(j); main.hud.visible = true
 		"ui":
 			state(int(p[2]) if p.size() > 2 else 3); main.hud.show_shop(true); main.hud.shop.show_tab(p[1]); await wait(60); await snap(j); main.hud.show_shop(false); await wait(30)
 		"profile": await profile(int(p[1]))

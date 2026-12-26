@@ -1,87 +1,82 @@
 class_name Parts
 ## The shop's fittings, one class each. All of them draw themselves; none of them know about the economy.
 
-## Mechanical counter: rolling digit drums in a steel housing.
-class Odometer extends Control:
-	const CW := 41.0
-	const CH := 58.0
-	const GAP := 13.0
+## The way to ten million: a string of bulbs across the top of the scene. The big ones are the locations, the small ones lie on the way between
+## two of them, and each lights up as the potatoes get there. Under it the count, rolling. The bulbs are photographs (tools/bulbs.py).
+## Where you are and when you move on is only said while the mouse is there.
+class Lights extends Control:
+	const N := 18                         # bulbs after the first; every third is a big one
+	const TOP := 97.0                    # base line of the count
+	const FS := 38
 	var value := 0.0
-	var digits := 8
+	var stop := 0                         # current location
+	var part := 0.0                       # progress to the next one
+	var here := ""
+	var there := ""
+	var span := 640.0                     # as wide as there is room
+	var night := false
 	var _shown := 0.0
 	var _speed := 0.0
-	var _shade: GradientTexture2D
+	var _t := 0.0
+	var _heat := PackedFloat32Array()     # how hot each filament is
+	var _flash := PackedFloat32Array()
+	var _wide := 640.0
+	var _tell := 0.0
+	var _mouse := Vector2(-999, -999)
+	var _haze := GradientTexture2D.new()
+	var _glow := Control.new()
+	var _pics := {}
 	func _init() -> void:
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		clip_contents = true
-		_shade = GradientTexture2D.new()
-		_shade.fill_to = Vector2(0, 1)
-		var g := Gradient.new()
-		g.offsets = [0.0, 0.22, 0.5, 0.78, 1.0]
-		g.colors = [Color(0, 0, 0, 0.88), Color(0, 0, 0, 0.18), Color(1, 1, 1, 0.05), Color(0, 0, 0, 0.18), Color(0, 0, 0, 0.88)]
-		_shade.gradient = g
-		_fit()
-	func _fit() -> void: custom_minimum_size = Vector2(digits * CW + ((digits - 1) / 3) * GAP, CH)
-	func jump(v: float) -> void: value = v; _shown = v
+		mouse_filter = Control.MOUSE_FILTER_IGNORE; texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		custom_minimum_size = Vector2(640, 112); _heat.resize(N + 1); _flash.resize(N + 1)
+		for k in ["big", "small", "big_lit", "small_lit"]: _pics[k] = load("res://ui/bulb_%s.png" % k)
+		var g := Gradient.new(); g.offsets = [0.0, 0.3, 0.5, 0.75, 1.0]; g.colors = [Color(0.030, 0.022, 0.014, 0.80), Color(0.030, 0.022, 0.014, 0.66), Color(0.030, 0.022, 0.014, 0.40), Color(0.030, 0.022, 0.014, 0.08), Color(0.030, 0.022, 0.014, 0.0)]
+		_haze.gradient = g; _haze.width = 256; _haze.height = 256; _haze.fill = GradientTexture2D.FILL_RADIAL; _haze.fill_from = Vector2(0.5, 0.5); _haze.fill_to = Vector2(1.0, 0.5)
+		var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; _glow.material = m; _glow.show_behind_parent = false; _glow.mouse_filter = Control.MOUSE_FILTER_IGNORE; _glow.draw.connect(_light); add_child(_glow)
+	func jump(v: float) -> void: value = v; _shown = v; _speed = 0.0; for i in N + 1: _heat[i] = _want(i)
+	func put(s: int, p: float) -> void: stop = s; part = p
+	func _want(i: int) -> float:         # the next one in the row begins to glow while you are on the way to it
+		var at := (stop + clampf(part, 0.0, 1.0)) / 6.0 * N + 0.001
+		return 1.0 if at >= i else 0.30 * pow(clampf(at - i + 1.0, 0.0, 1.0), 1.5)
 	func _process(dt: float) -> void:
-		var need := maxi(8, str(int(minf(value, 1e15))).length())
-		if need != digits: digits = need; _fit()
-		var old := _shown
-		_shown = lerpf(_shown, value, 1.0 - exp(-dt * 9.0))
-		if value - _shown < 0.004: _shown = value
-		_speed = lerpf(_speed, (_shown - old) / maxf(dt, 0.001), 0.2)
-		if old != _shown or _speed > 0.01: queue_redraw()
+		_t += dt; var old := _shown; _shown = lerpf(_shown, value, 1.0 - exp(-dt * 9.0)); if value - _shown < 0.004: _shown = value
+		_speed = lerpf(_speed, (_shown - old) / maxf(dt, 0.001), 0.2); _wide = lerpf(_wide, span, 1.0 - exp(-dt * 10.0))
+		for i in N + 1:
+			var w := _want(i); if w == 1.0 and _heat[i] < 0.5 and _flash[i] < 0.01: _flash[i] = 1.0
+			_heat[i] = lerpf(_heat[i], w, 1.0 - exp(-dt * (7.0 if w > _heat[i] else 4.0))); _flash[i] = move_toward(_flash[i], 0.0, dt * 0.7)
+		var m := _mouse; var on := absf(m.x - size.x / 2.0) < _wide / 2.0 and m.y > -4.0 and m.y < TOP + 14.0 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		_tell = move_toward(_tell, 1.0 if on and here != "" else 0.0, dt * 6.0); queue_redraw(); _glow.queue_redraw()
+	func _input(e: InputEvent) -> void: if e is InputEventMouseMotion: _mouse = make_input_local(e).position
+	func _notification(what: int) -> void: if what == NOTIFICATION_WM_MOUSE_EXIT: _mouse = Vector2(-999, -999)
+	func _line(k: float) -> Vector2: return Vector2(size.x / 2.0 + (k - 0.5) * _wide, -7.0 + 25.0 * 4.0 * k * (1.0 - k) + sin(_t * 0.7 + k * 5.0) * 0.8)
+	## Every bulb hangs from the wire by itself and swings a little in the wind.
+	func _hang(c: Control, i: int, lit: bool) -> void:
+		var big := i % 3 == 0; var name_ := "big" if big else "small"; var u := 0.128 if big else 0.125; var hook := Vector2(130, 27) if big else Vector2(90, 25); var k := lerpf(0.03, 0.97, i / float(N))
+		c.draw_set_transform(_line(k) + Vector2(0, 1), sin(_t * 1.25 + i * 1.9) * 0.035 + sin(_t * 0.43 + k * 4.0) * 0.03, Vector2(u, u))
+		if not lit: c.draw_texture(_pics[name_], -hook, Color(0.62, 0.62, 0.70) if night else Color.WHITE); return
+		var h := _heat[i] * (0.965 + 0.035 * sin(_t * 9.0 + i * 2.7) * sin(_t * 3.7 + i)) + _flash[i] * 0.55
+		if h > 0.01: c.draw_texture(_pics[name_ + "_lit"], -hook - Vector2(220, 220), Color(h, pow(h, 1.35), pow(h, 1.9)))      # a filament that is not hot yet is red
+	func _light() -> void:
+		for i in N + 1: _hang(_glow, i, true)
+		_glow.draw_set_transform(Vector2.ZERO)
 	func _draw() -> void:
-		var x := 0.0
-		var lead := true
+		var c := size.x / 2.0; var grow := _tell * _tell * (3.0 - 2.0 * _tell); draw_texture_rect(_haze, Rect2(c - 300.0, -84.0, 600.0, 270.0 + 50.0 * grow), false)
+		var wire := PackedVector2Array(); for i in 49: wire.append(_line(i / 48.0))
+		draw_polyline(wire, Color(0.035, 0.032, 0.03), 3.0, true); var top := PackedVector2Array(); for p in wire: top.append(p - Vector2(0, 0.8))
+		draw_polyline(top, Color(0.42, 0.38, 0.33, 0.55), 0.9, true)
+		for i in N + 1: _hang(self, i, false)
+		draw_set_transform(Vector2.ZERO); _count(c)
+		if grow > 0.01: Look.write(self, Look.semi, here, Vector2(c, TOP + 23.0), 18, Color(Look.CHIP, grow), 0.5, 6, Color(0.05, 0.035, 0.02, 0.7 * grow)); Look.write(self, Look.medium, there, Vector2(c, TOP + 42.0), 17, Color(Look.TEXT, grow), 0.5, 6, Color(0.05, 0.035, 0.02, 0.7 * grow))
+	func _count(c: float) -> void:
+		var digits := str(int(minf(_shown + 0.001, 1e15))).length(); var cw := Look.width(Look.display, "0", FS); var gap := Look.width(Look.display, ",", FS); var x := c - (digits * cw + ((digits - 1) / 3) * gap) / 2.0
 		for i in digits:
-			var place := digits - 1 - i
-			var unit := pow(10.0, place)
-			var turn := fposmod(_shown / unit, 10.0)
-			var d := floorf(turn)
-			# a drum only moves while everything to its right rolls over
-			var low := fposmod(_shown, unit) if place > 0 else 0.0
-			var f := turn - d if place == 0 else clampf((low - (unit - 1.0)), 0.0, 1.0)
-			if d != 0.0 or _shown >= unit: lead = false
-			var r := Rect2(x + 1.5, 0, CW - 3, CH)
-			draw_rect(r, Color("0d1110"))
-			var col := Color(Look.TEXT, 0.20) if lead and place > 0 else Look.TEXT
-			var blur := clampf((_speed / unit - 14.0) / 30.0, 0.0, 1.0)
-			for k in [-1, 0, 1]:
-				var y: float = (k - f) * CH * 0.86
-				var c := Color(col, col.a * (1.0 - 0.55 * blur))
-				Look.write(self, Look.display, str(posmod(int(d) + k, 10)), Vector2(x + CW / 2, CH / 2 + 17 + y), 47, c, 0.5)
-				if blur > 0.05: Look.write(self, Look.display, str(posmod(int(d) + k + 3, 10)), Vector2(x + CW / 2, CH / 2 + 17 + y + CH * 0.42), 47, Color(col, 0.35 * blur), 0.5)
-			draw_texture_rect(_shade, r, false)
-			x += CW
-			if place > 0 and place % 3 == 0:
-				draw_circle(Vector2(x + GAP / 2 - 1, CH - 13), 3.4, Look.STEEL)
-				draw_line(Vector2(x + GAP / 2 + 0.5, CH - 12), Vector2(x + GAP / 2 - 2.5, CH - 5), Look.STEEL, 3.0, true)
-				x += GAP
-
-## The road from the first location to ten million: one stretch per location.
-class Route extends Control:
-	var stop := 0          # current location
-	var part := 0.0        # progress to the next one
-	func _init() -> void:
-		custom_minimum_size = Vector2(0, 14)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func put(s: int, p: float) -> void:
-		if s != stop or absf(p - part) > 0.001: stop = s; part = p; queue_redraw()
-	func _draw() -> void:
-		var n := 6
-		var w := (size.x - 12.0) / n
-		var y := size.y / 2
-		for i in n:
-			var a := Vector2(6 + i * w, y)
-			var b := a + Vector2(w, 0)
-			draw_line(a, b, Color(0, 0, 0, 0.45), 5.0)
-			var k := 1.0 if i < stop else (part if i == stop else 0.0)
-			if k > 0.0: draw_line(a, a.lerp(b, k), Look.CHIP, 5.0)
-		for i in n + 1:
-			var c := Vector2(6 + i * w, y)
-			draw_circle(c, 6.0, Look.BOARD_LO, true, -1.0, true)
-			draw_circle(c, 4.2, Look.CHIP if i <= stop else Look.LINE, true, -1.0, true)
+			var place := digits - 1 - i; var unit := pow(10.0, place); var turn := fposmod(_shown / unit, 10.0); var d := floorf(turn); var low := fposmod(_shown, unit) if place > 0 else 0.0
+			var f := turn - d if place == 0 else clampf(low - (unit - 1.0), 0.0, 1.0); var blur := clampf((_speed / unit - 14.0) / 30.0, 0.0, 1.0)      # a figure only moves while everything to its right rolls over
+			for k in [0, 1]:
+				var a := (1.0 - f if k == 0 else f); a = a * a * (3.0 - 2.0 * a) * (1.0 - 0.45 * blur); if a < 0.02: continue
+				Look.write(self, Look.display, str(posmod(int(d) + k, 10)), Vector2(x + cw / 2.0, TOP + (k - f) * 13.0), FS, Color(Look.TEXT, a), 0.5, 8, Color(0.05, 0.035, 0.02, 0.6 * a))
+			x += cw
+			if place > 0 and place % 3 == 0: Look.write(self, Look.display, ",", Vector2(x + gap / 2.0, TOP), FS, Look.TEXT, 0.5, 8, Color(0.05, 0.035, 0.02, 0.6)); x += gap
 
 ## The soft dark corner behind the money and the stages (shaders/corner.gdshader). It grows with what is written on it.
 class Corner extends ColorRect:

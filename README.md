@@ -66,6 +66,7 @@ tools/kid.sh yard.blend   # the Tray Kid, on foot, and with SKATES=1 on roller s
 for p in wall roof valance; do blender -b --factory-startup -P tools/tent_sim.py -- part=$p out=/tmp/tent & done; wait
 blender -b --factory-startup -P tools/tent.py -- in=/tmp/tent root=. && python3 tools/tent_grade.py in=/tmp/tent root=.
 tools/roadside.sh   # the road at night behind the second location: the place, and a film of each car that passes. About an hour and a half (PX=620 SPP=40 for a rough one)
+blender -b --factory-startup -P tools/bulbs.py -- /tmp/bulbs && python3 tools/bulbs_grade.py /tmp/bulbs ui   # the glass bulbs of the counter
 python3 tools/glyphs.py && python3 tools/logo.py
 godot --headless --path . --import
 godot --path . res://tests/icons.tscn -- --nosave && python3 tools/appicon.py
