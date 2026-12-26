@@ -283,7 +283,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 ## Potato-space point under the pointer, or ZERO.
 func _hit(m: Vector2, reach: float) -> Vector3:
-	var inv := body.global_transform.affine_inverse(); return shape.hit(inv * cam.project_ray_origin(m), (inv.basis * cam.project_ray_normal(m)).normalized(), reach)
+	var inv := body.global_transform.affine_inverse(); return shape.hit(inv * cam.project_ray_origin(m), (inv.basis * World.ray(cam, m)).normalized(), reach)
 
 func _process(dt: float) -> void:
 	_age += dt; _busy = maxf(0.0, _busy - dt)
@@ -382,7 +382,7 @@ func _tool(dt: float) -> void:
 		if p != Vector3.ZERO and _busy <= 0.0:   # hovering: held just off the skin, ready
 			var n := _world(shape.normal(p.normalized())); pos = body.global_transform * p + n * 0.13; y = (n * 0.62 + lean * 0.80 + c.y * 0.25).normalized(); want = 0.35
 		else:
-			var pl := Plane(c.z, global_position + c.z * 1.0); var h = pl.intersects_ray(cam.project_ray_origin(_mouse), cam.project_ray_normal(_mouse))
+			var pl := Plane(c.z, global_position + c.z * 1.0); var h = pl.intersects_ray(cam.project_ray_origin(_mouse), World.ray(cam, _mouse))
 			if h == null: return
 			var off: Vector3 = h - global_position
 			pos = h if off.length() <= 2.3 else global_position + off.normalized() * 2.3

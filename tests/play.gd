@@ -43,7 +43,10 @@ func _ready() -> void:
 	g.cash = 40; var row: Control = shop._rows.timmy; await click(row.get_global_rect().get_center()); ok(g.owned.timmy == 1, "clicking Cousin Timmy hires him"); g.cash = 1e5; await click(row.get_global_rect().get_center(), 1.0); ok(g.owned.timmy > 5, "holding the button keeps hiring (%d)" % g.owned.timmy)
 	await tap("Upgrades"); ok(shop.tab == "upgrades", "upgrades tab"); var n := g.ups.size(); await tap("Buy everything"); ok(g.ups.size() > n, "bought %d upgrades" % g.ups.size())
 	for t in [["Spud-dex", "dex"], ["Awards", "awards"], ["Fran", "franchise"], ["Machines", "machines"]]: await tap(t[0]); ok(shop.tab == t[1], t[1] + " tab")
-	await tap("Close"); await wait(0.7); ok(not main.hud.shop_open, "and it closes again"); ok(not g.hands.peel and g.hands.fry, "Timmy peels, the frying is still up to you")
+	var cam: Camera3D = main.world.cam; var spot: Vector3 = main.world.hero.global_position; var edge: float = shop.get_global_rect().position.x; await wait(0.5); spot = main.world.hero.global_position
+	ok(World.ray(cam, cam.unproject_position(spot)).dot((spot - cam.global_position).normalized()) > 0.99999, "with the shop open the pointer still meets what it points at"); ok(main.world.crowd.wish_pos().x < edge - 40.0 and main.world.fryer.screen_pos().x < edge - 200.0, "fryer and customers stand clear of the shop")
+	var before: int = g.stats.hand; await peel(12.0, func(): return g.stats.hand > before); ok(g.stats.hand > before, "and you can peel beside it")
+	await tap("Close"); await wait(0.7); ok(not main.hud.shop_open and cam.projection == Camera3D.PROJECTION_PERSPECTIVE, "and it closes again"); ok(not g.hands.peel and g.hands.fry, "Timmy peels, the frying is still up to you")
 	g.cash = 1e6; g.buy("pan", 3); g.buy("tray", 1); g.fries = 0.0; g.rack = []; await wait(0.4); var kid: Waiter = main.world.waiter; ok(kid.visible and not g.hands.sell, "the Tray Kid starts work")
 	g.hand_peel("russet", false); secs = 0.0
 	while secs < 9.0 and not (g.rack.size() > 0 and main.world.crowd.next_up()): await wait(0.1); secs += 0.1
@@ -51,7 +54,7 @@ func _ready() -> void:
 	g.rack = []; g.hand_peel("russet", false); var took := [0]; g.cleared.connect(func(n, _p): took[0] += n); var went := {}; secs = 0.0
 	while secs < 22.0 and took[0] == 0: await wait(0.1); secs += 0.1; went[kid.state] = true
 	ok(took[0] > 0 and secs < 19.0 and went.size() >= 3, "left alone, the Tray Kid comes and takes them (after %.1f s)" % secs)
-	main.world.spawn_golden(); await wait(1.5); var f: Dictionary = main.world.flyers[0]; await click(main.world.cam.unproject_position(f.n.global_position)); ok(g.stats.golden == 1, "caught a flying golden potato")
+	main.world.spawn_golden(); await wait(1.5); var f: Dictionary = main.world.flyers[0]; await click(main.world.cam.unproject_position(f.n.global_position)); ok(g.stats.golden == 1, "caught a flying golden potato"); g.buffs.erase("peelstorm")      # a lucky storm would move the stand to the roadside in the middle of the test
 	g._new_order(); var came := 0.0
 	while came < 8.0 and find("Take it") == null: await wait(0.1); came += 0.1
 	await wait(0.3); await tap("Take it"); ok(g.order.get("active", false), "a visitor came with an order after %.1f s, accepted" % came); g.order.have = g.order.need; await wait(0.3); ok(g.order.is_empty() and main.world.visitor.guest == null and main.world.visitor._leaving.size() == 1, "served, and off they go")
@@ -64,7 +67,7 @@ func _ready() -> void:
 func done() -> void: print("PLAY %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails]); Game.headless_sim = true; get_tree().quit(fails)
 func part2() -> void:
 	var g := Game; var shop: Shop = main.hud.shop; g.tutorial = 9
-	g.earn(3e7); await tap("Shop"); await wait(0.7); await tap("Fran"); await tap("Open a new franchise"); ok(main.hud.modals.is_open(), "franchise asks first"); await tap("Open it"); ok(g.stats.prestiges == 1 and g.spud_points > 0, "franchise opened, %d Golden Spuds" % g.spud_points)
+	g.earn(3e7); await tap("Shop"); await wait(0.7); await tap("Fran"); await tap("New franchise"); ok(main.hud.modals.is_open(), "franchise asks first"); await tap("Open it"); ok(g.stats.prestiges == 1 and g.spud_points > 0, "franchise opened, %d Golden Spuds" % g.spud_points)
 	await click(shop._fr.tree.cells.fund[0].get_global_rect().get_center()); ok(g.perk("fund") == 1, "bought a perk")
 	g.add_peeled(300); await wait(4.4); ok(g.era == 1 and main.world.era == 1 and main.hud.modals.is_open(), "moved to %s, letter arrived, %s" % [Data.ERAS[g.era].name, fps()]); await tap("Back to work")
 	g.save_game(); var before := g.to_dict(); g.reset_all(); g.load_game(); print("  saved %s / era %d / perks %s, loaded %s / %d / %s" % [before.stats.total, before.era, before.perks, g.stats.total, g.era, g.perks]); ok(g.stats.total == before.stats.total and g.era == 1 and g.perk("fund") == 1, "save file restores from disk")

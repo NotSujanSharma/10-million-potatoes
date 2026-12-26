@@ -140,6 +140,7 @@ func show_shop(on: bool) -> void:
 func _layout(k: float) -> void:
 	_k = k
 	var w := Shop.WIDTH * k
+	world.aside = w
 	shop.offset_left = -w
 	shop.offset_right = Shop.WIDTH - w
 	var up := -110.0 * k      # the signs are pulled up out of the way

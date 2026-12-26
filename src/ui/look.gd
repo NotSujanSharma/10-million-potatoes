@@ -2,12 +2,12 @@ class_name Look
 ## The interface is built from the shop's own fittings: grooved menu boards, steel trim, paper tickets, enamel.
 ## Yellow means "you can have this". Red means "this is holding you up". Nothing else gets those two colours.
 
-const BOARD := Color("17362f")
-const BOARD_HI := Color("234b41")
-const BOARD_LO := Color("0e241f")
-const LINE := Color("2f5a4e")
+const BOARD := Color("2b211a")
+const BOARD_HI := Color("40322a")
+const BOARD_LO := Color("1a130f")
+const LINE := Color("54433a")
 const TEXT := Color("f3f0e4")
-const MUTE := Color("93b5a8")
+const MUTE := Color("b9a898")
 const CHIP := Color("ffc845")
 const CHIP_LO := Color("c98d1c")
 const VERM := Color("ef5a37")

@@ -93,6 +93,8 @@ func shot(j: String) -> void:
 					mouse(c + Vector2(sin(a) * 105, sin(a * 0.27) * 60))
 				release(); slow += int(t >= 12.0); print("STUCK? %-10s %.1fs %s" % [ids[i], t, "STUCK at %d%%" % int(h.progress() * 100) if t >= 12.0 else "ok"])
 				if ids[i] == "last": Game.finished = true; break
+		"aside":   # aside:<location>, the shop shut, halfway out and open with a visitor at the counter
+			state(int(p[1])); await wait(30); await snap(j + ":0"); main.hud.show_shop(true); await wait(8); await snap(j + ":1"); Game._new_order(); await get_tree().create_timer(4.0).timeout; await snap(j + ":2"); main.hud.show_shop(false); await wait(30)
 		"perf": await perf(int(p[1]))
 		"start": Game.reset_all(); Game.reset_done.emit(); await wait(30); await snap(j)
 		"guide":   # the notes about whom to hire, one after the other

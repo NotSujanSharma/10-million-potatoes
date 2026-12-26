@@ -42,7 +42,7 @@ The game saves every 15 seconds and when you quit, to `user://save.json` (on Lin
 
 ## The look
 
-The interface is built from a chip shop's own fittings: bottle-green menu boards, greaseproof paper, price tags, till receipts, a roller shutter.
+The interface is built from a chip shop's own fittings: dark walnut menu boards, greaseproof paper, price tags, till receipts, a roller shutter.
 Two colours carry meaning and are used for nothing else: chip yellow says "you can have this", vermilion says "this is holding you up".
 
 ## Rebuild the assets

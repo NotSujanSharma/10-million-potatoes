@@ -334,9 +334,9 @@ class Price extends Control:
 	var near := 0.0
 	var ink := false
 	var _pop := 0.0
-	func _init(ink_ := false) -> void:
+	func _init(ink_ := false, wide := 98.0) -> void:
 		ink = ink_
-		custom_minimum_size = Vector2(98, 34)
+		custom_minimum_size = Vector2(wide, 34)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 	func put(t: String, afford: bool, share: float) -> void:
@@ -359,10 +359,10 @@ class Price extends Control:
 			draw_colored_polygon(sh, Look.CHIP_LO if ink else Color(0, 0, 0, 0.35))
 			draw_colored_polygon(pts, Look.CHIP.lightened(0.5 * _pop))
 			draw_circle(Vector2(13, y + h / 2), 3.4, Look.PAPER_LO if ink else Look.BOARD_LO, true, -1.0, true)
-			var s := 18 if Look.width(Look.display, text, 18) < w - 30 else 15
+			var s := 18 if Look.width(Look.display, text, 18) < w - 30 else 15 if Look.width(Look.display, text, 15) < w - 22 else 13
 			Look.write(self, Look.display, text, Vector2((w + 18) / 2, y + h / 2 + s * 0.36), s, Look.INK, 0.5)
 		else:
-			Look.write(self, Look.display, text, Vector2(w - 4, 19), 17, Look.INK2 if ink else Look.MUTE, 1.0)
+			Look.write(self, Look.display, text, Vector2(w - 4, 19), 17 if w > 90.0 else 15, Look.INK2 if ink else Look.MUTE, 1.0)
 			var bw := w - 26.0
 			draw_rect(Rect2(22, 27, bw, 3), Color(Look.INK, 0.14) if ink else Color(0, 0, 0, 0.35))
 			draw_rect(Rect2(22, 27, bw * clampf(near, 0.0, 1.0), 3), Look.INK2 if ink else Look.MUTE)
@@ -483,30 +483,30 @@ class Sticker extends Control:
 	var col := Look.CHIP
 	var hot := false
 	func _init(id: String) -> void:
-		custom_minimum_size = Vector2(126, 122)
+		custom_minimum_size = Vector2(84, 100)
 		size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		pic = Look.tex("spud_" + id)
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		mouse_entered.connect(func(): hot = true; queue_redraw())
 		mouse_exited.connect(func(): hot = false; queue_redraw())
 	func _draw() -> void:
-		var c := Vector2(size.x / 2, 46)
+		var c := Vector2(size.x / 2, 38)
 		if hot: draw_style_box(Look.flat(Color(Look.TEXT, 0.08), 8), Rect2(Vector2.ZERO, size))
 		if known:
 			draw_set_transform(c, 0.0, Vector2(1.18, 1.0))
-			draw_circle(Vector2(0, 3), 42, Color(0, 0, 0, 0.28), true, -1.0, true)
-			draw_circle(Vector2.ZERO, 42, Look.PAPER, true, -1.0, true)
-			draw_circle(Vector2.ZERO, 38, col, true, -1.0, true)
-			draw_circle(Vector2.ZERO, 30, Look.PAPER, true, -1.0, true)
+			draw_circle(Vector2(0, 3), 33, Color(0, 0, 0, 0.28), true, -1.0, true)
+			draw_circle(Vector2.ZERO, 33, Look.PAPER, true, -1.0, true)
+			draw_circle(Vector2.ZERO, 30, col, true, -1.0, true)
+			draw_circle(Vector2.ZERO, 24, Look.PAPER, true, -1.0, true)
 			draw_set_transform(Vector2.ZERO)
-			draw_texture_rect(pic, Rect2(c - Vector2(35, 35), Vector2(70, 70)), false)
+			draw_texture_rect(pic, Rect2(c - Vector2(28, 28), Vector2(56, 56)), false)
 		else:
 			draw_set_transform(c, 0.0, Vector2(1.18, 1.0))
-			draw_circle(Vector2.ZERO, 40, Color(0, 0, 0, 0.22), true, -1.0, true)
+			draw_circle(Vector2.ZERO, 32, Color(0, 0, 0, 0.22), true, -1.0, true)
 			draw_set_transform(Vector2.ZERO)
-			draw_texture_rect(pic, Rect2(c - Vector2(30, 30), Vector2(60, 60)), false, Color(0.02, 0.06, 0.05, 0.55))
-		Look.write(self, Look.semi, name_ if known else "Not found yet", Vector2(c.x, 105), 16, Look.TEXT if known else Look.MUTE, 0.5)
-		if known: for i in 4: draw_texture_rect(Look.glyph("star" if i < stars else "star_o"), Rect2(c.x - 26 + i * 13.5, 109, 11, 11), false, Look.CHIP if i < stars else Color(Look.MUTE, 0.5))
+			draw_texture_rect(pic, Rect2(c - Vector2(24, 24), Vector2(48, 48)), false, Color(0.02, 0.06, 0.05, 0.55))
+		Look.write(self, Look.semi, name_ if known else "?", Vector2(c.x, 85), 13, Look.TEXT if known else Look.MUTE, 0.5)
+		if known: for i in 4: draw_texture_rect(Look.glyph("star" if i < stars else "star_o"), Rect2(c.x - 26 + i * 13.5, 88, 11, 11), false, Look.CHIP if i < stars else Color(Look.MUTE, 0.5))
 
 ## Roller shutter that closes over the shop: title screen and moving day.
 class Shutter extends Control:
@@ -571,64 +571,43 @@ class Shutter extends Control:
 ## The sign that opens the shop, hung from the top edge. It says what you are saving for, so the shop itself can stay shut.
 class ShopSign extends Button:
 	var badge := 0
-	var goal := ""
-	var price := ""
-	var near := 0.0
-	var ok := false
-	var _w := 0.0
 	var _t := 0.0
 	var _ring := 0.0
 	var _glyph := Look.glyph("machines")
 	func _init() -> void:
 		set_meta("say", "Shop")
 		tooltip_text = "Machines, upgrades, franchise, Spud-dex and awards (B)"
-		custom_minimum_size = Vector2(272, 88)
+		custom_minimum_size = Vector2(150, 88)
 		focus_mode = Control.FOCUS_NONE
 		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		for s in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
-	func put(d: Dictionary) -> void:
-		var can: bool = d.goal != "" and d.near >= 1.0
-		if (can and not ok) or d.n > badge: _ring = 1.0
-		badge = d.n
-		goal = d.name
-		price = "$" + Game.num(d.price) if d.goal != "" else ""
-		near = d.near
-		ok = can
+	func put(n: int) -> void:
+		if n > badge: _ring = 1.0
+		badge = n
 	func _process(dt: float) -> void:
 		_t += dt
 		_ring = maxf(0.0, _ring - dt * 0.9)
-		_w = lerpf(_w, near, 1.0 - exp(-dt * 7.0))
 		queue_redraw()
 	func _draw() -> void:
-		var hot := ok or badge > 0
 		var sw := sin(_t * 11.0) * 0.035 * _ring + (0.008 * sin(_t * 7.0) if is_hovered() else 0.0)
 		draw_set_transform(Vector2(size.x / 2, -14), sw)
 		var o := Vector2(-size.x / 2, 14)
-		for x in [34.0, size.x - 34.0]: draw_line(o + Vector2(x, -16), o + Vector2(x, 12), Look.STEEL, 4.0, true)
+		for x: float in [28.0, size.x - 28.0]: draw_line(o + Vector2(x, -16), o + Vector2(x, 12), Look.STEEL, 4.0, true)
 		var r := Rect2(o + Vector2(0, 10 + (2 if button_pressed else 0)), Vector2(size.x, size.y - 12))
 		draw_style_box(Look.shadow(Look.flat(Look.BOARD_LO, 8), 12, 5, 0.4), r)
-		draw_style_box(Look.flat(Look.CHIP if hot else Look.LINE, 8), r)
+		draw_style_box(Look.flat(Look.CHIP if badge > 0 else Look.LINE, 8), r)
 		draw_style_box(Look.flat(Look.BOARD_HI if is_hovered() else Look.BOARD, 6), r.grow(-3))
 		var p := r.position
-		draw_circle(p + Vector2(39, 38), 25, Look.CHIP, true, -1.0, true)
-		draw_texture_rect(_glyph, Rect2(p + Vector2(23, 22), Vector2(32, 32)), false, Look.INK)
-		Look.write(self, Look.display, "Shop", p + Vector2(76, 31), 25, Look.TEXT)
-		if goal != "":
-			Look.write(self, Look.semi, price, p + Vector2(size.x - 14, 51), 16, Look.CHIP if ok else Look.TEXT, 1.0)
-			var room := size.x - 14 - 76 - Look.width(Look.semi, price, 16) - 8
-			var g := goal
-			while g.length() > 4 and Look.width(Look.semi, g, 16) > room: g = g.left(-2).strip_edges() + "…"
-			Look.write(self, Look.semi, g, p + Vector2(76, 51), 16, Look.CHIP if ok else Look.MUTE)
-			var b := Rect2(p + Vector2(76, 58), Vector2(size.x - 90, 6))
-			draw_rect(b, Color(0, 0, 0, 0.4))
-			draw_rect(Rect2(b.position, Vector2(maxf(3.0, b.size.x * _w), 6)), Look.CHIP if ok else Look.MUTE)
+		draw_circle(p + Vector2(37, 38), 23, Look.CHIP, true, -1.0, true)
+		draw_texture_rect(_glyph, Rect2(p + Vector2(22, 23), Vector2(30, 30)), false, Look.INK)
+		Look.write(self, Look.display, "Shop", p + Vector2(70, 47), 25, Look.TEXT)
 		if badge > 0:
 			var t := str(badge)
-			var w := maxf(28.0, Look.width(Look.bold, t, 17) + 16)
-			var c := Rect2(p + Vector2(size.x - w - 12, 9), Vector2(w, 25))
-			draw_style_box(Look.flat(Look.VERM, 13), c)
-			Look.write(self, Look.bold, t, c.position + Vector2(w / 2, 19), 17, Look.PAPER, 0.5)
+			var w := maxf(24.0, Look.width(Look.bold, t, 15) + 13)
+			var c := Rect2(p + Vector2(size.x - w + 5, -6), Vector2(w, 23))
+			draw_style_box(Look.flat(Look.VERM, 12), c)
+			Look.write(self, Look.bold, t, c.position + Vector2(w / 2, 17), 15, Look.PAPER, 0.5)
 		draw_set_transform(Vector2.ZERO)
 
 ## A small square sign with one glyph on it.
@@ -651,26 +630,6 @@ class SmallSign extends Button:
 		draw_style_box(Look.flat(Look.BOARD_HI if is_hovered() else Look.BOARD, 6), r.grow(-3))
 		draw_texture_rect(_glyph, Rect2(r.position + Vector2(size.x / 2 - 15, 12), Vector2(30, 30)), false, Look.TEXT)
 		Look.write(self, Look.semi, get_meta("say"), r.position + Vector2(size.x / 2, 62), 14, Look.MUTE, 0.5)
-
-## The tab you push to slide the shop away again.
-class PullTab extends Button:
-	const W := 58.0
-	func _init() -> void:
-		set_meta("say", "Close")
-		tooltip_text = "Close the shop (B or Esc)"
-		custom_minimum_size = Vector2(W, 92)
-		size = custom_minimum_size
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		for s in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
-	func _draw() -> void:
-		var s := Look.shadow(Look.flat(Look.BOARD_LO, 10), 12, 4, 0.4)
-		s.corner_radius_top_right = 0
-		s.corner_radius_bottom_right = 0
-		draw_style_box(s, Rect2(0, 0, W, size.y))
-		var c := Look.CHIP if is_hovered() else Look.TEXT
-		for q in [-1, 1]: draw_line(Vector2(W / 2 - 10, 34 - 10 * q), Vector2(W / 2 + 10, 34 + 10 * q), c, 4.5, true)
-		Look.write(self, Look.semi, "Close", Vector2(W / 2, 74), 15, c, 0.5)
 
 ## Over the head of whoever is next: how many cartons they want, and whether you have them.
 class Wish extends Control:
