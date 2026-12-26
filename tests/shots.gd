@@ -45,6 +45,9 @@ func shot(j: String) -> void:
 			state(int(p[1])); if p.size() > 2: Game.stats.total = float(p[2]); main.hud.counter.jump(float(p[2]))
 			await wait(20); var e := InputEventMouseMotion.new(); e.position = Vector2(800, 60); e.global_position = e.position; if p.size() < 3: get_viewport().push_input(e, true)
 			await wait(60); await snap(j); print("COUNT says %s / %s (%.1f)" % [main.hud.counter.here, main.hud.counter.there, main.hud.counter._tell]); e.position = Vector2(800, 500); get_viewport().push_input(e, true); await wait(40); print("COUNT away %.1f" % main.hud.counter._tell)
+		"money":   # money:<location>, the balance with the mouse on it
+			state(int(p[1])); await wait(20); var e := InputEventMouseMotion.new(); e.position = Vector2(90, 40); e.global_position = e.position; get_viewport().push_input(e, true); await wait(60); await snap(j)
+			print("MONEY %.1f" % main.hud._purse._tell); e.position = Vector2(800, 500); get_viewport().push_input(e, true); await wait(40); print("MONEY away %.1f" % main.hud._purse._tell)
 		"tent":   # tent:<rows of machines>, how far the camera has pulled back in the backyard; add a name to hide the interface
 			state(0); for r in range(1, 4): main.world.terraces[r].visible = r <= int(p[1])
 			main.hud.visible = p.size() < 3; await get_tree().create_timer(4.0).timeout; await snap(j); main.hud.visible = true

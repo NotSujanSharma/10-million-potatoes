@@ -88,7 +88,7 @@ class Corner extends ColorRect:
 	func _process(dt: float) -> void:
 		var need := maxf(560.0, purse.reach * 1.42)
 		_wide = need if _wide == 0.0 else lerpf(_wide, need, 1.0 - exp(-dt * 3.0))
-		var s := Vector2(_wide, purse.custom_minimum_size.y * 2.15)
+		var s := Vector2(_wide, (purse.custom_minimum_size.y + 24.0) * 2.15)
 		if not size.is_equal_approx(s): size = s; (material as ShaderMaterial).set_shader_parameter("size", s)
 
 ## Money and the three stages, written on nothing but a soft shadow in the corner (Corner), so the scene shows through.
@@ -96,7 +96,8 @@ class Corner extends ColorRect:
 ## stage's sign is its speed next to the fastest one, or how far along you are where you still do the work yourself.
 class Purse extends Control:
 	const X := 22.0
-	const TOP := 97.0
+	const TOP := 73.0
+	const MORE := 25.0         # the stages move down this much while the price of a portion is shown
 	const STEP := 29.0
 	const ROOM := 6            # that many are drawn one by one, after that the line only hints and a number says it
 	var cash := "$0"
@@ -105,6 +106,9 @@ class Purse extends Control:
 	var portions := ""
 	var rows := [{}, {}, {}]   # kind, speed, share, slow, own, waiting, mine
 	var reach := 0.0           # how far to the right anything is written
+	var _tell := 0.0           # the price of a portion is only there while the mouse is on the money
+	var _money := 0.0          # where the money ends
+	var _mouse := Vector2(-999, -999)
 	var _t := 0.0
 	var _ring := [0.0, 0.0, 0.0]
 	var _line := [0.0, 0.0, 0.0]
@@ -115,27 +119,30 @@ class Purse extends Control:
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 		custom_minimum_size = Vector2(286, TOP + STEP * 3 + 12)
 	func _process(dt: float) -> void:
-		_t += dt
+		_t += dt; var on := _mouse.x > 0.0 and _mouse.x < _money + 8.0 and _mouse.y > 0.0 and _mouse.y < (TOP + MORE if _tell > 0.5 else TOP - 6.0) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		_tell = move_toward(_tell, float(on), dt * 6.0); var tall := TOP + STEP * 3 + 12 + MORE * smoothstep(0.0, 1.0, _tell); if custom_minimum_size.y != tall: custom_minimum_size.y = tall
 		for i in 3:
 			if rows[i].is_empty(): continue
 			_ring[i] = lerpf(_ring[i], rows[i].share, 1.0 - exp(-dt * 7.0))
 			_line[i] = move_toward(_line[i], _icons(rows[i].waiting), dt * maxf(5.0, absf(_line[i] - _icons(rows[i].waiting)) * 5.0))
 		queue_redraw()
+	func _input(e: InputEvent) -> void: if e is InputEventMouseMotion: _mouse = make_input_local(e).position
+	func _notification(what: int) -> void: if what == NOTIFICATION_WM_MOUSE_EXIT: _mouse = Vector2(-999, -999)
 	static func _icons(n: float) -> float: return floorf(n + 0.001) if n < ROOM + 1.0 else ROOM + minf(5.0, floorf(log(n / ROOM) / log(10.0) * 2.5))
 	func _draw() -> void:
 		reach = 0.0
 		Look.write(self, Look.display, cash, Vector2(X, 56), 50, Look.TEXT, 0.0, 12)
 		var w := ceilf(Look.width(Look.display, cash, 50) / 12.0) * 12.0      # in steps, so that running figures do not push it about
-		Look.write(self, Look.bold, per_sec, Vector2(X + w + 10, 56), 23, Look.CHIP, 0.0, 8); reach = X + w + 10 + Look.width(Look.bold, per_sec, 23)
-		var x := X + 1.0
-		x = _say(per_portion, x, 82, 18, Look.TEXT) + 7.0
-		x = _say("(" + portions + " per", x, 82, 17, Look.PAPER_LO) + 4.0
-		draw_texture_rect(Look.tex("spud"), Rect2(x - 1, 63, 25, 25), false)
-		_say(")", x + 23, 82, 17, Look.PAPER_LO)
+		Look.write(self, Look.bold, per_sec, Vector2(X + w + 10, 56), 23, Look.CHIP, 0.0, 8); reach = X + w + 10 + Look.width(Look.bold, per_sec, 23); _money = reach
+		var grow := smoothstep(0.0, 1.0, _tell); var top := TOP + MORE * grow
+		if grow > 0.01:
+			var x := X + 1.0; var y := 72.0 + 10.0 * grow; var dark := Color(Look.BOARD_LO, grow); var more := "(" + portions + " per"; var w1 := Look.width(Look.semi, per_portion, 18) + 7.0; var w2 := Look.width(Look.semi, more, 17) + 4.0
+			Look.write(self, Look.semi, per_portion, Vector2(x, y), 18, Color(Look.TEXT, grow), 0.0, 7, dark); Look.write(self, Look.semi, more, Vector2(x + w1, y), 17, Color(Look.PAPER_LO, grow), 0.0, 7, dark)
+			draw_texture_rect(Look.tex("spud"), Rect2(x + w1 + w2 - 1, y - 19, 25, 25), false, Color(1, 1, 1, grow)); Look.write(self, Look.semi, ")", Vector2(x + w1 + w2 + 23, y), 17, Color(Look.PAPER_LO, grow), 0.0, 7, dark)
 		var wide := 24.0
 		for r: Dictionary in rows: if not r.is_empty() and not r.own: wide = maxf(wide, Look.width(Look.display, r.speed, 18))
 		_col = wide if _col == 0.0 else lerpf(_col, wide, 0.2)
-		for i in 3: if not rows[i].is_empty(): _row(i, rows[i], TOP + i * STEP)
+		for i in 3: if not rows[i].is_empty(): _row(i, rows[i], top + i * STEP)
 	func _say(t: String, x: float, y: float, size_: int, c: Color, f: Font = null) -> float:
 		var fo: Font = f if f else Look.semi
 		Look.write(self, fo, t, Vector2(x, y), size_, c, 0.0, 7)
