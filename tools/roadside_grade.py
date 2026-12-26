@@ -33,7 +33,7 @@ def grade(c, px, glow=True):
     for k, v in MIX.items(): a = olive(np.maximum(layer(c, k), 0)) * v; L[k] = halo(a, px) * t if glow else a * t
     L["sky"] += HAZE * .50 * (1 - t) * al[..., None]; return L, al, d
 def join(folder, px):
-    fs = sorted(glob.glob(folder + "/c*_clean.exr"), key=lambda f: float(os.path.basename(f).split("_")[1])); W = [tuple(map(float, os.path.basename(f).split("_")[1:5])) for f in fs]; u0, u1, v0, v1 = W[0][0], W[-1][1], W[0][2], W[0][3]; n, h = round((u1 - u0) * px), round((v1 - v0) * px); out, wt = {}, np.zeros(n, np.float32)
+    fs = sorted(glob.glob(folder + "/c*_clean.exr"), key=lambda f: float(os.path.basename(f).split("_")[1])); W = [tuple(map(float, os.path.basename(f).split("_")[1:5])) for f in fs]; u0, u1, v0, v1 = W[0][0], W[-1][1], W[0][2], W[0][3]; n, h = round((u1 - u0) * px), round((v1 - v0) * px); out, wt, top = {}, np.zeros(n, np.float32), np.zeros(n, np.float32)
     for f, w in zip(fs, W):
         c = exr(f); ww, x = round((w[1] - w[0]) * px), round((w[0] - u0) * px); ww = min(ww, n - x); ramp = np.ones(ww, np.float32); ov = round(.03 * px)
         if x > 0: ramp[:ov] = np.linspace(.001, 1, ov)
@@ -42,8 +42,9 @@ def join(folder, px):
         for k, v in c.items():
             v = v if v.shape == (h, ww) else resize(v, ww, h, Image.NEAREST if k.startswith("dist") else Image.BICUBIC)
             if k not in out: out[k] = np.zeros((h, n), np.float32)
-            if k.startswith("dist"): out[k][:, x:x + ww] = np.where(ramp > .5, v, out[k][:, x:x + ww])
+            if k.startswith("dist"): out[k][:, x:x + ww] = np.where(ramp > top[x:x + ww], v, out[k][:, x:x + ww])
             else: out[k][:, x:x + ww] += v * ramp
+        top[x:x + ww] = np.maximum(top[x:x + ww], ramp)      # distances are not mixed: the strip that counts most gives them
     for k in out:
         if not k.startswith("dist"): out[k] /= wt
     return out, (u0, u1, v0, v1)
