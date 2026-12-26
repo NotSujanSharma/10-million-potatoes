@@ -37,6 +37,9 @@ func shot(j: String) -> void:
 	match p[0]:
 		"scene": state(int(p[1])); main.hud.visible = false; await wait(int(p[2]) if p.size() > 2 else 50); await snap(j); main.hud.visible = true
 		"world": state(int(p[1])); await wait(50); await snap(j)
+		"tent":   # tent:<rows of machines>, how far the camera has pulled back in the backyard; add a name to hide the interface
+			state(0); for r in range(1, 4): main.world.terraces[r].visible = r <= int(p[1])
+			main.hud.visible = p.size() < 3; await get_tree().create_timer(4.0).timeout; await snap(j); main.hud.visible = true
 		"ui":
 			state(int(p[2]) if p.size() > 2 else 3); main.hud.show_shop(true); main.hud.shop.show_tab(p[1]); await wait(60); await snap(j); main.hud.show_shop(false); await wait(30)
 		"profile": await profile(int(p[1]))

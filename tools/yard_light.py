@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 A = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:]); RAW, OUT = A["raw"], A["out"]; os.makedirs(RAW, exist_ok=True)
 BEHIND = [("birch", -8.83, -6.97, 2., .90), ("birch", -6.83, -9.97, 1., .95)]            # tree, x, y, turn, size; so that the potato gets most of the sun and the counter around it about half
 STANDS = {"view": (.9, -4.3, 1.75), "queue": (7.6, -.2, 1.5)}                         # the counter, and where the customers wait
-TENT = (-6.3, 11., 1.6, 11.5, 5.95, 7.7)                                               # left, right, front, back, eaves, ridge, with z towards the player: as in src/world/tent.gd and shaders/outdoors.gdshaderinc
+TENT = (-6.8, 11., 1.6, 11.5, 5.95, 7.7)                                               # left, right, front, back, eaves, ridge, with z towards the player: as in tools/tent_size.py and shaders/yard/tent.gdshaderinc
 EL, AZ = math.radians(36), math.radians(-70); T = Vector((-math.sin(AZ) * math.cos(EL), math.cos(AZ) * math.cos(EL), -math.sin(EL)))      # the way the sun's rays go, as in backyard.py
 U = Vector((T.y, -T.x, 0)).normalized(); V = U.cross(T); V = V if V.z > 0 else -V; SIZE, MID, BEFORE = 22., 4.3, 8.2      # the picture of the leaves: its axes, its width, the height of its middle, how far before the stage it hangs
 S = bpy.context.scene; r = S.render; c = S.cycles
