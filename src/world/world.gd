@@ -29,7 +29,7 @@ const LOOK := [
 		style = 4, face = "2a3350", alt = "3d2f5c", top = "3a4160", lip = "ff8a5c", glow = 1.5, shade = "1b1630", window = 0.0},
 	{sky = ["04050d", "141a2c", "5d6070"], stars = 1.0, sun = "fff4e0", power = 2.10, dir = Vector3(-32, -52, 0), amb = "6f7fb0", amb_e = 0.40, haze = "20263c", haze_d = 0.30,
 		style = 5, face = "7f8694", alt = "6a7080", top = "8d93a0", lip = "6fd8c8", glow = 1.3, shade = "1c2036", window = 0.0},
-	{sky = ["8c4a1c", "eebf6c", "a8682c"], stars = 0.15, sun = "ffd890", power = 1.30, dir = Vector3(-40, 44, 0), amb = "c79a7c", amb_e = 0.40, haze = "d9a254", haze_d = 0.45,
+	{sky = ["5f86c8", "f2d6ae", "e6dcd6"], stars = 0.0, sun = "ffd69f", power = 1.50, dir = Vector3(-23, 114, 0), amb = "dcd6f2", amb_e = 0.52, haze = "ecd8c6", haze_d = 0.12,      # the sun of tools/heaven_light.py; it stands low, ahead and to the right
 		style = 6, face = "7a4630", alt = "f0bb45", top = "9a5f3c", lip = "f6be3b", glow = 0.25, shade = "6a3c28", window = 0.0},
 ]
 
@@ -400,6 +400,7 @@ func set_era(e: int) -> void:
 		env_node.queue_free()
 	if e == 0: env_node = Backyard.new(self); Roadside.fetch()       # photographs instead of a model
 	elif e == 1: env_node = Roadside.new(self)
+	elif e == 6: env_node = Heaven.new(self)
 	else: env_node = load("res://models/%s.glb" % Data.ERAS[e].model).instantiate(); PropMat.apply(env_node, true)
 	add_child(env_node)
 	env_anim.add(env_node)
@@ -411,7 +412,7 @@ func set_era(e: int) -> void:
 	sky.set_shader_parameter("horizon", Color(l.sky[1]))
 	sky.set_shader_parameter("ground", Color(l.sky[2]))
 	sky.set_shader_parameter("stars", l.stars)
-	sky.set_shader_parameter("pano", load("res://shaders/yard/view.exr") if e == 0 else null); sky.set_shader_parameter("real", float(e == 0))
+	sky.set_shader_parameter("pano", load("res://shaders/yard/view.exr") if e == 0 else Heaven.picture("view.exr") if e == 6 else null); sky.set_shader_parameter("real", float(e in [0, 6]))
 	sun.light_color = Color(l.sun)
 	sun.light_energy = l.power
 	sun.rotation_degrees = l.dir
@@ -427,7 +428,8 @@ func set_era(e: int) -> void:
 		mt.set_shader_parameter("style", l.style)
 		mt.set_shader_parameter("lip_glow", l.glow)
 		for k in ["face", "alt", "top", "lip"]: mt.set_shader_parameter(k, Color(l[k]))
-	if e > 0 and e + 1 < Data.ERAS.size(): ResourceLoader.load_threaded_request("res://models/%s.glb" % Data.ERAS[e + 1].model)
+	if e == 5: Heaven.fetch()
+	elif e > 0 and e + 1 < Data.ERAS.size(): ResourceLoader.load_threaded_request("res://models/%s.glb" % Data.ERAS[e + 1].model)
 	Sfx.music("finale" if Game.at_cap() else Data.ERAS[e].music)
 
 func apply_quality() -> void:

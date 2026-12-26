@@ -14,6 +14,9 @@ def keep(name, kind, sock): out.file_output_items.new(kind, name); L(sock, next(
 for n, o in O.items():
     if n.startswith("Combined_"):
         d = N("CompositorNodeDenoise"); L(o, d.inputs["Image"]); L(O["Denoising Albedo"], d.inputs["Albedo"]); L(O["Denoising Normal"], d.inputs["Normal"]); d.inputs["HDR"].default_value = True; keep(n[9:], "RGBA", d.outputs[0])
-keep("albedo", "RGBA", O["Denoising Albedo"]); keep("alpha", "FLOAT", O["Alpha"]); keep("dist", "FLOAT", O["Depth"]); keep("wind", "FLOAT", O["wind"])
+keep("albedo", "RGBA", O["Denoising Albedo"]); soft = O["Alpha"]
+if A.get("alpha"):      # clouds are see-through in all degrees, and that is noisy as well (tools/heaven.sh)
+    d = N("CompositorNodeDenoise"); L(O["Alpha"], d.inputs["Image"]); d.inputs["HDR"].default_value = False; soft = d.outputs[0]
+keep("alpha", "FLOAT", soft); keep("dist", "FLOAT", O["Depth"]); keep("wind", "FLOAT", O["wind"])
 r = S.render; r.resolution_x, r.resolution_y = SIZE; r.resolution_percentage = 100; r.use_compositing = True; c = bpy.data.cameras.new("c"); o = bpy.data.objects.new("c", c); S.collection.objects.link(o); S.camera = o; S.render.engine = "CYCLES"; S.cycles.device = "CPU"; S.cycles.samples = 1; S.cycles.use_denoising = False      # an empty picture; the other engines want a screen
 bpy.ops.render.render(write_still=False); print("CLEAN %.0fs" % (time.time() - t))
