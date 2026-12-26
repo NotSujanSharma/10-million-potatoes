@@ -2,10 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://gsavg563my2l"
+path.bptc="res://.godot/imported/station.webp-4412751932f7875faf606c9634a1e881.bptc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://shaders/moon/deepfryer/station.webp"
+dest_files=["res://.godot/imported/station.webp-4412751932f7875faf606c9634a1e881.bptc.ctex"]
 
 [params]
 

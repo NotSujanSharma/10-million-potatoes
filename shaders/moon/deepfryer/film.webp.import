@@ -2,10 +2,17 @@
 
 importer="2d_array_texture"
 type="CompressedTexture2DArray"
+uid="uid://de0efccxjrli5"
+path.bptc="res://.godot/imported/film.webp-80259923920e791287bc5926c82f1283.bptc.ctexarray"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://shaders/moon/deepfryer/film.webp"
+dest_files=["res://.godot/imported/film.webp-80259923920e791287bc5926c82f1283.bptc.ctexarray"]
 
 [params]
 
