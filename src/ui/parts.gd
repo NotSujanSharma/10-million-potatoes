@@ -18,6 +18,9 @@ class Lights extends Control:
 	var _shown := 0.0
 	var _speed := 0.0
 	var _t := 0.0
+	var _now := 0                         # whole potatoes on show: the crew peels fractions, but nobody wants to see half a figure
+	var _was := {}                        # place -> the figure that is just leaving
+	var _flip := {}                       # place -> how much of its turn is left, 1 to 0
 	var _heat := PackedFloat32Array()     # how hot each filament is
 	var _flash := PackedFloat32Array()
 	var _wide := 640.0
@@ -33,7 +36,7 @@ class Lights extends Control:
 		var g := Gradient.new(); g.offsets = [0.0, 0.3, 0.5, 0.75, 1.0]; g.colors = [Color(0.030, 0.022, 0.014, 0.80), Color(0.030, 0.022, 0.014, 0.66), Color(0.030, 0.022, 0.014, 0.40), Color(0.030, 0.022, 0.014, 0.08), Color(0.030, 0.022, 0.014, 0.0)]
 		_haze.gradient = g; _haze.width = 256; _haze.height = 256; _haze.fill = GradientTexture2D.FILL_RADIAL; _haze.fill_from = Vector2(0.5, 0.5); _haze.fill_to = Vector2(1.0, 0.5)
 		var m := CanvasItemMaterial.new(); m.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD; _glow.material = m; _glow.show_behind_parent = false; _glow.mouse_filter = Control.MOUSE_FILTER_IGNORE; _glow.draw.connect(_light); add_child(_glow)
-	func jump(v: float) -> void: value = v; _shown = v; _speed = 0.0; for i in N + 1: _heat[i] = _want(i)
+	func jump(v: float) -> void: value = v; _shown = v; _speed = 0.0; _now = int(v + 0.001); _flip.clear(); for i in N + 1: _heat[i] = _want(i)
 	func put(s: int, p: float) -> void: stop = s; part = p
 	func _want(i: int) -> float:         # the next one in the row begins to glow while you are on the way to it
 		var at := (stop + clampf(part, 0.0, 1.0)) / 6.0 * N + 0.001
@@ -41,6 +44,7 @@ class Lights extends Control:
 	func _process(dt: float) -> void:
 		_t += dt; var old := _shown; _shown = lerpf(_shown, value, 1.0 - exp(-dt * 9.0)); if value - _shown < 0.004: _shown = value
 		_speed = lerpf(_speed, (_shown - old) / maxf(dt, 0.001), 0.2); _wide = lerpf(_wide, span, 1.0 - exp(-dt * 10.0))
+		_turn(int(minf(_shown + 0.001, 1e15)), dt)
 		for i in N + 1:
 			var w := _want(i); if w == 1.0 and _heat[i] < 0.5 and _flash[i] < 0.01: _flash[i] = 1.0
 			_heat[i] = lerpf(_heat[i], w, 1.0 - exp(-dt * (7.0 if w > _heat[i] else 4.0))); _flash[i] = move_toward(_flash[i], 0.0, dt * 0.7)
@@ -67,16 +71,21 @@ class Lights extends Control:
 		for i in N + 1: _hang(self, i, false)
 		draw_set_transform(Vector2.ZERO); _count(c)
 		if grow > 0.01: Look.write(self, Look.semi, here, Vector2(c, TOP + 23.0), 18, Color(Look.CHIP, grow), 0.5, 6, Color(0.05, 0.035, 0.02, 0.7 * grow)); Look.write(self, Look.medium, there, Vector2(c, TOP + 42.0), 17, Color(Look.TEXT, grow), 0.5, 6, Color(0.05, 0.035, 0.02, 0.7 * grow))
+	## A figure flips over in a moment and then stands still. Those that change faster than one can read just change.
+	func _turn(to: int, dt: float) -> void:
+		for k in _flip.keys(): _flip[k] -= dt / 0.14; if _flip[k] <= 0.0: _flip.erase(k)
+		if to == _now: return
+		var a := str(_now).reverse(); var b := str(to).reverse()
+		for k in b.length(): if k >= a.length() or a[k] != b[k]: if _speed / pow(10.0, k) < 5.0 and k < a.length(): _was[k] = a[k]; _flip[k] = 1.0
+		_now = to
 	func _count(c: float) -> void:
-		var digits := str(int(minf(_shown + 0.001, 1e15))).length(); var cw := Look.width(Look.display, "0", FS); var gap := Look.width(Look.display, ",", FS); var x := c - (digits * cw + ((digits - 1) / 3) * gap) / 2.0
-		for i in digits:
-			var place := digits - 1 - i; var unit := pow(10.0, place); var turn := fposmod(_shown / unit, 10.0); var d := floorf(turn); var low := fposmod(_shown, unit) if place > 0 else 0.0
-			var f := turn - d if place == 0 else clampf(low - (unit - 1.0), 0.0, 1.0); var blur := clampf((_speed / unit - 14.0) / 30.0, 0.0, 1.0)      # a figure only moves while everything to its right rolls over
-			for k in [0, 1]:
-				var a := (1.0 - f if k == 0 else f); a = a * a * (3.0 - 2.0 * a) * (1.0 - 0.45 * blur); if a < 0.02: continue
-				Look.write(self, Look.display, str(posmod(int(d) + k, 10)), Vector2(x + cw / 2.0, TOP + (k - f) * 13.0), FS, Color(Look.TEXT, a), 0.5, 8, Color(0.05, 0.035, 0.02, 0.6 * a))
-			x += cw
-			if place > 0 and place % 3 == 0: Look.write(self, Look.display, ",", Vector2(x + gap / 2.0, TOP), FS, Look.TEXT, 0.5, 8, Color(0.05, 0.035, 0.02, 0.6)); x += gap
+		var t := str(_now); var n := t.length(); var cw := Look.width(Look.display, "0", FS); var gap := Look.width(Look.display, ",", FS); var x := c - (n * cw + ((n - 1) / 3) * gap) / 2.0
+		for i in n:
+			var place := n - 1 - i; var f: float = 1.0 - _flip.get(place, 0.0); f = f * f * (3.0 - 2.0 * f)
+			if f < 1.0: _figure(_was[place], Vector2(x + cw / 2.0, TOP - f * 13.0), 1.0 - f)
+			_figure(t[i], Vector2(x + cw / 2.0, TOP + (1.0 - f) * 13.0), f); x += cw
+			if place > 0 and place % 3 == 0: _figure(",", Vector2(x + gap / 2.0, TOP), 1.0); x += gap
+	func _figure(t: String, at: Vector2, a: float) -> void: Look.write(self, Look.display, t, at, FS, Color(Look.TEXT, a), 0.5, 8, Color(0.05, 0.035, 0.02, 0.6 * a))
 
 ## The soft dark corner behind the money and the stages (shaders/corner.gdshader). It grows with what is written on it.
 class Corner extends ColorRect:

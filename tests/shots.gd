@@ -45,6 +45,11 @@ func shot(j: String) -> void:
 			state(int(p[1])); if p.size() > 2: Game.stats.total = float(p[2]); main.hud.counter.jump(float(p[2]))
 			await wait(20); var e := InputEventMouseMotion.new(); e.position = Vector2(800, 60); e.global_position = e.position; if p.size() < 3: get_viewport().push_input(e, true)
 			await wait(60); await snap(j); print("COUNT says %s / %s (%.1f)" % [main.hud.counter.here, main.hud.counter.there, main.hud.counter._tell]); e.position = Vector2(800, 500); get_viewport().push_input(e, true); await wait(40); print("COUNT away %.1f" % main.hud.counter._tell)
+		"figures":   # the count between two potatoes: it may flip, but must never stay in between
+			state(0); main.hud.set_process(false); var c: Parts.Lights = main.hud.counter; var still := 0; var longest := 0.0; var run := 0.0; var flips := 0; var t := 0.0; c.jump(12.0)
+			while t < 8.0:
+				await get_tree().process_frame; var d := get_process_delta_time(); t += d; c.value = 12.0 + t * 0.6; var busy := not c._flip.is_empty(); flips += int(busy and run == 0.0); run = run + d if busy else 0.0; longest = maxf(longest, run); still += int(c._now > int(c.value + 0.001))
+			c.value = 17.5; await wait(60); await snap(j); print("FIGURES %s: %d flips, the longest %.2f s, shows %d for 17.5" % ["PASSED" if flips == 4 and longest < 0.3 and still == 0 and c._now == 17 and c._flip.is_empty() else "FAILED", flips, longest, c._now]); main.hud.set_process(true)
 		"money":   # money:<location>, the balance with the mouse on it
 			state(int(p[1])); await wait(20); var e := InputEventMouseMotion.new(); e.position = Vector2(90, 40); e.global_position = e.position; get_viewport().push_input(e, true); await wait(60); await snap(j)
 			print("MONEY %.1f" % main.hud._purse._tell); e.position = Vector2(800, 500); get_viewport().push_input(e, true); await wait(40); print("MONEY away %.1f" % main.hud._purse._tell)
