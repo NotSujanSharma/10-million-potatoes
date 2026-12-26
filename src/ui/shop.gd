@@ -1,5 +1,6 @@
 class_name Shop extends Paper
 ## The clipboard picked up: almost the whole screen, with everything on it. The small one (src/world/clipboard.gd) has only what one buys all the time.
+## It is a photograph of the same clipboard (tools/clipboard.py), and what stands on it is printed on that paper (shaders/ink.gdshader).
 ## Names stand here in full and speeds exactly; whatever the pointer is on explains itself on a slip of paper.
 
 signal ask_prestige
@@ -7,6 +8,8 @@ signal ask_close
 signal down               # it is back where it was
 
 const S := Vector2(1420, 836)
+const SHEET := Rect2(26, 40, 1368, 774)             # the page, and the photograph with its air; as in tools/clipboard.py
+const PHOTO := Rect2(-70, -60, 1560, 956)
 const TABS := [["shop", "Shop"], ["franchise", "Franchise"], ["dex", "Spud-dex"], ["awards", "Awards"]]
 const KINDS := ["Peeling", "Frying", "Selling"]
 const PERK_ICON := {"fund": "cash", "genes": "peeler", "crew": "timmy", "starter": "grandma", "muscle": "spud", "loyal": "tray", "night": "clock", "bulk": "contract", "nose": "golden_spud", "keep": "ketchup", "flat": "coffee", "manager": "whistle", "fever": "dragon", "starch": "star"}
@@ -16,12 +19,18 @@ var buy_n := 1             # 0 buys as many as you can afford
 var k := 0.0               # how far it is up, 0..1
 var _from := Vector2(1040, 800)
 var _tw: Tween
-var _wood: Texture2D = load("res://shaders/table/hard_c.png")
+var _photo: Texture2D = load("res://ui/clipboard.webp")
+var _back := Control.new()  # the photograph, behind the print
+var _slip := Control.new()  # and the slip of paper on top of it
 var _pins: Array = []
 var _tell: Array = []      # what the pointer is on: headline, text, last line
 
 func _init() -> void:
 	super(); visible = false; mouse_filter = Control.MOUSE_FILTER_STOP
+	var ink := ShaderMaterial.new(); ink.shader = load("res://shaders/ink.gdshader"); ink.set_shader_parameter("photo", _photo); ink.set_shader_parameter("noise_tex", load("res://shaders/noise.png")); material = ink
+	var v := func(q: Rect2) -> Vector4: return Vector4(q.position.x, q.position.y, q.size.x, q.size.y)
+	ink.set_shader_parameter("frame", v.call(PHOTO)); ink.set_shader_parameter("sheet", v.call(SHEET)); _back.show_behind_parent = true; _back.draw.connect(_draw_photo); _slip.draw.connect(_note)
+	for c: Control in [_back, _slip]: c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; add_child(c)
 	for i in Data.ACHIEVEMENTS.size(): _pins.append(Parts.Pin.new(i))
 func _exit_tree() -> void: for p in _pins: p.free()
 
@@ -43,21 +52,24 @@ func _gui_input(e: InputEvent) -> void:
 		if not e.pressed: release()
 		elif not press(mouse) and not Rect2(Vector2.ZERO, S).has_point(mouse): ask_close.emit()
 func _process(dt: float) -> void:
-	if visible: _hold(dt); queue_redraw()
+	if visible: _hold(dt); queue_redraw(); _back.queue_redraw(); _slip.queue_redraw()
+
+static func _divider(i: int) -> Rect2: return Rect2(S.x - 26, 120 + i * 128, 58, 118)
+func _draw_photo() -> void:
+	_back.draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.015, 0.01, 0.58 * k)); _back.draw_set_transform_matrix(_xf())
+	var b := StyleBoxFlat.new(); b.bg_color = Color("3a2518"); b.set_corner_radius_all(22); b.shadow_color = Color(0, 0, 0, 0.55); b.shadow_size = 30; b.shadow_offset = Vector2(5, 14); _back.draw_style_box(b, Rect2(4, 4, S.x - 8, S.y - 8)); _back.draw_texture_rect(_photo, PHOTO, false)
+	for i in 4: if TABS[i][0] != tab: var q := _divider(i); _back.draw_texture_rect_region(_photo, q, _of_photo(q), Color(0.90, 0.89, 0.87) if q.has_point(mouse) else Color(0.80, 0.78, 0.75))      # the others lie further back
+func _of_photo(q: Rect2) -> Rect2: var z := _photo.get_size() / PHOTO.size; return Rect2((q.position - PHOTO.position) * z, q.size * z)
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.015, 0.01, 0.58 * k)); draw_set_transform_matrix(_xf()); spots = []; _tell = []
+	var where := get_global_transform() * _xf(); (material as ShaderMaterial).set_shader_parameter("at", Vector4(where.origin.x, where.origin.y, where.x.x, where.y.y)); draw_set_transform_matrix(_xf()); spots = []; _tell = []
 	var gain := Game.prestige_gain()
 	for i in 4:      # dividers that stick out on the right
-		var q := Rect2(S.x - 30, 120 + i * 128, 62, 118); var on: bool = TABS[i][0] == tab; var hot := spot(q, func(): Sfx.play("click"); show_tab(TABS[i][0]), "tab:" + TABS[i][0]); sheet(q, PAPER if on or hot else Color("c9b48a"), 10, 8)
-		draw_set_transform_matrix(_xf() * Transform2D(PI / 2.0, q.position + Vector2(45, q.size.y / 2.0))); mid(Look.menu_b, TABS[i][1], 0, 1, 21, RED if on else INK, 0.5); draw_set_transform_matrix(_xf())
+		var q := _divider(i); var on: bool = TABS[i][0] == tab; spot(q, func(): Sfx.play("click"); show_tab(TABS[i][0]), "tab:" + TABS[i][0])
+		draw_set_transform_matrix(_xf() * Transform2D(PI / 2.0, q.position + Vector2(q.size.x / 2.0, q.size.y / 2.0))); mid(Look.menu_b, TABS[i][1], 0, 1, 21, RED if on else INK, 0.5); draw_set_transform_matrix(_xf())
 		if i == 1 and gain > 0: sheet(Rect2(q.end.x - 22, q.position.y - 14, 34, 24), RED, 12); mid(Look.menu_b, "+" + Game.num(gain), q.end.x - 5, q.position.y - 1, 15, PAPER, 0.5)
-	sheet(Rect2(Vector2.ZERO, S), Color("4a3020"), 22, 26); draw_texture_rect_region(_wood, Rect2(10, 10, S.x - 20, S.y - 20), Rect2(Vector2(24, 24), _wood.get_size() - Vector2(48, 48)))
-	draw_set_transform_matrix(_xf() * Transform2D(-0.006, Vector2(2, 6))); sheet(Rect2(26, 40, S.x - 52, S.y - 62), Color("d8c79f"), 3, 8); draw_set_transform_matrix(_xf()); sheet(Rect2(26, 40, S.x - 52, S.y - 62), PAPER, 3, 6)
 	call("_" + tab)
-	sheet(Rect2(S.x / 2 - 150, 6, 300, 44), Color("8f979a"), 9, 9); sheet(Rect2(S.x / 2 - 146, 9, 292, 18), Color("c9d0d2"), 7); sheet(Rect2(S.x / 2 - 60, -16, 120, 34), Color("a7afb2"), 12, 5); draw_circle(Vector2(S.x / 2, 0), 7, Color("3a332c"), true, -1.0, true)
 	var x := Rect2(S.x - 76, 50, 42, 42); var hot := spot(x, func(): ask_close.emit(), "close"); for s: float in [-1.0, 1.0]: draw_line(x.get_center() + Vector2(-9, -9 * s), x.get_center() + Vector2(9, 9 * s), RED if hot else INK, 3.5, true)
-	if not _tell.is_empty(): _note()
 	draw_set_transform_matrix(Transform2D())
 
 func _glow(q: Rect2) -> void: sheet(q, Color(SHADE, 0.12), 9)
@@ -66,13 +78,15 @@ func _key(q: Rect2, t: String, what: Callable, name_: String, on := false, can :
 	var hot := spot(q, what if can else func(): Sfx.play("deny", 1.0, -6), name_); sheet(q, RED if on else Color(SHADE, 0.24 if hot and can else 0.13), 8); mid(Look.menu_b, t, q.get_center().x, q.get_center().y + 1, 17, PAPER if on else INK if can else FADED, 0.5)
 ## The slip beside the pointer.
 func _note() -> void:
-	var w := 330.0; var rows := []; var h := 20.0
+	if _tell.is_empty(): return
+	_slip.draw_set_transform_matrix(_xf()); var w := 330.0; var rows := []; var h := 20.0
 	for l in [[Look.menu_b, 20, INK, _tell[0]], [Look.menu, 17, INK, _tell[1]], [Look.menu_b, 17, RED, _tell[2]]]:
 		if l[3] != "": for t in lines(l[0], l[3], l[1], w - 32): rows.append([l[0], l[1], l[2], t]); h += l[1] * 1.32
 	var at := mouse + Vector2(22, 20); if at.x + w > S.x + 60: at.x = mouse.x - w - 16
 	if at.y + h > S.y: at.y = mouse.y - h - 14
-	sheet(Rect2(at, Vector2(w, h)), Color("fbf4e0"), 6, 12); var y := at.y + 10.0
-	for l in rows: mid(l[0], l[3], at.x + 16, y + l[1] * 0.66, l[1], l[2]); y += l[1] * 1.32
+	var q := Rect2(at, Vector2(w, h)); var b := StyleBoxFlat.new(); b.bg_color = PAPER; b.shadow_color = Color(0, 0, 0, 0.42); b.shadow_size = 13; b.shadow_offset = Vector2(3, 6); _slip.draw_style_box(b, q); var y := at.y + 10.0
+	_slip.draw_texture_rect_region(_photo, q, _of_photo(Rect2(Vector2(180, 470), q.size)), Color(1.08, 1.07, 1.05)); _slip.draw_line(q.position, q.position + Vector2(w, 0), Color(1, 1, 1, 0.35), 1.0)
+	for l in rows: Look.write(_slip, l[0], l[3], Vector2(at.x + 16, y + l[1] * 0.66 + (l[0].get_ascent(l[1]) - l[0].get_descent(l[1])) / 2.0), l[1], l[2]); y += l[1] * 1.32
 
 # ------------------------------------------------------------------ machines and upgrades
 func _amount(id: String) -> int: return maxi(1, Game.max_afford(id)) if buy_n == 0 else buy_n
@@ -91,7 +105,7 @@ func _shop() -> void:
 			pic(Look.tex(id), Vector2(x + 28, y + 40), 62, 1.0 if ok or o > 0 else 0.6); var nm: String = Data.BUILDINGS[id][1]; mid(Look.menu_b, nm, x + 66, y + 17, fit(Look.menu_b, nm, 18, 148), INK)
 			mid(Look.menu, speed(u) + " each", x + 66, y + 39, 16, QUIET); if o: mid(Look.menu_b, speed(u * o) + "/s", x + 214, y + 39, 16, INK, 1.0); mid(Look.menu, "×%d" % o, x + 214, y + 62, 16, QUIET, 1.0)
 			mid(Look.menu_b, "$" + Game.num(cost) + (" for %d" % n if n > 1 else ""), x + 66, y + 62, 20 if n == 1 else 17, RED if ok else FADED)
-	draw_line(Vector2(752, 70), Vector2(752, S.y - 40), Color(INK, 0.25), 1.5); var all := upgrades(); mid(Look.menu_b, "Upgrades", 776, 116, 25, INK); draw_line(Vector2(776, 133), Vector2(1370, 133), Color(INK, 0.35), 1.5)
+	draw_line(Vector2(752, 70), Vector2(752, S.y - 40), Color(INK, 0.14), 1.5); var all := upgrades(); mid(Look.menu_b, "Upgrades", 776, 116, 25, INK); draw_line(Vector2(776, 133), Vector2(1370, 133), Color(INK, 0.35), 1.5)
 	_key(Rect2(1168, 98, 202, 30), "Buy everything", _buy_all, "all", false, all.any(func(i): return Game.cash >= price(i))); if all.size() > 16: mid(Look.menu, "and %d more" % (all.size() - 16), 912, 117, 17, QUIET)
 	for i in mini(all.size(), 16):
 		var id: String = all[i]; var d: Dictionary = Data.upgrades()[id]; var at := Vector2(776.0 + (i % 2) * 302.0, 137.0 + (i >> 1) * 83.0); var ok := Game.cash >= price(id); var q := Rect2(at + Vector2(-6, 1), Vector2(298, 80)); if spot(q, func(): buy(true, id), id): _glow(q)
@@ -110,7 +124,7 @@ func _next(id: String) -> String:
 func _franchise() -> void:
 	var g := Game.prestige_gain(); pic(Look.tex("star"), Vector2(108, 142), 104); mid(Look.menu_b, _spuds(Game.spud_points), 176, 124, 36, INK); mid(Look.menu, "%d earned so far: all runs %d%% better" % [Game.spud_total, roundi((Game.spud_bonus() - 1.0) * 100)] if Game.spud_total > 0 else "They buy perks that last forever", 177, 158, 19, QUIET)
 	var row := 0; for t in lines(Look.menu, "Sell this business and start a bigger one. Cash, machines and upgrades go. Your potato count, location, Spud-dex, awards and perks stay.", 20, 390): mid(Look.menu, t, 58, 232 + row * 27, 20, INK); row += 1
-	var q := Rect2(58, 372, 390, 60); var hot := spot(q, func(): ask_prestige.emit() if g > 0 else Sfx.play("deny", 1.0, -6), "go"); sheet(q, (RED.lightened(0.08) if hot else RED) if g > 0 else Color("cdbb97"), 8, 4 if g > 0 else 0); mid(Look.menu_b, "New franchise: +" + _spuds(g) if g > 0 else "Not ready to franchise yet", q.get_center().x, q.get_center().y + 1, 21, PAPER if g > 0 else QUIET, 0.5)
+	var q := Rect2(58, 372, 390, 60); var hot := spot(q, func(): ask_prestige.emit() if g > 0 else Sfx.play("deny", 1.0, -6), "go"); sheet(q, (RED.lightened(0.08) if hot else RED) if g > 0 else Color("cdbb97"), 8); mid(Look.menu_b, "New franchise: +" + _spuds(g) if g > 0 else "Not ready to franchise yet", q.get_center().x, q.get_center().y + 1, 21, PAPER if g > 0 else QUIET, 0.5)
 	var a := Game.PRESTIGE_BASE * pow(g, 1.0 / 0.33) if g > 0 else 0.0; var b := Game.prestige_next(); sheet(Rect2(58, 452, 390, 10), Color(SHADE, 0.18), 5); var f := clampf((Game.run_earned - a) / (b - a), 0.0, 1.0); if f > 0.02: sheet(Rect2(58, 452, 390 * f, 10), Color("c98d1c"), 5)
 	mid(Look.menu, "%s at $%s earned." % ["Next Golden Spud" if g > 0 else "First Golden Spud", Game.num(b)], 58, 484, 18, QUIET); mid(Look.menu, "You are at $%s." % Game.num(Game.run_earned), 58, 508, 18, QUIET)
 	mid(Look.menu_b, "Perks", 500, 92, 28, INK); var at := func(d: Array) -> Vector2: return Vector2(608 + d[3] * 212, 186 + d[4] * 160)

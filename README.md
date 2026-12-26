@@ -37,8 +37,8 @@ The game saves every 15 seconds and when you quit, to `user://save.json` (on Lin
 | `src/world/heaven.gd` | The last location: a path-traced terrace of marble and gold above a sea of clouds, on a relief of the place (`shaders/heaven/heaven.gdshader`). The clouds drift, mist creeps over the floor, light slants through the air; doves, petals and gold dust are real |
 | `src/ui/look.gd` | The style guide in code: palette, typefaces, buttons, boards. Start here to restyle anything |
 | `src/ui/parts.gd` | The shop fittings: bulbs, stages, receipts, enamel pins, roller shutter, the clipboard's thread |
-| `src/world/clipboard.gd` | The clipboard on the counter and on its thread, and the small sheet printed on it. Its shape is in `tools/clipboard.py`; the counter's light is measured with and without it |
-| `src/ui/shop.gd` | The clipboard picked up. `paper.gd` is what both share: buying from a spot on a sheet, holding it down, what an upgrade does in two words |
+| `src/world/clipboard.gd` | The clipboard on the counter and on its thread, and the small sheet printed on it. Shape, surfaces and its path-traced light, once leaning and once hanging, come from `tools/clipboard.py`; the shaders are `shaders/table/clip_*.gdshader`. The counter's light is measured with and without it |
+| `src/ui/shop.gd` | The clipboard picked up: a path-traced photograph (`ui/clipboard.webp`), and everything on it printed into its paper by `shaders/ink.gdshader`. `paper.gd` is what both share: buying from a spot on a sheet, holding it down, what an upgrade does in two words |
 | `src/ui/` (rest) | Title screen, HUD, dialogs |
 | `shaders/` | Potato skin and flesh, the cut map, peel, peeler, everything on the counter (`table/`), sky, painted props, terraces, menu board, shutter slats |
 | `ui/`, `icons/` | Logo, one-colour glyphs, rendered shop icons |
@@ -60,6 +60,7 @@ python3 tools/audio.py
 python3 tools/skin.py   # potato skin maps, about a minute
 python3 tools/table_tex.py   # surfaces of everything on the counter, about a minute
 blender -b --factory-startup -P tools/table.py   # its shapes and bounced light, about a minute (add -- quick for a rough one)
+python3 tools/clipboard.py && blender -b --factory-startup -P tools/clipboard.py   # the clipboard: its surfaces, then its shape, light and photograph. After table.py, about two minutes on a graphics card (add -- quick for a rough one, model or photo for one of the two)
 blender -b --factory-startup -P tools/fryer.py   # baskets, sticks and cartons that move (the fryer itself is part of table.py)
 blender -b --factory-startup -P tools/people.py   # the customers
 tools/backyard.sh   # the backyard behind the first location: builds it, photographs it with Cycles, develops it, and measures its light for the counter and the customers. About an hour on a laptop (PX=600 SPP=16 for a rough one)

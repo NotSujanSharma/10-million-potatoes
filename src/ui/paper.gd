@@ -5,7 +5,7 @@ const INK := Color("2a170a")
 const QUIET := Color("6b553f")
 const FADED := Color("79654f")      # what you cannot afford yet
 const RED := Color("a3301a")        # and what you can
-const PAPER := Color("eadcbd")
+const PAPER := Color("eadcbd")      # no ink: whatever is drawn darker than this is printed on the sheet (shaders/table/clip_paper.gdshader, shaders/ink.gdshader)
 const SHADE := Color(0.45, 0.24, 0.06)
 
 var spots: Array = []               # [place, what to do, whether holding it goes on, name]
@@ -75,5 +75,5 @@ static func lines(f: Font, t: String, s: int, w: float) -> PackedStringArray:
 		else: out[i] = one
 	return out
 func pic(t: Texture2D, c: Vector2, s: float, a := 1.0) -> void:
-	var q := Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)); draw_texture_rect(t, Rect2(q.position + Vector2(0, s * 0.04), q.size), false, Color(0, 0, 0, 0.18 * a)); draw_texture_rect(t, q, false, Color(1, 1, 1, a))
+	draw_texture_rect(t, Rect2(c - Vector2(s, s) / 2.0, Vector2(s, s)), false, Color(1, 1, 1, a))
 func sheet(q: Rect2, c: Color, r := 8, sh := 0) -> void: var b := StyleBoxFlat.new(); b.bg_color = c; b.set_corner_radius_all(r); b.anti_aliasing = true; b.shadow_color = Color(0, 0, 0, 0.45); b.shadow_size = sh; b.shadow_offset = Vector2(0, sh * 0.4); draw_style_box(b, q)

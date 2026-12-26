@@ -1,13 +1,13 @@
 class_name Clipboard extends Node3D
 ## The shop: a clipboard that leans on the fryer. One click on a line buys, one anywhere else picks it up (src/ui/shop.gd), one on the tape
-## hangs it on a thread at the top of the screen, where it faces you. Shape and light come from tools/clipboard.py, by way of tools/table.py.
+## hangs it on a thread at the top of the screen, where it faces you. Shape, light and surfaces come from tools/clipboard.py.
 
 signal picked
 
 const LEAN := 32.0; const TURN := -2.5          # as in tools/clipboard.py, and so are the next lines
 const SIZE := Vector3(3.20, 0.036, 1.98); const LEAF := Vector2(2.96, 1.70); const LEAF_Z := 0.085
 const HOLE := Vector3(0, 0.177, -0.973)         # in the steel, for the thread
-const PARTS := ["hardboard", "clip", "sheets", "page", "labels"]
+const LIGHT_HUNG := Vector3(-0.42, 0.50, -0.75); const LIGHT_LEAN := Vector3(-0.42, 0.80, -0.38)      # where the lamp stood when its light was traced
 const ZOOM := 0.36        # hung up: pixels for every dot of the page
 const THREAD := 92.0       # how far below the edge of the screen the hole hangs, just clear of the menu's sign
 const EDGE := 12.0         # room on the right
@@ -42,6 +42,10 @@ class Slip extends Paper:
 	var _lines: Array = []
 	var _hot := -1
 	func _init() -> void: super(); size = Vector2(PRINT)
+	## Every line is put on the paper by hand, one after the other, and sits a hair differently: by its place, so that a new number stands where the old one did.
+	func say(f: Font, t: String, x: float, y: float, s: int, k: Color, ax := 0.0) -> void:
+		var r := func(n: float) -> float: return fposmod(sin(roundf(x) * 12.9898 + roundf(y) * 78.233 + n) * 43758.5453, 1.0) - 0.5
+		draw_set_transform(Vector2(x + r.call(1.0) * 3.0, y + r.call(2.0) * 3.0), r.call(3.0) * 0.013); super(f, t, 0.0, 0.0, s, k, ax); draw_set_transform(Vector2.ZERO)
 	func tab(k: int) -> void: kind = k; release(); Sfx.play("click")
 	static func cut(n: String) -> String:
 		if n.length() <= LONG: return n
@@ -72,9 +76,9 @@ class Slip extends Paper:
 		var l := _lines.filter(func(x): return x is Array); _rows(l)
 		for k in 4:
 			var at := Vector2(k * 160, 724); var on := k == kind; var hot := spot(Rect2(1230, 44 + k * 158, 126, 140), tab.bind(k), "tab%d" % k)
-			draw_rect(Rect2(at, Vector2(158, 144)), PAPER if on else Color("d8c69e") if hot else Color("cbb78c")); pic(Look.tex("ketchup") if k == 3 else load("res://ui/%s.webp" % TABS[k]), at + Vector2(94, 70), 92)
+			draw_rect(Rect2(at, Vector2(158, 144)), PAPER if on else Color("d9c8a2") if hot else Color("cbb890")); pic(Look.tex("ketchup") if k == 3 else load("res://ui/%s.webp" % TABS[k]), at + Vector2(94, 70), 92)
 			if not on and _lines[l.size() + k]: draw_circle(at + Vector2(136, 22), 9.0, RED, true, -1.0, true)
-		var hot := spot(TAPE, func(): hang.call(), "hang"); var q := Rect2(648, 722, 304, 70); draw_rect(q, Color("f0e2b4") if hot else Color("e2d09c")); for i in 24: draw_line(q.position + Vector2(i * 13, 0), q.position + Vector2(i * 13 + 5, 70), Color(0.45, 0.33, 0.12, 0.05 + 0.03 * (i % 3)), 3.0)
+		var hot := spot(TAPE, func(): hang.call(), "hang"); var q := Rect2(648, 722, 304, 70); draw_rect(q, PAPER if hot else Color("dfcfab"))
 		var t := "Put back" if up else "Hang"; var w := Look.width(Look.menu_b, t, 50); var c := q.get_center(); mid(Look.menu_b, t, c.x - 22, c.y + 3, 50, INK, 0.5); var a := c + Vector2(w / 2.0 + 10, 0); var d := 1.0 if up else -1.0
 		draw_line(a - Vector2(0, 17 * d), a + Vector2(0, 14 * d), INK, 6.5, true); draw_polyline(PackedVector2Array([a + Vector2(-13, 3 * d), a + Vector2(0, 17 * d), a + Vector2(13, 3 * d)]), INK, 6.5, true)
 	## Two quiet columns: name and total above, price and what one more brings below. All lines share one size, so nothing jumps about.
@@ -91,12 +95,25 @@ class Slip extends Paper:
 			if not ups: mid(Look.menu, r[7], at.x + right, m - g + 1.0, int(q * 0.86), QUIET if ok else FADED, 1.0); mid(Look.menu_b, r[6], at.x + right, low + 1.0, int(p * 0.88), INK if ok else FADED, 1.0)
 
 func _ready() -> void:
-	var tab := world.table; for n: String in PARTS: _parts.append(tab.parts[n])
+	var tab := world.table
 	var b := Basis(Vector3.UP, deg_to_rad(TURN)) * Basis(Vector3.RIGHT, deg_to_rad(LEAN)); var n := b.y; var c := Fryer.AT - Vector3(0, 0.5, 0) + Vector3(-0.975 + 0.022, 0.930, 0.725 - 0.012); var t := SIZE.y / 2.0
 	var p := Vector3(3.46, sin(deg_to_rad(LEAN)) * SIZE.z / 2.0 + cos(deg_to_rad(LEAN)) * t, 0.0); p.z = c.z + (t + n.x * (c.x - p.x) + n.y * (c.y - p.y)) / n.z; _home = Transform3D(b, p + tab.position); _now = _home
 	_vp.size = Slip.PRINT; _vp.disable_3d = true; _vp.msaa_2d = Viewport.MSAA_4X; _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; add_child(_vp); slip.hang = hang; _vp.add_child(slip)
-	for q in [tab.parts.page, tab.parts.labels]: var m: ShaderMaterial = q.material_override; m.set_shader_parameter("page", _vp.get_texture()); m.set_shader_parameter("printed", true)
-	if Game.settings.hung: hung = true; _k = 1.0; drop = 1.0; slip.up = true; _settle()
+	_dress(tab)
+	if Game.settings.hung: hung = true; _k = 1.0; drop = 1.0; slip.up = true
+	_settle()
+
+## Every part gets its surface, and all of them know both lights: how it leans and how it hangs.
+func _dress(tab: Table) -> void:
+	var root: Node3D = load("res://models/clipboard.glb").instantiate(); add_child(root); var paper := {"sheet_c": "sheet_c", "sheet_n": "sheet_n", "light_lean": "light_print_lean", "light_hung": "light_print_hung"}
+	for q: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false):
+		var m: ShaderMaterial
+		match str(q.name):
+			"hardboard": m = tab._mat("clip_board", {"hard_c": "hard_c", "hard_n": "hard_n", "light_lean": "light_hard_lean", "light_hung": "light_hard_hung"})
+			"clip": m = tab._mat("clip_steel", {"plate_n": "plate_n", "light_lean": "light_print_lean", "light_hung": "light_print_hung", "page": _vp.get_texture()})
+			"sheets": m = tab._mat("clip_paper", paper)
+			_: m = tab._mat("clip_paper", paper); m.set_shader_parameter("page", _vp.get_texture()); m.set_shader_parameter("printed", true)
+		m.set_shader_parameter("lamp_hung", LIGHT_HUNG.normalized()); m.set_shader_parameter("lamp_lean", (_home.basis.inverse() * LIGHT_LEAN).normalized()); q.material_override = m; _parts.append(q)
 
 # ------------------------------------------------------------------ up on the thread and down again
 func hang() -> void:
@@ -108,7 +125,7 @@ func hang() -> void:
 	_tw.tween_callback(_settle)
 ## The counter mirrors it only while it stands there.
 func _settle() -> void:
-	for q in _parts: q.layers = 1 if hung else 1 | Table.SEEN; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if hung else GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	for q in _parts: q.layers = 1 if hung else 1 | Table.SEEN; q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if hung or str(q.name) in ["page", "sheets"] else GeometryInstance3D.SHADOW_CASTING_SETTING_ON      # paper on paper only makes noise
 	world.table.look_again()
 func hold(on: bool) -> void: held = on; slip.release(); slip.mouse = Vector2(-999, -999); _point(false); for q in _parts: q.visible = not on
 
@@ -133,7 +150,7 @@ func _process(dt: float) -> void:
 	if _k <= 0.0: _now = lean
 	elif _k >= 1.0: _now = _up()
 	else: _now = lean.interpolate_with(_up(), _k); _now.origin += world.cam.global_basis.z * sin(_k * PI) * 0.7
-	var to := world.table.global_transform.affine_inverse() * _now * _home.affine_inverse() * world.table.global_transform; for q in _parts: q.transform = to
+	for q in _parts: q.global_transform = _now
 	world.table.lift(1.0 if held else smoothstep(0.0, 0.35, _k)); world.hero.away = _over
 
 # ------------------------------------------------------------------ the pointer

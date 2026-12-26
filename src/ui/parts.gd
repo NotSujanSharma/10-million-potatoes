@@ -496,18 +496,28 @@ class Shutter extends Control:
 
 ## The thread the clipboard hangs from, down from between the bulbs and the menu.
 class Twine extends Control:
+	const WIDE := 5.4        # its picture, one turn of two strands, laid end to end (tools/clipboard.py)
 	var clip: Clipboard
 	var night := false
 	var _t := 0.0
-	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var _jute: Texture2D = load("res://ui/twine.png")
+	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE; texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS; texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
 	func _process(dt: float) -> void: _t += dt; visible = clip.drop > 0.01; if visible: queue_redraw()
+	## A piece of it along the points of p, darker where it runs behind something.
+	func _cord(p: PackedVector2Array, wide: float, c: Color) -> void:
+		var run := 0.0; var turn := wide * 1.9
+		for i in p.size() - 1:
+			var d := p[i + 1] - p[i]; var l := d.length(); if l < 0.01: continue
+			var a := (d.orthogonal() / l + (p[i] - p[i - 1]).orthogonal().normalized()).normalized() if i > 0 else d.orthogonal() / l; var b := (d.orthogonal() / l + (p[i + 2] - p[i + 1]).orthogonal().normalized()).normalized() if i + 2 < p.size() else d.orthogonal() / l; var h := wide / 2.0
+			draw_primitive(PackedVector2Array([p[i] + a * h, p[i] - a * h, p[i + 1] - b * h, p[i + 1] + b * h]), PackedColorArray([c, c, c, c]), PackedVector2Array([Vector2(1, run), Vector2(0, run), Vector2(0, run + l / turn), Vector2(1, run + l / turn)]), _jute); run += l / turn
 	func _draw() -> void:
 		var a := clip.nail() - Vector2(0, 4); var b := clip.thread_end(); if clip.held or clip._k < 0.98: b.x += sin(_t * 1.7) * 3.0 * clip.drop      # nothing pulls it straight
-		var side := (b - a).orthogonal().normalized(); var c := Color("8d8478") if night else Color("d9ccb0"); var l := a.distance_to(b); var knot := b - (b - a).normalized() * minf(15.0, l)
-		draw_line(a, knot, Color(0.10, 0.07, 0.04, 0.75), 4.2, true); draw_line(a, knot, c, 2.6, true)
-		for i in int(l / 5.0): var p := a.lerp(knot, i * 5.0 / maxf(l, 1.0)); draw_line(p - side * 1.1, p + side * 1.1 + (b - a).normalized() * 2.2, c.darkened(0.35), 0.9, true)      # two strands, twisted
-		for s: float in [-1.0, 1.0]: draw_polyline(PackedVector2Array([knot, knot.lerp(b, 0.5) + side * 3.4 * s, b + side * 1.2 * s]), Color(0.10, 0.07, 0.04, 0.6), 3.0, true); draw_polyline(PackedVector2Array([knot, knot.lerp(b, 0.5) + side * 3.4 * s, b + side * 1.2 * s]), c, 1.8, true)
-		draw_circle(knot, 3.6, Color(0.10, 0.07, 0.04, 0.6), true, -1.0, true); draw_circle(knot, 2.9, c, true, -1.0, true)
+		var c := Color(0.62, 0.60, 0.62) if night else Color(1.0, 0.98, 0.94); var l := a.distance_to(b); var down := (b - a).normalized(); var side := down.orthogonal(); var knot := b - down * minf(17.0, l); var loop := func(s: float) -> PackedVector2Array:
+			var p := PackedVector2Array(); for i in 9: var t := i / 8.0; p.append(knot.lerp(b, t) + side * s * (sin(t * PI) * 3.6 + t * 1.0))
+			return p
+		_cord(loop.call(-1.0), WIDE * 0.74, c.darkened(0.42)); _cord(PackedVector2Array([a, knot]), WIDE, c); _cord(loop.call(1.0), WIDE * 0.74, c)      # through the hole from behind, and up again in front
+		_cord(PackedVector2Array([knot + side * 1.0, knot + side * 5.0 + down * 5.0, knot + side * 5.5 + down * 10.0]), WIDE * 0.62, c.darkened(0.12))      # the end that was left over
+		draw_circle(knot + down * 1.0, 4.6, Color(0.10, 0.07, 0.04, 0.35), true, -1.0, true); _cord(PackedVector2Array([knot + side * 3.6 - down * 2.4, knot - side * 3.6 + down * 0.4]), WIDE * 0.82, c); _cord(PackedVector2Array([knot + side * 3.4 + down * 1.2, knot - side * 3.4 + down * 3.8]), WIDE * 0.78, c.darkened(0.10))      # two turns of a knot
 
 ## A small square sign with one glyph on it.
 class SmallSign extends Button:

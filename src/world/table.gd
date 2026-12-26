@@ -48,9 +48,6 @@ func _dress(m: MeshInstance3D, n: String) -> void:
 		"bowl": s = _mat("enamel")
 		"plain": s = _mat("plain", {"badge": "badge_c"})
 		"ledge": s = _mat("wood", {"wood_c": "board_c", "wood_n": "board_n", "varnish": 1.0})
-		"hardboard": s = _mat("wood", {"wood_c": "hard_c", "wood_n": "hard_n", "varnish": 0.55})
-		"clip": s = _mat("metal", {"tone": Color("8f9496"), "worn": 0.42})
-		"sheets", "page", "labels": s = _mat("paper")
 		"oil": s = _mat("oil"); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.layers = 1
 		"raw", "peeled":
 			var skin := Color.html(Data.SPUDS.russet[4]); s = _mat("spuds", {"pared": n == "peeled", "skin": skin, "flesh": Color.html(Data.SPUDS.yukon[5]), "net": 1.0, "spots": 0.35, "waxy": 0.0})

@@ -237,7 +237,7 @@ def soil():
 CLIP = ("hardboard", "clip", "sheets", "page", "labels"); NEAR = ("steel", "plain", "bell", "ledge", "oil", "towel", "salt", "lid", "grains")
 def bake(objs, sheet):
     """white sky from everywhere, coloured surfaces: what is left is how much light reaches a spot, and what tint its neighbours give it.
-    The clipboard can be taken away and hung up. So whatever stands near it is measured without it, and itself without the others; alpha says how much of that light is left when it leans there."""
+    The clipboard can be taken away and hung up. So whatever stands near it is measured without it; alpha says how much of that light is left when it leans there. Its own light is traced by tools/clipboard.py."""
     sc = bpy.context.scene; sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = 24 if QUICK else 72; sc.cycles.use_denoising = False; sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 4; w = bpy.data.worlds.new("w"); sc.world = w; w.use_nodes = True; bg = next(n for n in w.node_tree.nodes if n.type == "BACKGROUND"); bg.inputs[0].default_value = (1, 1, 1, 1); bg.inputs[1].default_value = 1.; sc.render.bake.use_pass_direct = True; sc.render.bake.use_pass_indirect = True; sc.render.bake.use_pass_color = False; sc.render.bake.margin = 4
     def light(o):
         ca = o.data.color_attributes.get("Col") or o.data.color_attributes.new("Col", "FLOAT_COLOR", "CORNER"); o.data.color_attributes.active_color = ca; bpy.ops.object.select_all(action="DESELECT"); o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type="DIFFUSE", target="VERTEX_COLORS")
@@ -246,7 +246,7 @@ def bake(objs, sheet):
     every = [o for o in bpy.data.objects if o.type == "MESH"]; hide = lambda which: [setattr(o, "hide_render", o.name == "glass" or which(o.name)) for o in every]; lum = lambda c: c[:, :3] @ [.30, .59, .11]
     for o in objs:
         hide(lambda n: False); ca, c = light(o); a = np.ones(len(c))
-        if o.name in CLIP + NEAR: hide((lambda n: n not in CLIP) if o.name in CLIP else (lambda n: n in CLIP)); ca, bare = light(o); a = np.clip(lum(c) / np.maximum(lum(bare), .01), 0, 1); c = bare
+        if o.name in NEAR: hide(lambda n: n in CLIP); ca, bare = light(o); a = np.clip(lum(c) / np.maximum(lum(bare), .01), 0, 1); c = bare
         c[:, 3] = a; ca.data.foreach_set("color", c.astype(np.float32).ravel())
     hide(lambda n: False)
     say("vertex light done")
@@ -271,7 +271,7 @@ if __name__ == "__main__":
             "steel": st.build("steel", (.60, .61, .61), 40), "plain": pl.build("plain", (.10, .16, .13), 40), "bell": bell.build("bell", (.6, .42, .16), 50), "ledge": wd.build("ledge", COL["board"], 40), "oil": fo.build("oil", (.55, .30, .06)), "hardboard": hb.build("hardboard", (.27, .16, .09), 40), "clip": cs.build("clip", (.6, .6, .6), 50), "sheets": pp.build("sheets", (.74, .66, .50)), "page": pg.build("page", (.74, .66, .50)), "labels": lb.build("labels", (.66, .56, .38)), **{"lamp%d" % i: l.build("lamp%d" % i, (.5, .3, .1), 50) for i, l in enumerate(lamps)}}
     glass = gl.build("glass", (.9, .9, .9)); glass.hide_render = True
     slab = (("counter", ((-5.2, 8.2), (1.9, 6.5), .0006), (686, 236) if QUICK else (1372, 471)))
-    bake([o for n, o in objs.items() if n not in ("counter",)], [(*slab, "light_counter", False), (*slab, "light_bare", True), ("board", ((-1.65, 1.65), (3.25, 5.15), .1306), (256, 148) if QUICK else (768, 442), "light_board", False)])
+    bake([o for n, o in objs.items() if n not in ("counter", *CLIP)], [(*slab, "light_counter", False), (*slab, "light_bare", True), ("board", ((-1.65, 1.65), (3.25, 5.15), .1306), (256, 148) if QUICK else (768, 442), "light_board", False)])
     with open(os.path.join(ROOT, "shaders", "table", "spuds.gdshaderinc"), "w") as f:
         f.write("// Written by tools/table.py: where each potato in the bowl and the crate came to rest, and how it lies (quaternion).\nconst int SPUDS = %d;\nconst vec3 REST[%d] = vec3[%d](%s);\nconst vec4 LIE[%d] = vec4[%d](%s);\n" % (len(rows), len(rows), len(rows), ", ".join("vec3(%.4f, %.4f, %.4f)" % tuple(c) for c, _ in rows), len(rows), len(rows), ", ".join("vec4(%.4f, %.4f, %.4f, %.4f)" % q for _, q in rows)))
-    bpy.ops.object.select_all(action="SELECT"); bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "models", "table.glb"), export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_animations=False, export_texcoords=True, export_vertex_color="ACTIVE", export_materials="PLACEHOLDER"); say("written")
+    bpy.ops.object.select_all(action="SELECT"); [objs[n].select_set(False) for n in CLIP]; bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, "models", "table.glb"), export_format="GLB", use_selection=True, export_apply=True, export_yup=True, export_animations=False, export_texcoords=True, export_vertex_color="ACTIVE", export_materials="PLACEHOLDER"); say("written")
