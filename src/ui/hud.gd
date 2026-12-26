@@ -197,9 +197,10 @@ func _wire() -> void:
 # ------------------------------------------------------------------ construction
 func _build_left() -> void:
 	_left_col = Look.vbox(0)
+	_purse = Parts.Purse.new()
+	root.add_child(Parts.Corner.new(_purse))
 	root.add_child(_left_col)
 	_left_col.custom_minimum_size.x = LEFT
-	_purse = Parts.Purse.new()
 	_left_col.add_child(_purse)
 	var bar := Look.margin(22, 0, 0, 12); _left_col.add_child(bar); _frenzy = Parts.Meter.new(9); _frenzy.custom_minimum_size.x = 210; _frenzy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; _frenzy.bg = Color(Look.BOARD_LO, 0.82); bar.add_child(_frenzy)
 	_build_order()

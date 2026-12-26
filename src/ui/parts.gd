@@ -83,7 +83,20 @@ class Route extends Control:
 			draw_circle(c, 6.0, Look.BOARD_LO, true, -1.0, true)
 			draw_circle(c, 4.2, Look.CHIP if i <= stop else Look.LINE, true, -1.0, true)
 
-## Money and the three stages, written straight onto the scene: no board behind them, so nothing is covered.
+## The soft dark corner behind the money and the stages (shaders/corner.gdshader). It grows with what is written on it.
+class Corner extends ColorRect:
+	var purse: Purse
+	var _wide := 0.0
+	func _init(p: Purse) -> void:
+		purse = p; mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var m := ShaderMaterial.new(); m.shader = load("res://shaders/corner.gdshader"); m.set_shader_parameter("noise_tex", Look.noise); material = m
+	func _process(dt: float) -> void:
+		var need := maxf(560.0, purse.reach * 1.42)
+		_wide = need if _wide == 0.0 else lerpf(_wide, need, 1.0 - exp(-dt * 3.0))
+		var s := Vector2(_wide, purse.custom_minimum_size.y * 1.62)
+		if not size.is_equal_approx(s): size = s; (material as ShaderMaterial).set_shader_parameter("size", s)
+
+## Money and the three stages, written on nothing but a soft shadow in the corner (Corner), so the scene shows through.
 ## Whatever waits for a stage stands in line beside it: peeled potatoes for the fryer, cartons for the customers. The ring round a
 ## stage's sign is its speed next to the fastest one, or how far along you are where you still do the work yourself.
 class Purse extends Control:
@@ -96,6 +109,7 @@ class Purse extends Control:
 	var per_portion := ""
 	var portions := ""
 	var rows := [{}, {}, {}]   # kind, speed, share, slow, own, waiting, mine
+	var reach := 0.0           # how far to the right anything is written
 	var _t := 0.0
 	var _ring := [0.0, 0.0, 0.0]
 	var _line := [0.0, 0.0, 0.0]
@@ -114,9 +128,10 @@ class Purse extends Control:
 		queue_redraw()
 	static func _icons(n: float) -> float: return floorf(n + 0.001) if n < ROOM + 1.0 else ROOM + minf(5.0, floorf(log(n / ROOM) / log(10.0) * 2.5))
 	func _draw() -> void:
+		reach = 0.0
 		Look.write(self, Look.display, cash, Vector2(X, 56), 50, Look.TEXT, 0.0, 12)
 		var w := ceilf(Look.width(Look.display, cash, 50) / 12.0) * 12.0      # in steps, so that running figures do not push it about
-		Look.write(self, Look.bold, per_sec, Vector2(X + w + 10, 56), 23, Look.CHIP, 0.0, 8)
+		Look.write(self, Look.bold, per_sec, Vector2(X + w + 10, 56), 23, Look.CHIP, 0.0, 8); reach = X + w + 10 + Look.width(Look.bold, per_sec, 23)
 		var x := X + 1.0
 		x = _say(per_portion, x, 82, 18, Look.TEXT) + 7.0
 		x = _say("(" + portions + " per", x, 82, 17, Look.PAPER_LO) + 4.0
@@ -129,7 +144,7 @@ class Purse extends Control:
 	func _say(t: String, x: float, y: float, size_: int, c: Color, f: Font = null) -> float:
 		var fo: Font = f if f else Look.semi
 		Look.write(self, fo, t, Vector2(x, y), size_, c, 0.0, 7)
-		return x + Look.width(fo, t, size_)
+		reach = maxf(reach, x + Look.width(fo, t, size_)); return x + Look.width(fo, t, size_)
 	func _row(i: int, r: Dictionary, y: float) -> void:
 		var hot := Color("ff9070") if r.slow else Look.CHIP if r.own else Look.TEXT
 		var c := Vector2(X + 12, y + 13)
@@ -148,7 +163,7 @@ class Purse extends Control:
 		# the line of what waits
 		var pic := Look.tex("carton" if r.kind == "sell" else "spud_yukon")
 		var n := int(ceilf(_line[i] - 0.001))
-		x += 3.0
+		x += 3.0; reach = maxf(reach, x + n * 11.0)
 		for k in n:
 			var grow := clampf(_line[i] - k, 0.0, 1.0)
 			var yours: bool = k < r.mine
