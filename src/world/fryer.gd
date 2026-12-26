@@ -3,8 +3,8 @@ class_name Fryer extends Node3D
 ## potato leaps off the board, is cut into sticks in the air, drops into a basket, fries, and is tipped into cartons on the ledge.
 ## Fryer, ledge and oil stand in models/table.glb; the baskets, sticks and cartons that move come from models/fryer.glb (tools/fryer.py).
 
-const AT := Vector3(4.45, 0.5, 3.2)
-const LEDGE := Vector3(6.355, 1.032, 3.2)
+const AT := Vector3(5.12, 0.5, 2.84)       # as FRYER and LEDGE in tools/fryer.py
+const LEDGE := Vector3(7.025, 1.032, 2.84)
 const TANKS := [Vector3(-0.455, 0.985, 0.10), Vector3(0.455, 0.985, 0.10)]   # middle of a basket's rim while it is down
 const HANG := Vector3(0, 0.29, -0.035)     # from there up to the rail it drains on
 const POUR := Vector3(1.12, 1.88, -0.12)
@@ -59,7 +59,7 @@ func _ready() -> void:
 		if i < ROOM: c.global_position = _slot(i); c.rotation.y = [0.12, -0.08, 0.05, -0.14, 0.10, -0.04, 0.09, -0.11, 0.06, 0.13, -0.07][i]
 		_shelf.append(c)
 	kit.free()
-	_oil = table.parts.oil.material_override; _oil.set_shader_parameter("middle", Vector2(AT.x + TANKS[0].x, AT.x + TANKS[1].x))
+	_oil = table.parts.oil.material_override; _oil.set_shader_parameter("middle", Vector3(AT.x + TANKS[0].x, AT.x + TANKS[1].x, AT.z + TANKS[0].z))
 	for i in 4:
 		var m := StandardMaterial3D.new(); m.albedo_color = Color("2f6b3a") if i % 2 == 0 else Color("7a4a10"); m.roughness = 0.2; m.emission_enabled = true; m.emission = Color("46ff7a") if i % 2 == 0 else Color("ffa028"); m.emission_energy_multiplier = 0.0
 		table.parts["lamp%d" % i].material_override = m; _lamps.append(m)
@@ -132,14 +132,18 @@ func progress() -> float:
 	return k
 func screen_pos() -> Vector2: return cam.unproject_position(AT + Vector3(0, 1.1, 0))
 
-func _unhandled_input(e: InputEvent) -> void:      # a cook who shakes the basket gets golden fries sooner
-	if paused or not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
+func _basket_at(m: Vector2) -> int:      # which basket the mouse is on, -1 for none
 	for i in 2:
 		var c := cam.unproject_position(AT + TANKS[i]); var w := c.distance_to(cam.unproject_position(AT + TANKS[i] + Vector3(0.46, 0, 0)))
-		if absf(e.position.x - c.x) > w or e.position.y < c.y - w * 1.5 or e.position.y > c.y + w * 2.2: continue
-		get_viewport().set_input_as_handled(); var tk: Dictionary = _tanks[i]
-		if tk.state == 1 and Game.baskets[i][1] > LIFT + 0.05: Game.baskets[i][1] = maxf(LIFT, Game.baskets[i][1] - 0.4); tk.jolt = 1.0; _hit[i] = 0.0; Sfx.play("rattle", randf_range(1.0, 1.15), -7)
-		return
+		if absf(m.x - c.x) <= w and m.y >= c.y - w * 1.5 and m.y <= c.y + w * 2.2: return i
+	return -1
+func frying_at(m: Vector2) -> bool: var i := _basket_at(m); return i >= 0 and _tanks[i].state == 1      # it stands in front of the customers, so it gets the click (Crowd._over)
+
+func _unhandled_input(e: InputEvent) -> void:      # a cook who shakes the basket gets golden fries sooner
+	if paused or not (e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT): return
+	var i := _basket_at(e.position); if i < 0: return
+	get_viewport().set_input_as_handled(); var tk: Dictionary = _tanks[i]
+	if tk.state == 1 and Game.baskets[i][1] > LIFT + 0.05: Game.baskets[i][1] = maxf(LIFT, Game.baskets[i][1] - 0.4); tk.jolt = 1.0; _hit[i] = 0.0; Sfx.play("rattle", randf_range(1.0, 1.15), -7)
 
 # ------------------------------------------------------------------ every frame
 func _process(dt: float) -> void:

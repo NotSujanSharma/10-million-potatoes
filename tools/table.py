@@ -109,7 +109,7 @@ def heap(mesh, items, peeled, level, first):
     return rows
 
 # ------------------------------------------------------------------ the things themselves
-BOWL = np.array([-2.62, 0, 3.75]); CRATE = np.array([-3.93, 0, 3.02]); TURN = .075; SALT = np.array([1.97, 0, 2.82]); TOWEL = np.array([3.36, 0, 4.72])
+BOWL = np.array([-2.62, 0, 3.75]); CRATE = np.array([-3.93, 0, 3.02]); TURN = .075; SALT = np.array([1.97, 0, 2.82]); TOWEL = np.array([6.31, 0, 4.24])
 def bowl():
     inn = curve([(.0, .062), (.20, .064), (.335, .085), (.45, .16), (.545, .27), (.600, .385)], 7); rim = [(.612 + .024 * math.cos(a), .398 + .024 * math.sin(a)) for a in np.linspace(PI * .98, -PI * .62, 14)]; out = curve([(.606, .365), (.565, .268), (.470, .152), (.372, .066), (.352, .040), (.352, .006), (.335, .0), (.322, .010), (.318, .045), (.0, .048)], 5)
     V, F, UV = lathe((inn + rim + out)[::-1], 96, BOWL); a = UV[:, 0] * 2 * PI; k = sm(.2, .4, V[:, 1]); V[:, 0] += .004 * np.cos(2 * a + 1) * k; V[:, 1] += .0025 * np.cos(3 * a) * k; prof = np.array((inn + rim + out)[::-1]); part = np.repeat([1. if len(out) <= i < len(out) + len(rim) else (.5 if i >= len(out) + len(rim) else 0.) for i in range(len(prof))], 97)
@@ -202,7 +202,7 @@ def towel():
     crease = .010 * np.exp(-np.abs(wx) / .022) + .007 * np.exp(-np.abs(wx - .36) / .02) - .006 * np.exp(-np.abs(wx + .37) / .02); soft = .024 * (smooth_noise(np.stack([x, x * 0, z], 1), 9, 1.3) + .6) + .004 * smooth_noise(np.stack([x, x * 0, z], 1), 19, 5.)
     X[:, 1] += (ruck + crease + soft) * up ** 1.2 * (.35 + .65 * sm(-.49, -.30, z)) + .05 * up ** 2 * np.clip((x - .42) / .30, 0, 1) ** 2 * np.clip((z - .15) / .33, 0, 1) ** 2      # and one corner that will not lie down
     n1, n2 = (smooth_noise(np.stack([x, x * 0, z], 1), q, .9) for q in (31, 32)); X[:, 0] += .014 * n1; X[:, 2] += .014 * n2
-    F = np.array(grid(nt, ns)); fn = np.cross(X[F[:, 1]] - X[F[:, 0]], X[F[:, 3]] - X[F[:, 0]]); N = np.zeros_like(X); [np.add.at(N, F[:, i], fn) for i in range(4)]; N = unit(N); UV = np.stack([np.tile(np.linspace(0, W, nt), ns), np.repeat(s, nt)], 1); m = Mesh(); R = rot((0, 1, 0), -.22); h = .0045; tr = lambda q: q @ R.T + TOWEL; tag = lambda v: np.stack([np.full(len(v), v), np.zeros(len(v))], 1) if False else (v, 0)
+    F = np.array(grid(nt, ns)); fn = np.cross(X[F[:, 1]] - X[F[:, 0]], X[F[:, 3]] - X[F[:, 0]]); N = np.zeros_like(X); [np.add.at(N, F[:, i], fn) for i in range(4)]; N = unit(N); UV = np.stack([np.tile(np.linspace(0, W, nt), ns), np.repeat(s, nt)], 1); m = Mesh(); R = rot((0, 1, 0), -.07); h = .0045; tr = lambda q: q @ R.T + TOWEL; tag = lambda v: np.stack([np.full(len(v), v), np.zeros(len(v))], 1) if False else (v, 0)
     m.add(tr(X + N * h), F, UV, (0, 0)); m.add(tr(X - N * h), F[:, ::-1], UV, (0, 0)); ring = np.concatenate([np.arange(nt), np.arange(1, ns) * nt + nt - 1, (ns - 1) * nt + np.arange(nt - 2, -1, -1), np.arange(ns - 2, -1, -1) * nt]); E = np.concatenate([tr(X + N * h)[ring], tr(X - N * h)[ring]]); m.add(E, grid(len(ring), 2), np.concatenate([UV[ring]] * 2), (1, 0)); return m
 def board():
     L, D, H, b = 3.3, 1.9, .13, .030; hole, hr = (1.44, 0.), .095; m = Mesh(); sg = 48                                         # rounded slab with a real hanging hole
