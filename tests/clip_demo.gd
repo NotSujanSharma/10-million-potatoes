@@ -44,87 +44,81 @@ class Sheet extends Control:
 			"all": return "+%d%% speed" % roundi((d.value - 1.0) * 100.0)
 		return "new skill"
 
-## The sheet on the counter: one line of machines on the left, upgrades on the right.
+## The sheet on the counter: four tabs, one line for each thing, as large as there is room for.
 class Small extends Sheet:
-	const S := Vector2(1080, 620)
-	const STAGE := ["stage_spud", "stage_raw", "stage_carton"]
-	const WORDS := ["Peeling", "Frying", "Selling"]
+	const S := Vector2(1242, 713)
+	const STAGE := ["stage_spud", "stage_raw", "stage_carton", "ketchup"]
+	const WORDS := ["Peeling", "Frying", "Selling", "Upgrades"]
 	var kind := 0
+	func rule(y: float, a: float, x0 := 26.0, x1 := S.x - 26.0) -> void: draw_line(Vector2(x0, y), Vector2(x1, y), Color(0.42, 0.27, 0.12, a), 2.5)
 	func _draw() -> void:
-		spots = []; draw_rect(Rect2(Vector2.ZERO, S), PAPER)
-		for i in 9: draw_line(Vector2(18, 92 + i * 64), Vector2(S.x - 18, 92 + i * 64), Color(0.45, 0.30, 0.14, 0.20), 2.0)
-		draw_line(Vector2(636, 22), Vector2(636, S.y - 18), Color(0.45, 0.30, 0.14, 0.35), 2.0)
-		for k in 3:
-			var q := Rect2(16 + k * 82, 10, 78, 74); spot(q, func() -> void: kind = k; Sfx.play("click"); queue_redraw(), k != kind); var on := k == kind
-			if on: draw_rect(Rect2(q.position.x + 6, 82, 66, 7), RED)
-			draw_texture_rect(load("res://ui/%s.webp" % STAGE[k]), Rect2(q.get_center() - Vector2(31, 33), Vector2(62, 62)), false, Color.WHITE if on else Color(1, 1, 1, 0.50))
-			if not on and line(k).any(can): draw_circle(q.position + Vector2(70, 13), 8.0, RED, true, -1.0, true)
-		for h: Array in [["each/s", 366.0], ["total/s", 482.0], ["price", 622.0]]: say(Look.semi, h[0], h[1], 74, 28, SOFT, 1.0)
-		say(Look.display, "Upgrades", 660, 72, 34, INK)
-		var l := line(kind)
+		spots = []; draw_rect(Rect2(Vector2.ZERO, S), PAPER); var x := 24.0
+		for k in 4:      # the open one says what it is
+			var on := k == kind; var w := 118.0 + (Look.width(Look.display, WORDS[k], 46) + 14.0 if on else 0.0); var q := Rect2(x, 34, w, 92); x += w + 10.0
+			if on: var b := StyleBoxFlat.new(); b.bg_color = Color(0.45, 0.24, 0.06, 0.16); b.corner_radius_top_left = 16; b.corner_radius_top_right = 16; draw_style_box(b, q); draw_rect(Rect2(q.position.x, 121, w, 8), RED); say(Look.display, WORDS[k], q.position.x + 106, 96, 46, INK)
+			spot(q, func() -> void: kind = k; Sfx.play("click"); queue_redraw(), not on)
+			var t: Texture2D = Look.tex("ketchup") if k == 3 else load("res://ui/%s.webp" % STAGE[k]); draw_texture_rect(t, Rect2(q.position + Vector2(17, 4), Vector2(82, 82)), false, Color.WHITE if on else Color(1, 1, 1, 0.80))
+			if not on and (ups() if k == 3 else line(k)).any(can): draw_circle(q.position + Vector2(104, 16), 11.0, RED, true, -1.0, true)
+		rule(126, 0.45); var l: Array = ups().slice(0, 8) if kind == 3 else line(kind); var top := 162.0; var h := clampf((S.y - top - 12.0) / maxf(1.0, l.size()), 66.0, 116.0); var z := h / 66.0; var f := roundi(36.0 * minf(z, 1.30)); var g := roundi(43.0 * minf(z, 1.28))
+		if kind < 3: for c: Array in [["each /s", 775.0], ["total /s", 985.0], ["price", 1214.0]]: say(Look.semi, c[0], c[1], 156, 28, SOFT, 1.0)
+		else: say(Look.semi, "what it does", 610, 156, 28, SOFT); say(Look.semi, "price", 1214, 156, 28, SOFT, 1.0)
 		for i in l.size():
-			var id: String = l[i]; var y := 92.0 + i * 64.0; var ok := can(id); var ink := INK if ok else SOFT; var o: int = Game.owned[id]; var u := Game.unit_rate(id)
-			spot(Rect2(14, y + 2, 616, 60), buy.bind(id)); pic(Look.tex(id), Vector2(54, y + 32), 62, ok or o > 0); if o > 0: say(Look.bold, "×%d" % o, 92, y + 44, 33, ink)
-			say(Look.bold, "+" + sp(u), 366, y + 45, 38, ink, 1.0); say(Look.semi, sp(u * o) if o > 0 else "–", 482, y + 45, 38, Color(ink, 0.72 * ink.a), 1.0); say(Look.bold, "$" + Game.num(price(id)), 622, y + 45, 38, RED if ok else SOFT, 1.0)
-		l = ups()
-		for i in mini(l.size(), 8):
-			var id: String = l[i]; var y := 92.0 + i * 64.0; var ok := can(id); spot(Rect2(644, y + 2, 424, 60), buy.bind(id)); pic(Look.tex(Data.upgrades()[id].icon), Vector2(680, y + 32), 60, ok)
-			say(Look.semi, effect(id), 718, y + 44, 35, INK if ok else SOFT); say(Look.bold, "$" + Game.num(price(id)), 1062, y + 45, 38, RED if ok else SOFT, 1.0)
+			var id: String = l[i]; var y := top + i * h; var mid := y + h / 2.0; var ok := can(id); var ink := INK if ok else SOFT; var o: int = Game.owned.get(id, 0); spot(Rect2(16, y, S.x - 32, h), buy.bind(id)); if i: rule(y, 0.20)
+			pic(Look.tex(id if kind < 3 else str(Data.upgrades()[id].icon)), Vector2(72, mid), h * 0.96, ok or o > 0); say(Look.display, "$" + Game.num(price(id)), 1214, mid + g * 0.36, g, RED if ok else SOFT, 1.0)
+			if kind == 3: fit(Data.upgrades()[id].name, 132, mid, f, 455.0, ink); say(Look.bold, whom(id), 610, mid + f * 0.35, f + 2, ink); continue
+			var u := Game.unit_rate(id); fit(Data.BUILDINGS[id][1], 132, mid, f, 495.0, ink); if o > 0: say(Look.bold, "×%d" % o, 126, mid + h * 0.42, roundi(27.0 * minf(z, 1.4)), INK, 1.0)
+			say(Look.bold, "+" + sp(u), 775, mid + g * 0.35, g, ink, 1.0); if o > 0: say(Look.semi, sp(u * o), 985, mid + g * 0.35, g, Color(ink, 0.80 * ink.a), 1.0)
+	func fit(t: String, x: float, mid: float, f: int, room: float, k: Color) -> void:
+		while f > 20 and Look.width(Look.semi, t, f) > room: f -= 1
+		say(Look.semi, t, x, mid + f * 0.35, f, k)
+	func whom(id: String) -> String:
+		var d: Dictionary = Data.upgrades()[id]; return Data.BUILDINGS[d.need[0]][1] + " ×2" if d.type == "building" and d.need.size() else effect(id)
 
-## The clipboard itself, on the counter.
+## The clipboard that leans on the fryer: the parts of models/table.glb that tools/clipboard.py made.
 class Clip extends Node3D:
 	signal lifted
-	const SIZE := Vector2(2.72, 1.80)
-	const LEAF := Vector2(2.52, 1.447)
-	const LEAN := 28.0
+	const LEAN := 32.0         # as in tools/clipboard.py
+	const TURN := -2.5
+	const SIZE := Vector2(3.20, 1.98)
+	const LEAF := Vector2(2.96, 1.70)
+	const LEAF_Z := 0.085
+	const AT := Vector3(3.46, 0.0, 0.0)
 	var main: Node
 	var sheet := Small.new()
 	var _vp := SubViewport.new()
-	var _leaf := MeshInstance3D.new()
+	var _leaf := Node3D.new()      # stands in the middle of the page and lies as it does
+	var _things: Array[Node3D] = []
 	var _t := 0.0
 	var _rise := 0.0
 	var _over := false
 	func _init(m: Node) -> void: main = m
 	func _ready() -> void:
-		position = Vector3(3.05, 0.5, 4.31); rotation = Vector3(deg_to_rad(LEAN), deg_to_rad(-1.0), 0); position.y += sin(deg_to_rad(LEAN)) * SIZE.y / 2.0 + 0.01
+		var tab: Table = main.world.table; for n: String in ["hardboard", "clip", "sheets", "page"]: _things.append(tab.parts[n])
+		var b := Basis(Vector3.UP, deg_to_rad(TURN)) * Basis(Vector3.RIGHT, deg_to_rad(LEAN)); var n := b.y; var c := Fryer.AT - Vector3(0, 0.5, 0) + Vector3(-0.975 + 0.022, 0.930, 0.725 - 0.012); var t := 0.018
+		var p := Vector3(AT.x, sin(deg_to_rad(LEAN)) * SIZE.y / 2.0 + cos(deg_to_rad(LEAN)) * t, 0.0); p.z = c.z + (t + n.x * (c.x - p.x) + n.y * (c.y - p.y)) / n.z; transform = Transform3D(b, p + tab.position)
+		add_child(_leaf); _leaf.position = Vector3(0, t + 0.022, LEAF_Z)
 		_vp.size = Vector2i(Small.S); _vp.disable_3d = true; _vp.msaa_2d = Viewport.MSAA_4X; _vp.render_target_update_mode = SubViewport.UPDATE_ALWAYS; add_child(_vp); sheet.size = Small.S; _vp.add_child(sheet)
-		var tab: Table = main.world.table
-		var wood := MeshInstance3D.new(); wood.mesh = _slab(SIZE, 0.05, 0.09); var m: ShaderMaterial = (tab.parts.ledge as MeshInstance3D).material_override.duplicate(); wood.material_override = m; wood.layers = 3; add_child(wood)
-		var foot := MeshInstance3D.new(); var fb := BoxMesh.new(); fb.size = Vector3(2.0, 0.62, 0.05); foot.mesh = fb; foot.position = Vector3(0, -0.30, -SIZE.y / 2 + 0.24); foot.material_override = m; add_child(foot)
-		for i in 3:      # a few sheets, not quite straight
-			var n := _leaf if i == 2 else MeshInstance3D.new(); var pl := PlaneMesh.new(); pl.size = LEAF; n.mesh = pl; n.position = Vector3(0, 0.029 + i * 0.004, 0.12); n.rotation.y = [0.013, -0.009, 0.0][i]; add_child(n)
-			var s := ShaderMaterial.new(); s.shader = Shader.new(); s.shader.code = PRINT; s.set_shader_parameter("page", _vp.get_texture() if i == 2 else null); s.set_shader_parameter("blank", i < 2); n.material_override = s
-		var steel: Material = (tab.parts.steel as MeshInstance3D).material_override
-		for b: Array in [[Vector3(0.92, 0.035, 0.20), Vector3(0, 0.055, -0.77)], [Vector3(0.70, 0.09, 0.09), Vector3(0, 0.10, -0.84)]]: var q := MeshInstance3D.new(); var bm := BoxMesh.new(); bm.size = b[0]; q.mesh = bm; q.position = b[1]; q.material_override = steel; q.layers = 3; add_child(q)
-		var roll := MeshInstance3D.new(); var cy := CylinderMesh.new(); cy.top_radius = 0.045; cy.bottom_radius = 0.045; cy.height = 0.98; roll.mesh = cy; roll.rotation.z = PI / 2; roll.position = Vector3(0, 0.075, -0.675); roll.material_override = steel; roll.layers = 3; add_child(roll)
-	func _slab(s: Vector2, h: float, r: float) -> ArrayMesh:
-		var pts: Array[Vector2] = []
-		for c in 4:
-			for i in 9: var a := (c + i / 8.0) * PI / 2; pts.append(Vector2((s.x / 2 - r) * [1, -1, -1, 1][c], (s.y / 2 - r) * [1, 1, -1, -1][c]) + Vector2(cos(a), sin(a)) * r)
-		var st := SurfaceTool.new(); st.begin(Mesh.PRIMITIVE_TRIANGLES); st.set_color(Color(0.62, 0.62, 0.62)); var put := func(p: Vector2, y: float, n: Vector3) -> void: st.set_normal(n); st.set_uv(Vector2(0.17 + 0.60 * (p.x / s.x + 0.5), 0.22 + 0.44 * (p.y / s.y + 0.5))); st.add_vertex(Vector3(p.x, y, p.y))
-		for i in pts.size():
-			var a := pts[i]; var b := pts[(i + 1) % pts.size()]; for p: Vector2 in [Vector2.ZERO, a, b]: put.call(p, h / 2, Vector3.UP)
-			var n2 := ((a + b) / 2).normalized(); var n := Vector3(n2.x, 0, n2.y); for e: Array in [[a, 1], [a, -1], [b, 1], [b, 1], [a, -1], [b, -1]]: put.call(e[0], h / 2 * e[1], n)
-		st.generate_tangents(); return st.commit()
+		var m: ShaderMaterial = (tab.parts.page as MeshInstance3D).material_override; m.set_shader_parameter("page", _vp.get_texture()); m.set_shader_parameter("printed", true); visibility_changed.connect(func() -> void: for q in _things: q.visible = visible)
 	## Where on the sheet the pointer is, and whether it is on the clipboard at all.
 	func at(m: Vector2) -> Array:
 		var cam: Camera3D = main.world.cam; var inv := _leaf.global_transform.affine_inverse(); var o := inv * cam.global_position; var d := inv.basis * World.ray(cam, m)
 		if absf(d.y) < 0.001: return [false, Vector2.ZERO]
-		var p := o - d * (o.y / d.y); return [absf(p.x) < SIZE.x / 2 and p.z > -SIZE.y / 2 - 0.14 and p.z < SIZE.y / 2 - 0.1, Vector2(p.x / LEAF.x + 0.5, p.z / LEAF.y + 0.5) * Small.S]
+		var p := o - d * (o.y / d.y); return [absf(p.x) < SIZE.x / 2 and p.z > -SIZE.y / 2 - LEAF_Z - 0.06 and p.z < SIZE.y / 2 - LEAF_Z, Vector2(p.x / LEAF.x + 0.5, p.z / LEAF.y + 0.5) * Small.S]
 	func free_() -> bool: return visible and main.hud.title == null and not main.hud.modals.is_open()
 	func _unhandled_input(e: InputEvent) -> void:
 		if not free_(): return
 		if e is InputEventMouseMotion:
-			var h := at(e.position); sheet.mouse = h[1] if h[0] else Vector2(-999, -999); _over = h[0] and h[1].y < 0.0
-			if h[0]: Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND)
-			elif Input.get_current_cursor_shape() == Input.CURSOR_POINTING_HAND: Input.set_default_cursor_shape(Input.CURSOR_ARROW)
+			var h := at(e.position); var was := _over; _over = h[0]; sheet.mouse = h[1] if h[0] else Vector2(-999, -999)
+			if _over != was: Input.set_default_cursor_shape(Input.CURSOR_POINTING_HAND if _over else Input.CURSOR_ARROW)
 		elif e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			var h := at(e.position); if not h[0]: return
 			get_viewport().set_input_as_handled(); if not sheet.press(h[1]): lifted.emit()
 	func _process(dt: float) -> void:
 		_t += dt; if _t > 0.05: _t = 0.0; sheet.queue_redraw()
-		_rise = move_toward(_rise, 1.0 if _over else 0.0, dt * 6.0); rotation.x = deg_to_rad(LEAN + 2.5 * _rise)
-	const PRINT := "shader_type spatial;\n#include \"res://shaders/table/table.gdshaderinc\"\nuniform sampler2D page : source_color, repeat_disable, filter_linear; uniform bool blank = false;\nvoid vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; }\nvoid fragment() {\n	vec3 c = vec3(0.79, 0.69, 0.49);\n	if (!blank) { c = vec3(0.0); vec2 dx = dFdx(UV), dy = dFdy(UV); for (int i = 0; i < 4; i++) for (int j = 0; j < 4; j++) c += texture(page, UV + dx * (float(i) - 1.5) * 0.23 + dy * (float(j) - 1.5) * 0.23).rgb; c /= 16.0; }\n	ALBEDO = c * vec3(0.42, 0.38, 0.32); ROUGHNESS = 0.95; SPECULAR = 0.15; EMISSION = c * vec3(0.36, 0.33, 0.265); v_sss = 0.0;\n	IN_THE_YARD(0.9, 1.0)\n}\n"
+		var hero: Hero = main.world.hero; if _over and not hero._down: hero._mouse = hero.screen_pos() + Vector2(-170, -190)      # the peeler waits by the potato while you read
+		# with the pointer on the clip it tips towards you, as if a hand took hold of it
+		var on := _over and sheet.mouse.y < 40.0; var to := move_toward(_rise, 1.0 if on else 0.0, dt * 6.0); if to == _rise: return
+		_rise = to; var foot := Transform3D(transform.basis, transform * Vector3(0, -0.018, SIZE.y / 2.0) - main.world.table.position); var tip := foot * Transform3D(Basis(Vector3.RIGHT, deg_to_rad(2.2 * smoothstep(0.0, 1.0, _rise))), Vector3.ZERO) * foot.affine_inverse(); for q in _things: q.transform = tip
 
 ## Picked up: the whole shop on one big sheet, with the other sheets behind it.
 class Big extends Sheet:
@@ -135,7 +129,7 @@ class Big extends Sheet:
 	var k := 0.0
 	var _tw: Tween
 	var _from := Vector2(1040, 800)
-	var _wood: Texture2D = load("res://shaders/table/board_c.png")
+	var _wood: Texture2D = load("res://shaders/table/hard_c.png")
 	var _pins: Array = []
 	func _init(m: Node) -> void: super(); main = m; visible = false; mouse_filter = Control.MOUSE_FILTER_STOP; set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); for i in Data.ACHIEVEMENTS.size(): _pins.append(Parts.Pin.new(i))
 	func _exit_tree() -> void: for p in _pins: p.free()
@@ -154,7 +148,7 @@ class Big extends Sheet:
 		draw_rect(Rect2(Vector2.ZERO, size), Color(0.02, 0.015, 0.01, 0.58 * k)); draw_set_transform_matrix(_xf()); spots = []
 		for i in 4:      # dividers that stick out on the right
 			var q := Rect2(S.x - 30, 120 + i * 128, 62, 118); var on := i == page; round_(q, PAPER if on else Color("c9b48a"), 10, 8); draw_set_transform_matrix(_xf() * Transform2D(PI / 2, q.position + Vector2(45, q.size.y / 2))); say(Look.display, TABS[i], 0, 6, 19, RED if on else INK, 0.5); draw_set_transform_matrix(_xf()); spot(q, func() -> void: page = i; Sfx.play("click"), not on)
-		round_(Rect2(Vector2.ZERO, S), Color("5e3a1c"), 22, 26); draw_texture_rect_region(_wood, Rect2(10, 10, S.x - 20, S.y - 20), Rect2(Vector2(20, 60), Vector2(_wood.get_size().x - 40, _wood.get_size().y * 0.8)), Color(0.86, 0.72, 0.58))
+		round_(Rect2(Vector2.ZERO, S), Color("4a3020"), 22, 26); draw_texture_rect_region(_wood, Rect2(10, 10, S.x - 20, S.y - 20), Rect2(Vector2(24, 24), _wood.get_size() - Vector2(48, 48)))
 		draw_set_transform_matrix(_xf() * Transform2D(-0.006, Vector2(2, 6))); round_(Rect2(26, 40, S.x - 52, S.y - 62), Color("d8c79f"), 3, 8); draw_set_transform_matrix(_xf()); round_(Rect2(26, 40, S.x - 52, S.y - 62), PAPER, 3, 6)
 		[shop, franchise, dex, awards][page].call()
 		round_(Rect2(S.x / 2 - 150, 6, 300, 44), Color("8f979a"), 9, 9); round_(Rect2(S.x / 2 - 146, 9, 292, 18), Color("c9d0d2"), 7); round_(Rect2(S.x / 2 - 60, -16, 120, 34), Color("a7afb2"), 12, 5); draw_circle(Vector2(S.x / 2, 0), 7, Color("3a332c"), true, -1.0, true)
@@ -213,7 +207,7 @@ func shot(j: String) -> void:
 	if p[0] == "test": await check(); return
 	if p[0] != "c": await super(j); return
 	var e := int(p[1]); state(e); if e >= 2: Game.earn(3e7); Game.spud_points = 7; Game.cash = [77.0, 1100.0, 3.2e4, 1.68e5, 2e6, 5e7, 3e8][e]
-	await wait(50); clip.sheet.mouse = Vector2(300, 190); await wait(8); await snap(j)
+	await wait(50); clip.sheet.kind = 0; clip._over = true; clip.sheet.mouse = Vector2(400, 330); await wait(8); await snap(j); clip.sheet.kind = 3; await wait(8); await snap(j + ":ups"); clip.sheet.kind = 0
 	if p.size() > 2:
 		pick_up(); await wait(4); await snap(j + ":mid"); await wait(40)
 		for q in 4: big.page = q; await wait(5); await snap(j + ":" + str(q))
@@ -221,16 +215,17 @@ func shot(j: String) -> void:
 
 ## Where on the screen a spot of the small sheet is.
 func seen(at: Vector2) -> Vector2: return main.world.cam.unproject_position(clip._leaf.global_transform * Vector3((at.x / Small.S.x - 0.5) * Clip.LEAF.x, 0, (at.y / Small.S.y - 0.5) * Clip.LEAF.y))
+func tab_at(k: int) -> Vector2: var q: Rect2 = clip.sheet.spots[k][0]; return seen(q.get_center())
 func push(at: Vector2, down: bool) -> void: var e := InputEventMouseButton.new(); e.button_index = MOUSE_BUTTON_LEFT; e.pressed = down; e.position = at; e.global_position = at; get_viewport().push_input(e, true)
 func tap(at: Vector2) -> void: push(at, true); await wait(3); push(at, false); await wait(6)
 func say_(good: bool, t: String) -> void: print("SHOT %s %s" % ["ok  " if good else "FAIL", t])
 func check() -> void:
-	state(1); Game.cash = 1e5; await wait(40); var n: int = Game.owned.timmy; await tap(seen(Vector2(300, 124))); say_(Game.owned.timmy == n + 1, "a click on Timmy's line hires one")
-	var u: int = Game.ups.size(); await tap(seen(Vector2(850, 124))); say_(Game.ups.size() == u + 1, "a click on an upgrade buys it")
-	await tap(seen(Vector2(56 + 82, 46))); say_(clip.sheet.kind == 1, "the fries open the frying sheet"); n = Game.owned.pan; await tap(seen(Vector2(300, 124))); say_(Game.owned.pan == n + 1, "and the pan can be bought there")
+	state(1); Game.cash = 1e5; await wait(40); var n: int = Game.owned.timmy; await tap(seen(Vector2(400, 230))); say_(Game.owned.timmy == n + 1, "a click on Timmy's line hires one")
+	var u: int = Game.ups.size(); await tap(tab_at(3)); say_(clip.sheet.kind == 3, "the ketchup opens the upgrades"); await tap(seen(Vector2(800, 230))); say_(Game.ups.size() == u + 1, "a click on an upgrade buys it")
+	await tap(tab_at(1)); say_(clip.sheet.kind == 1, "the fries open the frying sheet"); n = Game.owned.pan; await tap(seen(Vector2(400, 230))); say_(Game.owned.pan == n + 1, "and the pan can be bought there")
 	var had: String = str(Game.owned) + str(Game.ups); push(main.world.hero.screen_pos(), true); await wait(2)
-	for i in 40: var e := InputEventMouseMotion.new(); e.position = main.world.hero.screen_pos().lerp(seen(Vector2(900, 400)), i / 39.0); e.global_position = e.position; e.button_mask = MOUSE_BUTTON_MASK_LEFT; get_viewport().push_input(e, true); await wait(1)
-	push(seen(Vector2(900, 400)), false); await wait(5); say_(had == str(Game.owned) + str(Game.ups) and not big.visible, "a peeling stroke that slides over it buys nothing")
-	await tap(seen(Vector2(540, -45))); await wait(40); say_(big.visible and big.k > 0.99 and not clip.visible, "a click on the clip picks it up")
+	for i in 40: var e := InputEventMouseMotion.new(); e.position = main.world.hero.screen_pos().lerp(seen(Vector2(900, 500)), i / 39.0); e.global_position = e.position; e.button_mask = MOUSE_BUTTON_MASK_LEFT; get_viewport().push_input(e, true); await wait(1)
+	push(seen(Vector2(900, 500)), false); await wait(5); say_(had == str(Game.owned) + str(Game.ups) and not big.visible, "a peeling stroke that slides over it buys nothing")
+	await tap(seen(Vector2(621, -40))); await wait(40); say_(big.visible and big.k > 0.99 and not clip.visible, "a click on the clip picks it up")
 	n = Game.owned.timmy; await tap(big._xf() * Vector2(150, 150)); say_(Game.owned.timmy == n + 1, "buying works on the big one"); await tap(big._xf() * Vector2(big.S.x + 15, 300)); say_(big.page == 1, "its tabs turn the page")
 	await tap(big._xf() * Vector2(big.S.x - 55, 71)); await wait(40); say_(not big.visible and clip.visible, "the cross puts it down")
