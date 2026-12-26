@@ -141,6 +141,7 @@ func cheer(secs: float) -> void:
 	for i in range(1, _q.size()): if _q[i].there(): _q[i].hop = 0.5; _q[i].gaze_to = Vector2(-0.5, 0.0); _q[i].gaze_t = 1.6
 
 func _over(at: Vector2) -> bool:      # the customer in front, their bubble, the cartons and the bell
+	if fryer.frying_at(at): return false
 	var foot := cam.unproject_position(SPOTS[0] + Vector3(0, 0.3, 0)); var top := wish_pos(); var w := absf(foot.y - top.y) * 0.24
 	if Rect2(top.x - w, top.y - 100.0, w * 2.0, foot.y - top.y + 100.0).has_point(at): return true
 	var a := cam.unproject_position(Fryer.LEDGE + Vector3(-0.86, 0.60, -0.64)); var b := cam.unproject_position(Fryer.LEDGE + Vector3(0.88, -0.45, 0.76)); return Rect2(a, b - a).has_point(at)

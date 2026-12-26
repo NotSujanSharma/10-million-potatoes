@@ -61,7 +61,10 @@ var flyers: Array = []
 var shake := 0.0
 var cam_base: Transform3D
 var aside := 0.0             # pixels on the right that the shop covers: the whole picture shrinks to fit beside it
-var _see := 49.5
+const SEE := 52.0            # how wide the camera looks, in degrees from top to bottom
+const SEE_MORE := 1.0        # and how much wider with every new terrace
+const SEE_MOON := 58.5       # the Earth has to be in the picture
+var _see := SEE
 var t := 0.0
 var coins: CPUParticles3D
 var confetti: CPUParticles3D
@@ -95,7 +98,7 @@ func _ready() -> void:
 
 func _build_camera() -> void:
 	cam = Camera3D.new()
-	cam.fov = 49.5
+	cam.fov = SEE
 	cam.far = 120
 	add_child(cam)
 	cam.position = Vector3(1.65, 5.35, 9.75)      # left of the middle the potato, right of it the fryer and the customers
@@ -505,8 +508,7 @@ func _process(dt: float) -> void:
 	var sway := Vector3(sin(t * 0.31) * 0.05, sin(t * 0.43) * 0.03, 0)
 	var rows := 0.0
 	for r in range(1, ROWS): rows += float(terraces[r].visible)
-	if era == 5: rows = maxf(rows, 3.0)      # the Earth has to be in the picture
-	var see := 49.5 + rows * 3.0; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
+	var see := SEE + rows * SEE_MORE if era != 5 else SEE_MOON; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
 	see = rad_to_deg(2.0 * atan(tan(deg_to_rad(see) / 2.0) * slim))      # on a squarer screen the fryer and the queue still fit
 	_see = lerpf(_see, see, 1.0 - exp(-dt * 1.5)) if absf(slim - _slim) < 0.01 else see; _slim = slim   # pull back gently as the business grows, but fit a new window at once
 	_frame(vs)

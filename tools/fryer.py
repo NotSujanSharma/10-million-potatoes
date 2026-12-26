@@ -5,7 +5,7 @@ Same coordinates as tools/table.py: Godot's, y up, from the middle of the counte
 import math, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from table import Mesh, lathe, curve, beam, grid, rot, unit, PI
-FRYER = np.array([4.45, 0, 3.2]); LEDGE = np.array([6.355, 0, 3.2]); TOP = (1.69, 1.45)     # width and depth of the serving counter
+FRYER = np.array([5.12, 0, 2.84]); LEDGE = np.array([7.025, 0, 2.84]); TOP = (1.69, 1.45)     # width and depth of the serving counter
 TANKS = (-.455, .455); TANK = (.78, .98, .10); OIL = .80      # tank width, depth, shift to the front; oil level
 BLACK, WHITE, RED, GREEN, LABEL = range(5)                                               # paints of shaders/table/plain.gdshader
 
@@ -62,7 +62,7 @@ def body():
     turned(st, [(0, 0), (.046, 0), (.046, .012), (.028, .018), (.028, .075), (.036, .080), (.036, .110), (0, .110)], 20, at + [0, .265, f], "z"); tube(st, np.array(curve([(0, .265, f + .09), (0, .225, f + .10), (0, .175, f + .10)], 4)) + at, .021, 10); tube(pl, np.array([(0, .30, f + .095), (.03, .345, f + .10), (.085, .372, f + .105)]) + at, .013, 8, RED)
     for x in (-1, 1):
         for zf in (-1, 1): turned(pl, [(0, 0), (.060, 0), (.066, .010), (.058, .06), (0, .06)], 20, at + [x * (W / 2 - .15), 0, zf * (D / 2 - .15)], "y", BLACK)
-    tube(pl, np.array(curve([(-.80, .10, -.70), (-.95, .06, -.82), (-1.12, .024, -.88), (-1.30, .022, -.98), (-1.36, .022, -1.12), (-1.36, .018, -1.26), (-1.36, -.10, -1.31), (-1.36, -.45, -1.30)], 6)) + at, .020, 8, BLACK)
+    tube(pl, np.array(curve([(-.80, .10, -.70), (-.95, .06, -.74), (-1.12, .024, -.73), (-1.28, .022, -.74), (-1.36, .022, -.80), (-1.37, .020, -.89), (-1.37, -.10, -.95), (-1.37, -.45, -.94)], 6)) + at, .020, 8, BLACK)
     # ledge: painted boards, a varnished top, a bell
     w, d, h = *TOP, .50; L = LEDGE; rbox(pl, (w - .10, h, d - .08), .006, L + [0, h / 2, -.01], None, GREEN); n = 10
     for i in range(n): V, F, U = beam(h - .05, .030, (w - .06) / n, .008, 9); V = V @ rot((0, 0, 1), PI / 2).T; pl.add(V + L + [(i + .5 - n / 2) * (w - .06) / n, h / 2 + .012, d / 2 - .045], F, None, (GREEN, 0), True)
