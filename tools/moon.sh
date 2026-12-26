@@ -1,5 +1,5 @@
 #!/bin/bash
-# The Moon behind the sixth location, from nothing to what the game loads. Run it from the project folder: tools/moon.sh [folder for the raw pictures]
+# The Moon behind the third location, from nothing to what the game loads. Run it from the project folder: tools/moon.sh [folder for the raw pictures]
 # Needs numpy and pillow (10 or newer) for python3, 1 GB for the scans it fetches and 5 GB of free memory. About five minutes on a graphics card (DEVICE=OPTIX,
 # CUDA or HIP), hours without one. A quick look: COARSE=3 PX=620 SPP=32 KEEP=1 TO=/tmp/look tools/moon.sh. KEEP=1 leaves the game alone.
 # Strips that are already there are kept, so it can be stopped and started again. After changing the place, empty the folder.

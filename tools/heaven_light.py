@@ -1,4 +1,4 @@
-"""What the two scenes of heaven have in common: the camera of src/world/world.gd, the sun and the sky. The sun stands where LOOK[6].dir puts it."""
+"""What the two scenes of heaven have in common: the camera of src/world/world.gd, the sun and the sky. The sun stands where LOOK[3].dir puts it."""
 import bpy, os, math, numpy as np
 from mathutils import Vector
 from yard_lib import Mat, link, rgb

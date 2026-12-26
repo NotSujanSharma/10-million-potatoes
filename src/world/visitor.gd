@@ -17,7 +17,7 @@ var _fly := -1.0
 
 func _ready() -> void:
 	Game.order_changed.connect(_changed); Game.order_done.connect(_done)
-	Game.era_changed.connect(func(_e): _clear(); _changed()); Game.reset_done.connect(func(): _clear(); _changed())
+	Game.era_changed.connect(func(e): if Data.moves(e): _clear(); _changed()); Game.reset_done.connect(func(): _clear(); _changed())
 	_changed()
 func here() -> bool: return guest != null and _here and not Game.order.is_empty()
 func head() -> Vector3: return guest.position + Vector3(0, guest.tall + 0.06, 0) if guest else SPOT + Vector3(0, 2.4, 0)
@@ -32,7 +32,7 @@ func _changed() -> void:
 		if guest: guest.shrug = 1.0; Sfx.play("flop", 1.1, -14); _go(0.7)
 		return
 	if guest == null:
-		guest = Crowd.Guest.new(LOOKS.get(o.who, "hiker"), crowd._dome if Game.era == 5 else null); add_child(guest); guest.position = DOOR; guest.face = 0.50; guest.rotation.y = PI / 2.0; guest.way = [SPOT]; _here = false; _active = false
+		guest = Crowd.Guest.new(LOOKS.get(o.who, "hiker"), crowd._dome if Game.place() == World.MOON else null); add_child(guest); guest.position = DOOR; guest.face = 0.50; guest.rotation.y = PI / 2.0; guest.way = [SPOT]; _here = false; _active = false
 	if o.active and not _active: _active = true; guest.hop = 0.8
 ## Served, or too late. The order is gone by now, and `_changed` comes right after this.
 func _done(good: bool, _paid: float) -> void:

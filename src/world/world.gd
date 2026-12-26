@@ -9,31 +9,26 @@ const TIER_H := 0.8
 const TIER_STEP := 1.15
 const TIER_D := 2.15
 const BELT_Z := 0.72
-## In every location that is a photograph the stage with the machines stands far back, in the first one at the end of the yard. Vector3.ZERO
-## puts it behind the belt, but Cousin Timmy sits there and Grandma next to it (sitter.gd): they would have to be photographed somewhere else first.
+enum {YARD, ROAD, MOON, HEAVEN}      # the places, as in Data.PLACES
+## Every place is a photograph, and the stage with the machines stands far back in it, in the yard at its end. Behind the belt
+## sit Cousin Timmy and Grandma (sitter.gd): they would have to be photographed somewhere else first.
 const YARD_STAGE := Vector3(-0.8, 0.0, -19.1)
-const ROAD_STAGE := Vector3(0.6, 0.0, -20.2)       # and in the second one across the road, between the filling station and the sign (tools/roadside.py, standin)
+const ROAD_STAGE := Vector3(0.6, 0.0, -20.2)       # by the road on its other side, between the filling station and the sign (tools/roadside.py, standin)
 const MOON_STAGE := Vector3(-2.3, 0.0, -13.4)      # on the Moon on its slabs between the lander and the greenhouse (tools/moon_props.py, pad)
 const HEAVEN_STAGE := Vector3(0.15, 0.0, -19.9)      # in heaven on a round of its own beyond the balustrade (tools/heaven.py, landing)
-const OPEN := [0, 5]           # locations under the open sky, where the light comes from the place itself: see Backyard.light()
+const OPEN := [YARD, MOON]     # places under the open sky, where the light comes from the place itself: see Backyard.light()
 const STAGE_LAYER := -6        # what is see-through on it is drawn first: cars pass in front (roadside.gd)
 
-## Light and construction per location. `face/alt/top/lip` dress the terraces, `shade` tints occlusion, `window` is the cookie light.
+## Light and construction per place. `face/alt/top/lip` dress the terraces, `shade` tints occlusion.
 const LOOK := [
 	{sky = ["7fb0c4", "e9dcc0", "8d6a45"], stars = 0.0, sun = "ffefd9", power = 1.464, dir = Vector3(-36, -70, 0), amb = "b4c6dc", amb_e = 1.0, haze = "b8c6d2", haze_d = 0.0,      # the sun of tools/backyard.py, 4.6 / pi strong; the rest of the light comes from the yard itself (backyard.gd)
-		style = 0, face = "3d6b5e", alt = "2f5449", top = "a8703c", lip = "efe8d6", glow = 0.0, shade = "4a3338", window = 0.0},
-	{sky = ["0d0f24", "46305f", "1c1a30"], stars = 0.7, sun = "a9b8ff", power = 0.95, dir = Vector3(-48, 40, 0), amb = "8f82c4", amb_e = 0.50, haze = "4b3568", haze_d = 0.45,      # the night of Spudopolis, further out: moon, sky and air have to stay the same as there and as in tools/roadside.py
-		style = 1, face = "a87648", alt = "8a5c36", top = "b98652", lip = "ff8a5c", glow = 1.5, shade = "1b1630", window = 0.0},
-	{sky = ["c9a888", "e8d3b6", "a5806a"], stars = 0.0, sun = "ffd2a0", power = 1.30, dir = Vector3(-50, 30, 0), amb = "c2b4c4", amb_e = 0.48, haze = "c79f86", haze_d = 0.20,
-		style = 2, face = "b9bdbd", alt = "efe3c6", top = "29504a", lip = "d8dcda", glow = 0.0, shade = "4a2c34", window = 9.0},
-	{sky = ["7d929a", "b6c0bd", "77766f"], stars = 0.0, sun = "ffe3b8", power = 1.45, dir = Vector3(-50, -34, 0), amb = "a5b8c8", amb_e = 0.46, haze = "9fb0b4", haze_d = 0.38,
-		style = 3, face = "5d6f72", alt = "495a5e", top = "7f8b8b", lip = "f4b53a", glow = 0.0, shade = "2c3038", window = 16.0},
-	{sky = ["0d0f24", "46305f", "1c1a30"], stars = 0.7, sun = "a9b8ff", power = 0.95, dir = Vector3(-48, 40, 0), amb = "8f82c4", amb_e = 0.50, haze = "4b3568", haze_d = 0.45,
-		style = 4, face = "2a3350", alt = "3d2f5c", top = "3a4160", lip = "ff8a5c", glow = 1.5, shade = "1b1630", window = 0.0},
+		style = 0, face = "3d6b5e", alt = "2f5449", top = "a8703c", lip = "efe8d6", glow = 0.0, shade = "4a3338"},
+	{sky = ["0d0f24", "46305f", "1c1a30"], stars = 0.7, sun = "a9b8ff", power = 0.95, dir = Vector3(-48, 40, 0), amb = "8f82c4", amb_e = 0.50, haze = "4b3568", haze_d = 0.45,      # moon, sky and air have to stay the same as in tools/roadside.py
+		style = 1, face = "a87648", alt = "8a5c36", top = "b98652", lip = "ff8a5c", glow = 1.5, shade = "1b1630"},
 	{sky = ["000000", "000000", "3a3936"], stars = 0.0, sun = "fffbf5", power = 1.846, dir = Vector3(-24, -79, 0), amb = "6f7fb0", amb_e = 1.0, haze = "000000", haze_d = 0.0,      # the sun of tools/moon.py, 5.8 / pi strong; the rest comes from the ground (moon_base.gd)
-		style = 5, face = "8f8b84", alt = "77736d", top = "a09c95", lip = "c9c7c1", glow = 0.0, shade = "1c2036", window = 0.0},
+		style = 2, face = "8f8b84", alt = "77736d", top = "a09c95", lip = "c9c7c1", glow = 0.0, shade = "1c2036"},
 	{sky = ["5f86c8", "f2d6ae", "e6dcd6"], stars = 0.0, sun = "ffd69f", power = 1.50, dir = Vector3(-23, 114, 0), amb = "dcd6f2", amb_e = 0.52, haze = "ecd8c6", haze_d = 0.12,      # the sun of tools/heaven_light.py; it stands low, ahead and to the right
-		style = 6, face = "7a4630", alt = "f0bb45", top = "9a5f3c", lip = "f6be3b", glow = 0.25, shade = "6a3c28", window = 0.0},
+		style = 3, face = "7a4630", alt = "f0bb45", top = "9a5f3c", lip = "f6be3b", glow = 0.25, shade = "6a3c28"},
 ]
 
 var cam: Camera3D
@@ -45,14 +40,12 @@ var visitor: Visitor
 var waiter: Waiter
 var clipboard: Clipboard
 var anim := PropAnim.new()
-var env_anim := PropAnim.new()
 var env: Environment
 var sky: ShaderMaterial
 var sun: DirectionalLight3D
 var fill: OmniLight3D
-var window: SpotLight3D
 var env_node: Node3D
-var era := -1
+var place := -1
 var slots := {}             # building id -> {root, model, label, plate, ped, steam, tier}
 var terraces: Array[MeshInstance3D] = []
 var belts: Array = []
@@ -90,10 +83,10 @@ func _ready() -> void:
 	PropMat.apply(hero.crown)
 	Game.bought.connect(func(k, id): if k == "building": refresh(id, true) else: refresh_all())
 	Game.prestiged.connect(func(_g): refresh_all(); hero.next(Game.pick_spud()))
-	Game.reset_done.connect(func(): set_era(Game.era); refresh_all(); hero.enabled = true; hero.body.visible = true; hero.next(Game.pick_spud()))
+	Game.reset_done.connect(func(): set_place(Game.place()); refresh_all(); hero.enabled = true; hero.body.visible = true; hero.next(Game.pick_spud()))
 	Game.golden_spawn.connect(spawn_golden)
 	Game.final_ready.connect(func(): hero.next("last"))
-	set_era(Game.era)
+	set_place(Game.place())
 	refresh_all()
 	apply_quality()
 
@@ -151,15 +144,6 @@ func _build_light() -> void:
 	fill.omni_range = 6.5
 	fill.light_color = Color("fff0d6")
 	add_child(fill)
-	window = SpotLight3D.new()
-	window.light_projector = load("res://shaders/window.png")
-	window.spot_range = 24
-	window.spot_angle = 30
-	window.light_color = Color("ffdca0")
-	window.light_specular = 0.2
-	add_child(window)
-	window.position = Vector3(8.5, 9.5, 9.0)
-	window.look_at(Vector3(-1.2, 0.8, -0.5))
 
 func _mat(c: Color, r := 0.7, m := 0.0) -> StandardMaterial3D:
 	var x := StandardMaterial3D.new()
@@ -188,8 +172,8 @@ func slot_pos(id: String) -> Vector3:
 	if i == 6 and k != "peel": x += 0.5 * sp   # a lone last machine sits centred
 	return Vector3(x, tier_y(row), -0.9 - row * TIER_D) + stage_at()
 
-func stage_at() -> Vector3: return YARD_STAGE if era == 0 else ROAD_STAGE if era == 1 else MOON_STAGE if era == 5 else HEAVEN_STAGE if era == 6 else Vector3.ZERO
-func sits_out(id: String) -> bool: return era in [0, 1, 5, 6] and id in Backyard.OUT      # photographed in front of the place, not on the stage: see sitter.gd
+func stage_at() -> Vector3: return Vector3.ZERO if place < 0 else [YARD_STAGE, ROAD_STAGE, MOON_STAGE, HEAVEN_STAGE][place]
+func sits_out(id: String) -> bool: return id in Backyard.OUT      # photographed in front of the place, not on the stage: see sitter.gd
 func _place_stage() -> void:
 	for r in ROWS: var at := Vector3(0, 0, -0.9 - r * TIER_D) + stage_at(); terraces[r].position.x = at.x; terraces[r].position.z = at.z
 	for id in slots: slots[id].root.position = slot_pos(id)
@@ -397,30 +381,24 @@ func _steam() -> CPUParticles3D:
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return p
 
-# ------------------------------------------------------------------ locations
-func set_era(e: int) -> void:
-	if e == era: return
-	era = e
-	if env_node:
-		env_anim.parts.clear()
-		env_node.queue_free()
-	if e == 0: env_node = Backyard.new(self); Roadside.fetch()       # photographs instead of a model
-	elif e == 1: env_node = Roadside.new(self)
-	elif e == 5: env_node = MoonBase.new(self)
-	elif e == 6: env_node = Heaven.new(self)
-	else: env_node = load("res://models/%s.glb" % Data.ERAS[e].model).instantiate(); PropMat.apply(env_node, true)
-	add_child(env_node)
-	env_anim.add(env_node)
-	if e == 4: MoonBase.fetch()
+# ------------------------------------------------------------------ places
+func set_place(p: int) -> void:
+	if p == place: return
+	place = p
+	if env_node: env_node.queue_free()
+	env_node = [Backyard, Roadside, MoonBase, Heaven][p].new(self); add_child(env_node)
+	match p:      # the pictures of the next one, so that moving there does not stop the game
+		YARD: Roadside.fetch()
+		ROAD: MoonBase.fetch()
+		MOON: Heaven.fetch()
 	Backyard.light(self)
 	_place_stage()
-	for id in Backyard.OUT: if slots.has(id): slots[id].root.visible = Game.owned[id] > 0 and not sits_out(id)
-	var l: Dictionary = LOOK[e]
+	var l: Dictionary = LOOK[p]
 	sky.set_shader_parameter("top", Color(l.sky[0]))
 	sky.set_shader_parameter("horizon", Color(l.sky[1]))
 	sky.set_shader_parameter("ground", Color(l.sky[2]))
 	sky.set_shader_parameter("stars", l.stars)
-	sky.set_shader_parameter("pano", load("res://shaders/yard/view.exr") if e == 0 else load("res://shaders/moon/view.exr") if e == 5 else Heaven.picture("view.exr") if e == 6 else null); sky.set_shader_parameter("real", float(e in OPEN or e == 6))
+	sky.set_shader_parameter("pano", load("res://shaders/yard/view.exr") if p == YARD else load("res://shaders/moon/view.exr") if p == MOON else Heaven.picture("view.exr") if p == HEAVEN else null); sky.set_shader_parameter("real", float(p != ROAD))
 	sun.light_color = Color(l.sun)
 	sun.light_energy = l.power
 	sun.rotation_degrees = l.dir
@@ -428,17 +406,13 @@ func set_era(e: int) -> void:
 	env.ambient_light_energy = l.amb_e
 	env.fog_light_color = Color(l.haze)
 	env.fog_density = l.haze_d
-	window.visible = l.window > 0.0
-	window.light_energy = l.window
 	PropMat.set_mood(Color(l.shade), Color(l.sun)); table.mood(Color(l.shade))
 	for m in terraces:
 		var mt: ShaderMaterial = m.material_override
 		mt.set_shader_parameter("style", l.style)
 		mt.set_shader_parameter("lip_glow", l.glow)
 		for k in ["face", "alt", "top", "lip"]: mt.set_shader_parameter(k, Color(l[k]))
-	if e == 5: Heaven.fetch()
-	elif e > 0 and e != 4 and e + 1 < Data.ERAS.size(): ResourceLoader.load_threaded_request("res://models/%s.glb" % Data.ERAS[e + 1].model)
-	Sfx.music("finale" if Game.at_cap() else Data.ERAS[e].music)
+	Sfx.music("finale" if Game.at_cap() else Data.PLACES[p].music)
 
 func apply_quality() -> void:
 	var q: int = Game.settings.quality
@@ -447,7 +421,6 @@ func apply_quality() -> void:
 	vp.scaling_3d_scale = [0.7, 1.0, 1.0][q]
 	env.glow_enabled = q >= 1
 	sun.shadow_enabled = q >= 1
-	window.visible = q >= 1 and LOOK[era].window > 0.0
 	table.quality(q); Backyard.light(self)
 
 # ------------------------------------------------------------------ golden potatoes
@@ -484,7 +457,6 @@ func _process(dt: float) -> void:
 	t += dt
 	var busy := 0.0 if Game.at_cap() else 1.8 if Game.buff("turbo") or Game.buff("peelstorm") else 1.0
 	anim.update(t, busy)
-	env_anim.update(t, 0.35)
 	for f in flyers.duplicate():
 		f.t += dt
 		var k: float = f.t / 11.0
@@ -500,16 +472,15 @@ func _process(dt: float) -> void:
 	Sfx.loop_level(Sfx.boil, minf(1.0, fryer.heat * 0.72), 0.96 + 0.05 * minf(1.5, fryer.heat))
 	shake = maxf(0.0, shake - dt * 1.8)
 	final_mode = move_toward(final_mode, 1.0 if Game.at_cap() else 0.0, dt * 0.5)
-	var l: Dictionary = LOOK[era]
+	var l: Dictionary = LOOK[place]
 	sun.light_energy = l.power * (1.0 - 0.85 * final_mode)
 	env.ambient_light_energy = l.amb_e * (1.0 - 0.6 * final_mode)
-	window.light_energy = l.window * (1.0 - final_mode)
-	fill.light_energy = (0.0 if era in OPEN else 0.9) + 1.8 * final_mode      # nobody holds a lamp over the potato out in the garden
+	fill.light_energy = (0.0 if place in OPEN else 0.9) + 1.8 * final_mode      # nobody holds a lamp over the potato out in the garden
 	var s := shake * shake * 0.12 * float(Game.settings.shake)
 	var sway := Vector3(sin(t * 0.31) * 0.05, sin(t * 0.43) * 0.03, 0)
 	var rows := 0.0
 	for r in range(1, ROWS): rows += float(terraces[r].visible)
-	var see := SEE + rows * SEE_MORE if era != 5 else SEE_MOON; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
+	var see := SEE + rows * SEE_MORE if place != MOON else SEE_MOON; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
 	see = rad_to_deg(2.0 * atan(tan(deg_to_rad(see) / 2.0) * slim))      # on a squarer screen the fryer and the queue still fit
 	cam.fov = lerpf(cam.fov, see, 1.0 - exp(-dt * 1.5)) if absf(slim - _slim) < 0.01 else see; _slim = slim   # pull back gently as the business grows, but fit a new window at once
 	cam.transform = cam_base

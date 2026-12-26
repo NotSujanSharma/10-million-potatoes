@@ -2,14 +2,14 @@ class_name Sitter extends Node3D
 ## Somebody who sits and peels out in Grandma's yard: Cousin Timmy (timmy.gd) and Grandma herself (grandma.gd). Like the yard they are
 ## photographed, not modelled: a picture of their corner without them and a film of them, laid over the yard by shaders/yard/timmy.gdshader.
 ## Two clips: they work round and round, and now and then, or when you hire another one, they look up at you. A sign says how many there are.
-## They come along to every location that is a photograph, and are filmed again in the light of each: by the road at night with its lamps
+## They come along to every place, and are filmed again in the light of each: by the road at night with its lamps
 ## (tools/roadside_crew.sh), on the Moon, where the two of them wear glass helmets, and in heaven (tools/far_crew.sh).
 ## A photograph cannot be moved, only taken again: seat, turn and size are those of tools/timmy_light.py.
 
 const FPS := 24.0
 const BIG := 1.35 * 1.5            # people here are bigger than life
 const DOTS := 2343.0               # of a picture for every tangent
-const PLACES := {1: "road", 5: "moon", 6: "heaven"}      # where else they are than in the yard, by number of the location
+const PLACES := ["yard", "road", "moon", "heaven"]      # their folders, in the order of Data.PLACES
 const PICTURES := ["timmy/station.webp", "timmy/film.webp", "grandma/station.webp", "grandma/film.webp", "pan/station.webp", "pan/film.webp", "pan/glow.webp", "deepfryer/station.webp", "deepfryer/film.webp", "deepfryer/flame.webp", "deepfryer/glow.webp"]
 
 var id := ""                       # who it is, in Data.BUILDINGS
@@ -49,7 +49,7 @@ static func crew(world: World, at: int, yard: ShaderMaterial = null) -> Array[Si
 ## Their pictures, called one location earlier like those of the place itself.
 static func fetch(at: int) -> void:
 	for f in PICTURES: if ResourceLoader.exists(_folder(at) + f): ResourceLoader.load_threaded_request(_folder(at) + f)
-static func _folder(at: int) -> String: return "res://shaders/%s/" % PLACES.get(at, "yard")
+static func _folder(at: int) -> String: return "res://shaders/%s/" % PLACES[at]
 
 ## Another location, another film. `corner` is what tools/timmy_light.py (CORNERS) and the script that films it say: left and top in tangents,
 ## width and height in dots, and in those the film's place: left, top, width, height.

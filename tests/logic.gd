@@ -12,9 +12,11 @@ func _ready() -> void:
 	var miss := []
 	for id in Data.upgrades(): if not ResourceLoader.exists("res://icons/%s.png" % Data.upgrades()[id].icon): miss.append(id)
 	for id in Data.SPUDS: if not ResourceLoader.exists("res://icons/spud_%s.png" % id): miss.append(id)
-	for e in Data.ERAS: if not ResourceLoader.exists("res://models/%s.glb" % e.model) or not ResourceLoader.exists("res://audio/music_%s.ogg" % e.music): miss.append(e.name)
+	for q in Data.PLACES: if not ResourceLoader.exists("res://audio/music_%s.ogg" % q.music): miss.append(q.name)
 	for p in Data.PERKS: if not ResourceLoader.exists("res://icons/%s.png" % Shop.PERK_ICON[p]) or (Data.PERKS[p][5] != "" and not Data.PERKS.has(Data.PERKS[p][5])): miss.append(p)
-	ok(miss.is_empty(), "every upgrade, variety, location and perk has its assets %s" % [miss])
+	ok(miss.is_empty(), "every upgrade, variety, place and perk has its assets %s" % [miss])
+	ok(Data.ERAS.map(func(e): return [e.at, e.bonus]) == [[0.0, 1.0], [250.0, 1.25], [5000.0, 1.5], [75000.0, 2.0], [750000.0, 2.5], [4e6, 3.0], [1e7, 5.0]], "every milestone comes when it did and pays what it did")
+	ok(range(7).filter(Data.moves) == [3, 4, 6] and Data.ERAS.all(func(e): return e.letter.contains("\n\n— ")), "seven letters, three moves")
 	for a in Data.ACHIEVEMENTS: ids["%s%d" % [a[0], int(a[1])]] = true
 	ok(ids.size() == Data.ACHIEVEMENTS.size(), "achievement keys are unique")
 	print("economy"); ok(Game.cash == 0.0 and not Game.buy("timmy"), "cannot buy with no money")

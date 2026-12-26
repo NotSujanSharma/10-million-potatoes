@@ -1,7 +1,7 @@
 class_name Parts
 ## The shop's fittings, one class each. All of them draw themselves; none of them know about the economy.
 
-## The way to ten million: a string of bulbs across the top of the scene. The big ones are the locations, the small ones lie on the way between
+## The way to ten million: a string of bulbs across the top of the scene. The big ones are the milestones, the small ones lie on the way between
 ## two of them, and each lights up as the potatoes get there. Under it the count, rolling. The bulbs are photographs (tools/bulbs.py).
 ## Where you are and when you move on is only said while the mouse is there.
 class Lights extends Control:
@@ -9,7 +9,7 @@ class Lights extends Control:
 	const TOP := 97.0                    # base line of the count
 	const FS := 38
 	var value := 0.0
-	var stop := 0                         # current location
+	var stop := 0                         # last milestone
 	var part := 0.0                       # progress to the next one
 	var here := ""
 	var there := ""

@@ -1,4 +1,4 @@
-"""Mare Frittatis, the sixth location: a place on the Moon, path-traced from exactly where the game's camera stands (tools/moon.sh is the recipe).
+"""Mare Frittatis, the third location: a place on the Moon, path-traced from exactly where the game's camera stands (tools/moon.sh is the recipe).
 One hard sun, no air, black sky: whatever is not in the sun gets only what the ground throws back.
 blender -b --factory-startup -P tools/moon.py -- in=<scans> ground=<folder of tools/moon_ground.py> save=/tmp/moon.blend [skip=rocks,lander]"""
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -70,7 +70,7 @@ if os.path.exists(PROPS): exec(compile(open(PROPS).read(), PROPS, 'exec'))
 for f in [ground, rocks] + (THINGS if "THINGS" in globals() else []):
     if f.__name__ not in ARG.get("skip", "").split(","): f(); print("built", f.__name__, flush=True)
 
-# ================================================================== the sun: World.LOOK[5]
+# ================================================================== the sun: World.LOOK[2]
 EL, AZ = math.radians(24), math.radians(-79); TRAVEL = Vector((-math.sin(AZ) * math.cos(EL), math.cos(AZ) * math.cos(EL), -math.sin(EL)))
 sun = bpy.data.lights.new("sun", "SUN"); sun.energy = 5.8; sun.color = (1., .965, .915); sun.angle = math.radians(.53); so = link(bpy.data.objects.new("sun", sun)); so.rotation_euler = TRAVEL.to_track_quat("-Z", "Y").to_euler()
 W = bpy.data.worlds.new("sky"); S.world = W; W.use_nodes = True; b = next(n for n in W.node_tree.nodes if n.type == "BACKGROUND"); b.inputs[0].default_value = (.35, .55, 1., 1.); b.inputs[1].default_value = .0035       # what the Earth gives, and the stars

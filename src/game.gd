@@ -4,7 +4,7 @@ extends Node
 signal cash_popup(amount: float)
 signal hand_peeled(info: Dictionary)
 signal bought(kind: String, id: String)
-signal era_changed(era: int)
+signal era_changed(era: int)      # a milestone, and only sometimes a move: Data.moves()
 signal achievement(idx: int)
 signal golden_spawn
 signal buff_started(id: String)
@@ -117,6 +117,7 @@ func _reset_run() -> void:
 func perk(id: String) -> int: return perks.get(id, 0)
 func has(up: String) -> bool: return ups.has(up)
 func total() -> float: return stats.total
+func place() -> int: return Data.ERAS[era].place
 func of_kind(kind: String) -> Array: return Data.BUILDINGS.keys().filter(func(k): return Data.BUILDINGS[k][0] == kind)
 func at_cap() -> bool: return not finished and stats.total >= Data.GOAL - 1.0
 func spud_bonus() -> float: return 1.0 + spud_total * (0.05 if perk("starch") else 0.03)

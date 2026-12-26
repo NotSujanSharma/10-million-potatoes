@@ -160,7 +160,7 @@ func letter(e: int) -> void:
 		f.add_child(Look.spacer())
 		f.add_child(Seal.new())
 		if e > 0:
-			var n := Look.wrap("Fries sell for ×%s here%s." % [Game.mult(Data.ERAS[e].bonus), ", and new potatoes can turn up" if e < 6 else ""], 18, Look.TEXT, Look.text_f)
+			var n := Look.wrap("Fries sell for ×%s %s%s." % [Game.mult(Data.ERAS[e].bonus), "here" if Data.moves(e) else "from now on", ", and new potatoes can turn up" if e < 6 else ""], 18, Look.TEXT, Look.text_f)
 			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(n)
 		_btn(v, "Start peeling" if e == 0 else "Back to work", close)

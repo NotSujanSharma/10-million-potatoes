@@ -40,7 +40,7 @@ func _ready() -> void:
 				if DisplayServer.get_name() == "headless": Game.tick(1.0 / 60.0)      # nobody else moves the clock there
 				if peel <= 0.0: peel = 4.0; Game.hand_peel("russet", false)
 				most = maxi(most, Game.rack.size()); if not Game.rack.is_empty(): old = maxf(old, Game.rack[0][1])
-				if w.waiter.visible: seen[w.waiter.state] = seen.get(w.waiter.state, 0) + 1; for g in w.crowd._q: near = minf(near, Vector2(g.position.x - w.waiter.kid.position.x, g.position.z - w.waiter.kid.position.z).length())
+				if w.waiter.visible: seen[w.waiter.state] = seen.get(w.waiter.state, 0) + 1; for g in w.crowd._q: near = minf(near, Vector2(g.position.x - w.waiter.film.stands().x, g.position.z - w.waiter.film.stands().z).length())
 				for g in w.crowd._gone: if not g in last: last.append(g); n0[1] += 1
 				last = last.filter(func(g): return is_instance_valid(g))
 			print("SOAK own %s: at most %d on the counter, oldest %.1f s, %d taken by the crew, %d customers served in %d s, closest %.2f, states %s, earned %s" % [own, most, old, n0[0], n0[1], secs, near, seen, Game.num(Game.stats.earned - g0)])

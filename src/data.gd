@@ -1,5 +1,5 @@
 class_name Data
-## All static game content: buildings, upgrades, varieties, perks, achievements, eras and text.
+## All static game content: buildings, upgrades, varieties, perks, achievements, milestones, places and text.
 
 const GOAL := 10_000_000.0
 const GROWTH := 1.2
@@ -80,7 +80,7 @@ const ABILITIES := {
 	"batch": ["Time Fryer", "Instantly gain 60s of production", 0.0, 240.0, "clock"],
 }
 
-# id: [name, era, weight, value, skin, flesh, shape, description]
+# id: [name, milestone from which it turns up (ERAS), weight, value, skin, flesh, shape, description]
 const SPUDS := {
 	"russet": ["Russet", 0, 100, 1.0, "9a6a3a", "f4dd93", "a", "The people's potato."],
 	"yukon": ["Yukon Gold", 0, 40, 1.5, "d9ab55", "ffe07a", "b", "Thinks it's better than you."],
@@ -98,22 +98,32 @@ const SPUDS := {
 }
 const STAR_REQ := [1, 10, 50, 200]
 
+## Where the shop stands. In the order of World's YARD, ROAD, MOON and HEAVEN.
+const PLACES := [
+	{"name": "Grandma's Backyard", "music": "kitchen"},
+	{"name": "Roadside Stand", "music": "factory"},
+	{"name": "Mare Frittatis, the Moon", "music": "space"},
+	{"name": "The Golden Dimension", "music": "space"},
+]
+## The milestones: at `at` potatoes the Baron writes, fries sell for `bonus` from then on, and new varieties can turn up (SPUDS). Only some of
+## them are a move, those with another `place` than the one before: for an average player after about 23, 48 and 97 minutes.
 const ERAS := [
-	{"name": "Grandma's Kitchen", "at": 0.0, "bonus": 1.00, "model": "env_kitchen", "music": "kitchen",
+	{"place": 0, "at": 0.0, "bonus": 1.00,
 		"letter": "Dear loser,\n\nYou bet me that you could peel TEN MILLION potatoes. I have it in writing, on a napkin, in gravy.\n\nUntil the last one is peeled, your family's fry recipe belongs to me.\n\nBegin whenever you like. Bring a peeler.\n\n— Baron von Frittenberg"},
-	{"name": "Roadside Stand", "at": 250.0, "bonus": 1.25, "model": "env_stand", "music": "kitchen",
-		"letter": "Dear peasant,\n\nTwo hundred and fifty. I'm told you have moved out of the kitchen and are now selling fries to passing tractors.\n\nAdorable. Only 9,999,750 to go.\n\n— Baron von Frittenberg"},
-	{"name": "Fry Diner", "at": 5000.0, "bonus": 1.50, "model": "env_diner", "music": "kitchen",
-		"letter": "Dear competitor,\n\nA diner. With NEON. I ate there in disguise and the fries were, regrettably, excellent.\n\nThis changes nothing. I have doubled the size of my moustache.\n\n— Baron von Frittenberg"},
-	{"name": "Fry Factory", "at": 75000.0, "bonus": 2.00, "model": "env_factory", "music": "factory",
-		"letter": "Dear industrialist,\n\nMy accountants say it is impossible to peel ten million potatoes. My accountants have stopped returning my calls. I believe they work for you now.\n\nStop this.\n\n— Baron von Frittenberg"},
-	{"name": "Spudopolis", "at": 750000.0, "bonus": 2.50, "model": "env_city", "music": "factory",
-		"letter": "Dear Mayor,\n\nYou built a CITY. There is a forty-metre potato outside my window and it ROTATES.\n\nI have not slept. Name your price.\n\n— B. v. Frittenberg"},
-	{"name": "Mare Frittatis, the Moon", "at": 4000000.0, "bonus": 3.00, "model": "env_space", "music": "space",
-		"letter": "to whom it may concern\n\nEarth has run out of potatoes. Naturally you went to the moon. Naturally the moon had potatoes.\n\nI can see your lights from my balcony. They're quite pretty, actually.\n\n— Fritz"},
-	{"name": "The Golden Dimension", "at": 10000000.0, "bonus": 5.00, "model": "env_golden", "music": "space",
+	{"place": 0, "at": 250.0, "bonus": 1.25,
+		"letter": "Dear peasant,\n\nTwo hundred and fifty. I'm told you are selling fries in your grandmother's backyard. Out of a tent.\n\nAdorable. Only 9,999,750 to go.\n\n— Baron von Frittenberg"},
+	{"place": 0, "at": 5000.0, "bonus": 1.50,
+		"letter": "Dear competitor,\n\nThere is a QUEUE in that backyard. I stood in it in disguise and the fries were, regrettably, excellent.\n\nThis changes nothing. I have doubled the size of my moustache.\n\n— Baron von Frittenberg"},
+	{"place": 1, "at": 75000.0, "bonus": 2.00,
+		"letter": "Dear entrepreneur,\n\nA stand by the road. With NEON.\n\nMy accountants say it is impossible to peel ten million potatoes. My accountants have stopped returning my calls. I believe they work for you now.\n\nStop this.\n\n— Baron von Frittenberg"},
+	{"place": 2, "at": 750000.0, "bonus": 2.50,
+		"letter": "Dear astronaut,\n\nEarth has run out of potatoes. Naturally you went to the MOON. Naturally the moon had potatoes.\n\nI have not slept. Name your price.\n\n— B. v. Frittenberg"},
+	{"place": 2, "at": 4000000.0, "bonus": 3.00,
+		"letter": "to whom it may concern\n\nThere is now a forty-metre potato in orbit. It passes my window every ninety minutes and it ROTATES.\n\nI can see your lights from my balcony. They're quite pretty, actually.\n\n— Fritz"},
+	{"place": 3, "at": 10000000.0, "bonus": 5.00,
 		"letter": "Dear friend,\n\nTen million. You actually did it.\n\nEnclosed is your family's recipe. I read it, I confess. It just says: \"potatoes, salt, patience.\"\n\nI'd like to apply for a job. I'm told Timmy needs an assistant.\n\n— Fritz"},
 ]
+static func moves(e: int) -> bool: return e > 0 and ERAS[e].place != ERAS[e - 1].place
 
 # id: [name, desc, costs per level, x, y, requires]
 const PERKS := {

@@ -1,4 +1,4 @@
-"""The ground of the Moon behind the sixth location, as heights: numbers only, no Blender. tools/moon.py makes a place of it.
+"""The ground of the Moon behind the third location, as heights: numbers only, no Blender. tools/moon.py makes a place of it.
 python3 tools/moon_ground.py <folder with the scans, see tools/moon_get.py> <out folder> [coarse=1]
 near.npy, far.npy    (4, rows, columns): x, y, z in metres and how much a spot has been walked and driven on. Seen from the game's camera
                      the rows and columns are as wide as a dot of the picture, so every bootprint near the stall is real geometry.

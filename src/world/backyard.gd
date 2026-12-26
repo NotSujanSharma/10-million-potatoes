@@ -28,7 +28,7 @@ func _ready() -> void:
 	var p := PlaneMesh.new(); p.size = Vector2.ONE; p.subdivide_width = 511; p.subdivide_depth = 159      # one corner for every dot of depth.exr
 	var m := MeshInstance3D.new(); m.mesh = p; m.material_override = _mat; m.custom_aabb = AABB(Vector3(-200, -60, -120), Vector3(400, 160, 240)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(m)
-	for s in Sitter.crew(_world, 0, _mat): add_child(s)
+	for s in Sitter.crew(_world, World.YARD, _mat): add_child(s)
 	add_child(Tent.new())
 	for i in FLOWERS.size(): _butterfly(i)
 	add_child(_drift(5, 9.0, Vector3(-7.0, 5.6, -12.0), Vector3(4.5, 0.6, 3.0), _leaf(), Vector3(0.10, -0.34, 0.02), 1.0))
@@ -38,7 +38,7 @@ func _ready() -> void:
 ## and one film develops them and the yard together (tools/film.py). The Moon is done the same way, with the light from up there
 ## (moon_base.gd). Everywhere else things stay as World made them.
 static func light(w: World) -> void:
-	var on := w.era in World.OPEN; var moon := w.era == 5; var v := w.env; RenderingServer.global_shader_parameter_set("outdoors", float(on)); PropMat.outdoors(on)
+	var on := w.place in World.OPEN; var moon := w.place == World.MOON; var v := w.env; RenderingServer.global_shader_parameter_set("outdoors", float(on)); PropMat.outdoors(on)
 	RenderingServer.global_shader_parameter_set("on_moon", float(moon)); RenderingServer.global_shader_parameter_set("yard_view", load("res://shaders/moon/view.exr" if moon else DIR + "view.exr"))
 	for m in w.terraces: (m.material_override as ShaderMaterial).shader = load("res://shaders/terrace_yard.gdshader" if on else "res://shaders/terrace.gdshader")
 	v.tonemap_mode = Environment.TONE_MAPPER_LINEAR if on else Environment.TONE_MAPPER_ACES; v.tonemap_exposure = 0.5 if on else 1.02      # the film table takes light from 0 to 2
@@ -47,7 +47,7 @@ static func light(w: World) -> void:
 	# out here the sun is small and high, so shadows are crisp and the smallest things cast one: a map of its own for the counter, and more looks at it
 	var q: int = Game.settings.quality; var fine := on and q >= 1; w.sun.shadow_opacity = 1.0 if on else 0.88; w.sun.shadow_blur = [0.15, 0.15, 0.3][q] if on else 1.8; w.sun.shadow_normal_bias = 1.4 if on else 2.0; w.sun.shadow_bias = 0.04 if on else 0.1
 	w.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if fine else DirectionalLight3D.SHADOW_ORTHOGONAL; w.sun.directional_shadow_max_distance = (58.0 if moon else 36.0) if fine else (45.0 if moon else 25.0); w.sun.directional_shadow_split_1 = (0.24 if moon else 0.29) if fine else 0.42; w.sun.directional_shadow_blend_splits = fine
-	if w.era == 6: w.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q >= 1 else DirectionalLight3D.SHADOW_ORTHOGONAL; w.sun.directional_shadow_max_distance = 50.0; w.sun.directional_shadow_split_1 = 0.34; w.sun.directional_shadow_blend_splits = q >= 1      # in heaven the stage is far away too
+	if w.place == World.HEAVEN: w.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if q >= 1 else DirectionalLight3D.SHADOW_ORTHOGONAL; w.sun.directional_shadow_max_distance = 50.0; w.sun.directional_shadow_split_1 = 0.34; w.sun.directional_shadow_blend_splits = q >= 1      # in heaven the stage is far away too
 	RenderingServer.directional_shadow_atlas_set_size([1024, 4096, 8192][q] if on else [1024, 2048, 4096][q], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if on else SOFT)
 

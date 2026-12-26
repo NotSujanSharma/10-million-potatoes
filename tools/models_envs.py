@@ -58,60 +58,6 @@ def env_stand(m):
     for i in range(26): x, y = rnd.uniform(-13, 13), rnd.uniform(3, 11); abs(x) > 6 and (m.rod((x, y, 0), (x, y, .3), .02, "leaf"), m.ball(.09, (x, y, .32), rnd.choice(["yellow", "white", "pink"]), v=8))
 
 @env
-def env_diner(m):
-    for i in range(23):
-        for j in range(9): m.box((2, 2, .2), (-22 + i * 2, -4 + j * 2, -.1), "tile1" if (i + j) % 2 else "tile2", bevel=0)
-    m.box((46, .3, 9), (0, 11.6, 4.5), "cream", bevel=0); m.box((46, .34, 2.4), (0, 11.56, 1.2), "red", bevel=0); [m.box((46, .4, .1), (0, 11.5, z), "steel*") for z in (2.4, 2.65)]
-    m.box((6.6, .25, 2.2), (0, 11.35, 5.0), "black", bevel=.1); m.text("FRIES", (-.1, 11.15, 5.05), 1.75, "red!", depth=.08); m.ring(1, .05, (0, 11.18, 5.0), "yellow!", rot=(PI / 2, 0, 0), scale=(3.4, 1.12, 1), v=48)
-    m.text("OPEN 24 HOURS", (0, 11.18, 3.5), .42, "teal!")
-    for s in (-1, 1):
-        m.box((3., .16, 2.3), (s * 5.4, 11.4, 4.9), "steel*", bevel=.04); m.box((2.8, .18, 2.1), (s * 5.4, 11.36, 4.9), "dgreen")
-        for i, (a, b) in enumerate((("FRIES", "$1"), ("MORE FRIES", "$2"), ("ALL FRIES", "$9"), ("SALAD", "NO"))): m.text(a, (s * 5.4 - .3, 11.24, 5.6 - i * .45), .28, "cream", depth=.01); m.text(b, (s * 5.4 + 1.05, 11.24, 5.6 - i * .45), .28, "yellow", depth=.01)
-    for s in (-1, 1):
-        for y in (2.6, 6.2):
-            m.box((2.2, .5, 1.6), (s * 8.8, y + 1.3, .8), "red", bevel=.15); m.box((2.2, .9, .5), (s * 8.8, y + .8, .45), "dred", bevel=.1); m.box((2., 1., .1), (s * 8.8, y - .2, 1.1), "white", bevel=.04); m.cyl(.09, 1.1, (s * 8.8, y - .2, .55), "steel*"); m.cyl(.07, .25, (s * 8.6, y - .2, 1.28), "red"); m.cyl(.07, .25, (s * 9, y - .2, 1.28), "yellow"); m.fries((s * 8.2, y - .3, 1.15), .3, .4)
-    m.box((1.7, 1., 2.3), (-7.6, 10.4, 1.15), "wood", bevel=.1); m.cyl(.85, 1., (-7.6, 10.4, 2.3), "wood", rot=(PI / 2, 0, 0)); m.ring(.78, .07, (-7.6, 9.88, 2.3), "pink!", rot=(PI / 2, 0, 0)); m.box((1.2, .06, 1.), (-7.6, 9.88, 1.1), "yellow!"); m.box((1.3, .08, .1), (-7.6, 9.86, 1.75), "teal!")
-    for i in range(5): x = -6 + i * 3; m.rod((x, 6, 9), (x, 6, 7.75), .025, "black"); m.cyl(.5, .4, (x, 6, 7.6), "red", r2=.12); m.ball(.17, (x, 6, 7.4), "yellow!", v=12)
-
-@env
-def env_factory(m):
-    m.box((60, 24, .2), (0, 6, -.1), "concrete", bevel=0)
-    for i in range(30): m.box((.5, .55, .02), (-14.5 + i, -.6, .015), "yellow" if i % 2 else "black", rot=(0, 0, .5), bevel=0)
-    for i in range(16): m.box((3, .3, 11), (-22.5 + i * 3, 11.8, 5), "fwall" if i % 2 else "fwall2", bevel=.02)
-    for i in range(4):
-        x = -6.6 + i * 4.4; m.box((3.3, .2, 3.), (x, 11.6, 6.2), "dgrey"); m.box((3.05, .22, 2.75), (x, 11.57, 6.2), "pane!", bevel=0)
-        [m.box((.07, .3, 2.8), (x - 1.5 + k * .75, 11.53, 6.2), "dgrey", bevel=0) for k in range(5)]; [m.box((3.1, .3, .07), (x, 11.53, 5.3 + k * .9), "dgrey", bevel=0) for k in range(3)]
-    for z, c, r in ((3.7, "red", .22), (4.25, "orange", .16), (8.4, "steel*", .3)): m.rod((-23, 11.1, z), (23, 11.1, z), r, c); [m.cyl(r * 1.35, .18, (-12 + i * 4, 11.1, z), "dgrey", rot=(0, PI / 2, 0)) for i in range(7)]
-    for s in (-1, 1):
-        for i, y in enumerate((9.4, 6.2, 3.)): m.cyl(1.15, 4 - i * .7, (s * 9.4, y, 2 - i * .35), "steel*", v=30, bevel=.1); m.ball(1.15, (s * 9.4, y, 4 - i * .7), "red" if i % 2 else "yellow", scale=(1, 1, .4)); m.ring(1.17, .05, (s * 9.4, y, 1.4), "dgrey"); m.spud(.3, (s * 8.25, y - .15, 2.), seed=i, rot=(0, 0, 1.57))
-        m.rod((s * 7.4, 10.9, 0), (s * 7.4, 10.9, 10), .2, "dred")
-    for y in (3, 8): m.box((30, .3, .5), (0, y, 9.4), "dred"); [m.rod((x, y, 9.3), (x, y, 8.4), .03, "black") for x in (-5, 0, 5)]; [(m.cyl(.6, .4, (x, y, 8.2), "dgreen", r2=.15), m.ball(.22, (x, y, 8.02), "yellow!", v=12)) for x in (-5, 0, 5)]
-    m.box((5.4, .15, 1.1), (0, 11.3, 2.2), "yellow", bevel=.04); m.text("0 DAYS SINCE LAST FRY", (0, 11.18, 2.2), .42, "black", depth=.01)
-    m.pivot("spinz_gear", (0, 11.2, 4.0)); m.cyl(.0001, .01, (0, 11.2, 4.), "dgrey", "spinz_gear", v=4)
-    for s in (-1, 1): n = "spinz_fan%d" % (s + 1); m.pivot(n, (s * 11.4, 11.4, 7.)); m.ring(1.2, .15, (s * 11.4, 11.4, 7), "dgrey", rot=(PI / 2, 0, 0)); [m.box((.5, .06, 1.1), (s * 11.4 + math.sin(a) * .55, 11.4, 7 + math.cos(a) * .55), "lgrey", n, (0, a, 0)) for a in (0, 2.09, 4.19)]
-
-@env
-def env_city(m):
-    m.box((60, 60, .2), (0, 20, -.1), "asphalt", bevel=0); m.box((60, .16, .02), (0, -2.8, .015), "yellow", bevel=0)
-    m.box((16, 13, .06), (0, 5, .02), "dgrey", bevel=.02)
-    k = 0
-    for row, (y, n, w, hmin, hmax) in enumerate(((14, 11, 3., 4, 8), (20, 12, 3.6, 8, 13), (28, 12, 4.8, 12, 20))):
-        for i in range(n):
-            x = (i - (n - 1) / 2) * w * 1.05 + rnd.uniform(-.3, .3); h = rnd.uniform(hmin, hmax); k += 1
-            if row == 0 and abs(x) < 3.2: h = 3.4
-            m.box((w * .9, w * .8, h), (x, y, h / 2), ("night2", "night3", "dpurple")[k % 3], bevel=.04)
-            nx = 3 if row < 2 else 4; nz = int(h / 1.05)
-            for a in range(nx):
-                for b in range(nz):
-                    if rnd.random() < .5: m.box((w * .9 / nx * .5, .06, .5), (x - w * .45 + (a + .5) * w * .9 / nx, y - w * .4 - .02, .75 + b * 1.05), rnd.choice(["win!", "win!", "win!", "teal!", "pink!"]), bevel=0)
-            if rnd.random() < .5: m.rod((x, y, h), (x, y, h + 1.4), .05, "dgrey"); m.ball(.1, (x, y, h + 1.4), "red!", v=8)
-    # potato statue
-    m.box((5.4, 2.4, .5), (0, 13.6, 3.6), "night3"); m.pivot("spiny_spud", (0, 13.6, 6.3)); m.spud(1.45, (0, 13.6, 6.3), "gold*", "spiny_spud", seed=3); m.cyl(.9, .8, (0, 13.6, 4.2), "dgrey", r2=.7); m.text("SPUDOPOLIS", (0, 12.2, 3.55), .62, "yellow!")
-    for x, t, c in ((-7.2, "FRY", "red!"), (7.2, "EAT", "teal!")): m.box((2.9, .2, 1.6), (x, 12.2, 5.2), "black", bevel=.05); m.text(t, (x, 12.05, 5.2), 1.1, c); [m.rod((x + s, 12.2, 0), (x + s, 12.2, 4.5), .08, "dgrey") for s in (-1, 1)]
-    for s in (-1, 1):
-        for y in (1.5, 6.5): m.rod((s * 7.6, y, 0), (s * 7.6, y, 3.4), .07, "dgrey"); m.rod((s * 7.6, y, 3.4), (s * 6.9, y, 3.6), .06, "dgrey"); m.ball(.2, (s * 6.9, y, 3.5), "win!", v=12)
-
-@env
 def env_space(m):
     m.box((70, 60, .2), (0, 22, -.1), "moon", bevel=0)
     for i in range(26):

@@ -62,7 +62,7 @@ func _ready() -> void:
 ## few pictures. Not with load_threaded_request: two dozen uploads at once hang the compute queue of some graphics chips (seen on an AMD Barcelo
 ## with RADV: "ring comp timeout"), and then sheets stay empty and he blinks out, or the game goes down.
 func wear(on_skates: bool) -> void:
-	var at := "res://shaders/road/" if _world.era == 1 else "res://shaders/yard/"; var d := at + ("kid_skates/" if on_skates and ResourceLoader.exists(at + "kid_skates/take.res") else "kid/")
+	var at := "res://shaders/road/" if _world.place == World.ROAD else "res://shaders/yard/"; var d := at + ("kid_skates/" if on_skates and ResourceLoader.exists(at + "kid_skates/take.res") else "kid/")
 	if d == _dir: return
 	_dir = d; _want = [d + "take.res"]; for c in ["idle", "pick", "shout", "spin", "sneak", "wave", "brow", "go", "wait", "give", "take", "back"]: _want.append(d + c + ".webp"); _want.append(d + c + "_z.png")
 	_got = {}; _pause = 0
@@ -92,7 +92,7 @@ func _box(k: int) -> Vector4: return Vector4(_take.corner[k].x, _take.corner[k].
 
 ## The glass helmet, wherever his head is in this picture of the film.
 func _breathe(k: int) -> void:
-	if _world.era != 5:
+	if _world.place != World.MOON:
 		if _dome: _dome.visible = false
 		return
 	if _dome == null:
@@ -146,4 +146,4 @@ func _show() -> void:
 	for m in [_mat, _shade_mat]: m.set_shader_parameter("was", _filmed(k)); m.set_shader_parameter("now", _stands(k)); m.set_shader_parameter("grown", GROWN)
 	_shade_mat.set_shader_parameter("row", k); _shade.visible = _here > 0.5
 	_breathe(k)
-	var t := str(Game.owned.tray); _count.text = t; _count.transform = _grown(_take.bib, k); _count.position += (_world.cam_base.origin - _count.position).normalized() * 0.05; _count.scale = Vector3.ONE * GROWN * minf(1.0, 1.7 / maxf(1.7, t.length())); var c: Color = INKS[tier] * ((0.32 if _world.era == 1 else 0.72) * dim); c.a = 0.95 * show; _count.modulate = c
+	var t := str(Game.owned.tray); _count.text = t; _count.transform = _grown(_take.bib, k); _count.position += (_world.cam_base.origin - _count.position).normalized() * 0.05; _count.scale = Vector3.ONE * GROWN * minf(1.0, 1.7 / maxf(1.7, t.length())); var c: Color = INKS[tier] * ((0.32 if _world.place == World.ROAD else 0.72) * dim); c.a = 0.95 * show; _count.modulate = c

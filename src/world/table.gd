@@ -101,7 +101,7 @@ func _photograph() -> void:
 	if _vp: _due = 3; return                       # the last one is still being developed
 	_vp = SubViewport.new(); _vp.size = Vector2i(roundi(640.0 * _size.x / _size.y), 640); _vp.transparent_bg = true; _vp.msaa_3d = Viewport.MSAA_2X; _vp.render_target_update_mode = SubViewport.UPDATE_ONCE; _vp.positional_shadow_atlas_size = 0
 	_eye = Camera3D.new(); _eye.fov = cam.fov + 2.5; _eye.far = 60; _eye.cull_mask = SEEN; _vp.add_child(_eye)
-	if (get_parent() as World).era in World.OPEN: var raw: Environment = (get_parent() as World).env.duplicate(); raw.adjustment_enabled = false; raw.glow_enabled = false; _eye.environment = raw      # undeveloped: the film comes when the counter shows it
+	if (get_parent() as World).place in World.OPEN: var raw: Environment = (get_parent() as World).env.duplicate(); raw.adjustment_enabled = false; raw.glow_enabled = false; _eye.environment = raw      # undeveloped: the film comes when the counter shows it
 	add_child(_vp)
 	# the camera, held upside down as far below the counter as it is above it
 	var y := global_position.y; var t := cam.global_transform; var f := func(v: Vector3) -> Vector3: return Vector3(v.x, -v.y, v.z)

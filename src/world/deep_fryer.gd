@@ -13,9 +13,9 @@ func _init(world: World, at := 0) -> void:
 	window = Vector4(0.240, 0.240 + 1080.0 / 2343.0, 0.325 - 1116.0 / 2343.0, 0.325); box = Rect2(277.0 / 1080.0, 41.0 / 1116.0, 556.0 / 1080.0, 604.0 / 1116.0)      # tools/deepfryer_render.py
 	work = 216; look = 168; seat = Vector3(7.70, 0.0, -3.62); turn = 0.02
 	sign_at = Transform3D(Basis.IDENTITY, Vector3(-0.205, 0.515, 0.4505)); sign_size = 0.00195; fits = 2.0
-	if at == 1: _sit(at, 0.42, [0.080, 0.325, 1240, 1256, 651, 41, 556, 604])
-	if at == 5: _sit(at, 1.0, [0.240, 0.325, 1480, 1116, 277, 41, 556, 604])
-	if at == 6: _sit(at, 0.75, [-0.060, 0.325, 1784, 1116, 979, 41, 556, 604]); layer = 0      # its shadow reaches her rug there, which has to stay on top
+	if at == World.ROAD: _sit(at, 0.42, [0.080, 0.325, 1240, 1256, 651, 41, 556, 604])
+	if at == World.MOON: _sit(at, 1.0, [0.240, 0.325, 1480, 1116, 277, 41, 556, 604])
+	if at == World.HEAVEN: _sit(at, 0.75, [-0.060, 0.325, 1784, 1116, 979, 41, 556, 604]); layer = 0      # its shadow reaches her rug there, which has to stay on top
 	inks = [Color(0.012, 0.030, 0.100), Color(0.36, 0.020, 0.014), Color(0.010, 0.120, 0.060), Color(0.36, 0.170, 0.010), Color(0.170, 0.030, 0.300)]      # enamel
 
 func _ready() -> void:

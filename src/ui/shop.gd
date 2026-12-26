@@ -147,7 +147,7 @@ func _dex() -> void:
 		if n: pic(Look.tex("spud_" + id), c, 112)
 		else: draw_texture_rect(Look.tex("spud_" + id), Rect2(c - Vector2(56, 56), Vector2(112, 112)), false, Color(0.30, 0.20, 0.12, 0.35))
 		mid(Look.menu_b, d[0] if n else "Not found yet", c.x, c.y + 87, 18, INK if n else FADED, 0.5); if n: for s in 4: draw_texture_rect(Look.glyph("star" if s < st else "star_o"), Rect2(c.x - 34 + s * 17, c.y + 100, 15, 15), false, RED if s < st else QUIET)
-		if Rect2(c - Vector2(90, 75), Vector2(180, 195)).has_point(mouse): _tell = [d[0], d[7], "Worth ×%s. Peeled %d%s" % [Game.mult(d[3]), n, "." if st >= 4 else ", next star at %d." % Data.STAR_REQ[st]]] if n else ["Not found yet", "Turns up from %s onward." % Data.ERAS[d[1]].name if d[1] > Game.era else "Out there somewhere. Keep peeling by hand.", ""]
+		if Rect2(c - Vector2(90, 75), Vector2(180, 195)).has_point(mouse): _tell = [d[0], d[7], "Worth ×%s. Peeled %d%s" % [Game.mult(d[3]), n, "." if st >= 4 else ", next star at %d." % Data.STAR_REQ[st]]] if n else ["Not found yet", "Turns up after %s potatoes." % Game.commas(Data.ERAS[d[1]].at) if d[1] > Game.era else "Out there somewhere. Keep peeling by hand.", ""]
 func _awards() -> void:
 	mid(Look.menu_b, "Awards", 58, 90, 30, INK); mid(Look.menu, "%d of %d earned. Each one raises fry prices by 1%%." % [Game.ach.size(), Data.ACHIEVEMENTS.size()], 58, 124, 19, QUIET)
 	for i in Data.ACHIEVEMENTS.size():

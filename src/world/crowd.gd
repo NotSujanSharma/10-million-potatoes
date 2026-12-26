@@ -7,7 +7,7 @@ const SPOTS := [Vector3(6.62, 0, 1.18), Vector3(7.95, 0, 0.38), Vector3(9.1, 0, 
 const DOOR := Vector3(14.2, 0, -5.2)
 const BIG := 1.2
 const LANE := 1.52          # served customers walk off along the counter, in front of the queue
-const REGULARS := [["farmer", 0], ["lady", 0], ["kid", 0], ["granny", 0], ["hiker", 0], ["raccoons", 0], ["dog", 0], ["viking", 1], ["baron", 1], ["mayor", 2], ["astronaut", 5], ["alien", 5]]     # and the location they first turn up in
+const REGULARS := [["farmer", 0], ["lady", 0], ["kid", 0], ["granny", 0], ["hiker", 0], ["raccoons", 0], ["dog", 0], ["viking", 1], ["baron", 1], ["mayor", 2], ["astronaut", 4], ["alien", 4]]     # and the milestone (Data.ERAS) from which they turn up
 const EVERY := 0.26         # holding the button serves this often
 
 class Guest extends Node3D:
@@ -20,7 +20,6 @@ class Guest extends Node3D:
 	var speed := 2.4
 	var stride := 3.5
 	var cheat := 9.0            # never turns further from the camera than this
-	var give := 0.0             # the right arm reaches out
 	var step := 0.0
 	var walk := 0.0             # 0 standing .. 1 walking
 	var hop := 0.0
@@ -42,7 +41,7 @@ class Guest extends Node3D:
 		var into := func(n: String, to: String) -> void:
 			if p.has(n) and p.has(to): p[n].owner = null; m.remove_child(p[n]); p[to].add_child(p[n]); p[n].transform = built[to].affine_inverse() * built[n]
 		for n in ["head", "arm_l", "arm_r", "tail", "nod_mid"]: into.call(n, "body")
-		for n in [["eyes", "head"], ["spiny_prop", "head"], ["tray", "arm_l"], ["skate_l", "leg_l"], ["skate_r", "leg_r"], ["sample", "tray"]]: into.call(n[0], n[1])
+		for n in [["eyes", "head"], ["spiny_prop", "head"]]: into.call(n[0], n[1])
 		for n in p: rest[n] = p[n].transform
 		tall = {"kid": 1.62, "granny": 1.85, "mayor": 2.12, "viking": 2.12, "dog": 1.88, "raccoons": 1.92, "alien": 2.05}.get(k, 1.98) * BIG
 		if dome and not k in ["astronaut", "alien"]:        # no air out there
@@ -72,9 +71,6 @@ class Guest extends Node3D:
 		turn("head", Vector3(gaze.y - lean * 0.8 + 0.10 * hold * (1.0 - walk) + 0.03 * sin(step * 2.0) * walk, gaze.x, 0.16 * sh + 0.03 * sin(t * 0.7))); turn("eyes", Vector3.ZERO); if p.has("eyes"): p.eyes.scale.y = 0.08 if blink < 0.0 else 1.0
 		if p.has("tail"): turn("tail", Vector3(0, 0, sin(t * (15.0 if beg > 0.3 or hop > 0.0 or hold > 0.5 else 4.0)) * (0.42 if kind == "dog" else 0.16)))
 		if p.has("nod_mid"): turn("nod_mid", Vector3(0.05 * sin(t * 1.3), 0.5 * sin(t * 0.55) * (1.0 - beg), 0.10 * sin(t * 0.9)))
-		if kind == "server":
-			give = maxf(0.0, give - dt * 2.4); turn("arm_l", Vector3(0.04 * s1 * walk - lean, 0, 0.03 * sin(t * 1.1))); turn("tray", Vector3(0, 0, -0.045 * s1 * walk - 0.03 * sin(t * 1.1)))
-			turn("arm_r", Vector3(-swing * 0.8 - 1.45 * sin(minf(1.0, give) * PI), 0, -0.05 + 0.25 * sin(minf(1.0, give) * PI)))
 		if p.has("spiny_prop"): turn("spiny_prop", Vector3(0, t * (3.0 + 14.0 * walk + 22.0 * minf(1.0, hop)), 0))
 
 var cam: Camera3D
@@ -95,16 +91,16 @@ var _cast: Array = REGULARS.map(func(r): return load("res://models/folk_%s.glb" 
 func _ready() -> void:
 	_dome = StandardMaterial3D.new(); _dome.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; _dome.albedo_color = Color(0.75, 0.9, 1.0, 0.13); _dome.roughness = 0.03; _dome.metallic_specular = 0.9; _dome.rim_enabled = true; _dome.rim = 1.0; _dome.rim_tint = 0.0
 	_coins = (get_parent() as World)._coin_particles(); _coins.one_shot = true; _coins.emitting = false; _coins.amount = 9; _coins.explosiveness = 0.95; _coins.lifetime = 0.8; add_child(_coins)
-	Game.served.connect(_on_served); Game.era_changed.connect(func(_e): _fill(true)); Game.reset_done.connect(func(): _fill(true)); _fill(true)
+	Game.served.connect(_on_served); Game.era_changed.connect(func(e): if Data.moves(e): _fill(true)); Game.reset_done.connect(func(): _fill(true)); _fill(true)
 
 func _pick() -> String:
 	var pool := REGULARS.filter(func(r): return r[1] <= Game.era and not r[0] in _recent).map(func(r): return r[0])
-	if Game.era == 5: for k in ["astronaut", "alien"]: if not k in _recent: pool.append(k); pool.append(k)
+	if Game.place() == World.MOON: for k in ["astronaut", "alien"]: if not k in _recent: pool.append(k); pool.append(k)
 	var k: String = pool.pick_random(); _recent.append(k); if _recent.size() > SPOTS.size(): _recent.pop_front()
 	return k
 func _face(i: int) -> float: return -0.50 if i == 0 else [-0.78, -0.86, -0.92, -0.9][i - 1] as float
 func _come(i: int, now: bool) -> void:
-	var g := Guest.new(_pick(), _dome if Game.era == 5 else null); add_child(g); _q.append(g); g.face = _face(i); g.position = SPOTS[i] if now else DOOR + Vector3(randf_range(0, 0.6), 0, 0); g.rotation.y = g.face
+	var g := Guest.new(_pick(), _dome if Game.place() == World.MOON else null); add_child(g); _q.append(g); g.face = _face(i); g.position = SPOTS[i] if now else DOOR + Vector3(randf_range(0, 0.6), 0, 0); g.rotation.y = g.face
 	if not now: g.way = [SPOTS[i] + _jig()]
 func _jig() -> Vector3: return Vector3(randf_range(-0.05, 0.05), 0, randf_range(-0.05, 0.05))
 ## Everybody new: at the start and in a new location.

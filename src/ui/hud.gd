@@ -255,7 +255,7 @@ func _refresh() -> void:
 	var t := Game.total()
 	var e := Game.era
 	var mid := play_center()
-	counter.night = e == 1 or e == 5; _thread.night = counter.night
+	counter.night = Game.place() in [World.ROAD, World.MOON]; _thread.night = counter.night
 	counter.span = clampf(2.0 * minf(mid - _purse.reach, (world.clipboard.left() - 12.0 if world.clipboard.hung else root.size.x - 100.0) - mid) - 30.0, 380.0, 640.0)
 	if Game.at_cap():
 		counter.put(6, 1.0)
@@ -263,14 +263,14 @@ func _refresh() -> void:
 		counter.there = "Peel it yourself"
 	elif Game.finished:
 		counter.put(6, 1.0)
-		counter.here = Data.ERAS[e].name
+		counter.here = Data.PLACES[Game.place()].name
 		counter.there = "Fries sell for ×%s" % Game.mult(Data.ERAS[e].bonus)
 	else:
 		var a: float = Data.ERAS[e].at
 		var b: float = Data.ERAS[e + 1].at
 		counter.put(e, (t - a) / (b - a))
-		counter.here = Data.ERAS[e].name
-		counter.there = "%.1f%% of the way" % (t / Data.GOAL * 100.0) if e + 2 == Data.ERAS.size() else "Next move at %s" % Game.commas(b)
+		counter.here = Data.PLACES[Game.place()].name
+		counter.there = "%.1f%% of the way" % (t / Data.GOAL * 100.0) if e + 2 == Data.ERAS.size() else "Next %s at %s" % ["move" if Data.moves(e + 1) else "letter", Game.commas(b)]
 	for id in _ab:
 		var b: Parts.PushButton = _ab[id]
 		b.visible = Game.has("ab_" + id)
@@ -402,12 +402,16 @@ func banner(t: String, hold: float) -> void:
 	tw.tween_interval(hold)
 	tw.tween_property(_card, "modulate:a", 0.0, 0.35)
 
-## Moving day: the shutter comes down with the new address painted on it.
+## A milestone: a letter from the Baron. Now and then it is moving day as well, and the shutter comes down with the new address painted on it.
 func _on_era(e: int) -> void:
-	_moving.text = Data.ERAS[e].name
+	if not Data.moves(e):
+		Sfx.play("era"); world.celebrate()
+		var wait := create_tween(); wait.tween_interval(1.0); wait.tween_callback(func(): modals.letter(e))
+		return
+	_moving.text = Data.PLACES[Data.ERAS[e].place].name
 	Sfx.play("shutter")
 	var tw := shutter.roll(1.0, 0.75)
-	tw.tween_callback(func(): world.set_era(e); world.shake = 0.6; Sfx.play("era"))
+	tw.tween_callback(func(): world.set_place(Data.ERAS[e].place); world.shake = 0.6; Sfx.play("era"))
 	tw.tween_interval(1.0)
 	tw.tween_callback(func(): Sfx.play("shutter", 1.15, -3))
 	tw.tween_method(shutter.set_shut, 1.0, 0.0, 0.8).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
@@ -422,7 +426,7 @@ func _finale() -> void:
 	var tw := create_tween()
 	tw.tween_interval(0.7)
 	tw.tween_property(_curtain, "color:a", 1.0, 1.2)
-	tw.tween_callback(func(): world.set_era(6); world.refresh_all(); Sfx.music("finale"); Sfx.play("prestige"))
+	tw.tween_callback(func(): world.set_place(World.HEAVEN); world.refresh_all(); Sfx.music("finale"); Sfx.play("prestige"))
 	tw.tween_interval(0.5)
 	tw.tween_property(_curtain, "color:a", 0.0, 1.4)
 	tw.tween_callback(func():

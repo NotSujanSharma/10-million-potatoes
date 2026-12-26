@@ -73,7 +73,7 @@ func _ready() -> void:
 	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	v.offset_bottom = -34
 	if Game.total() >= 1.0:
-		var l := Look.label("%s potatoes peeled so far. Current address: %s." % [Game.commas(Game.total()), Data.ERAS[Game.era].name], 18, Look.TEXT, Look.text_f)
+		var l := Look.label("%s potatoes peeled so far. Current address: %s." % [Game.commas(Game.total()), Data.PLACES[Game.place()].name], 18, Look.TEXT, Look.text_f)
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		v.add_child(Look.outlined(l, Look.BOARD_LO, 6))
 	var h := Look.hbox(10)

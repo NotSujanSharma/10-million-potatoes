@@ -272,7 +272,7 @@ def standin():      # what the game puts here itself: keeps the light off the gr
 for f in (ground, verge, lamps, sign, station, poles, fence, strings, lot_things, far, trees, standin):
     if f.__name__ not in ARG.get("skip", "").split(","): f(); print("built", f.__name__)
 
-# ================================================================== moon, sky and air: the numbers of Spudopolis in src/world/world.gd
+# ================================================================== moon, sky and air: the numbers of LOOK[1] in src/world/world.gd
 TRAVEL = Vector((-.4300, .5125, -.7431))
 sun = bpy.data.lights.new("moon", "SUN"); sun.energy = 2.4; sun.color = rgb("a9b8ff"); sun.angle = math.radians(.9); so = link(bpy.data.objects.new("moon", sun)); so.rotation_euler = TRAVEL.to_track_quat("-Z", "Y").to_euler(); so.lightgroup = "moon"; S["travel"] = list(TRAVEL)
 W = bpy.data.worlds.new("sky"); S.world = W; W.use_nodes = True; W.lightgroup = "sky"; m = Mat.__new__(Mat); m.t = W.node_tree; m.t.nodes.clear(); m.m = None; m.out = m.t.nodes.new("ShaderNodeOutputWorld"); e = m.n("SeparateXYZ", Vector=m.n("NewGeometry").outputs["Incoming"]).outputs; z = m.math("MULTIPLY", e[2], -1.)

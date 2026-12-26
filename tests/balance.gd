@@ -10,7 +10,7 @@ func _ready() -> void:
 	Game.headless_sim = true; seed(int(arg("seed", 1))); Game.reset_all()
 	var skill := arg("skill", 0.6); var first := arg("first", 8); var mult := arg("mult", 1.0); var limit := arg("hours", 8) * 3600; var quiet := arg("quiet", 0) > 0
 	var hand_t := 0.0; var next := ["russet"]; var log_t := 0.0; var run_start := 0.0; var first_auto := -1.0; var buys := 0; var gap := 0.0; var worst := 0.0; var last_buy := 0.0
-	Game.era_changed.connect(func(e): print("%8s  ERA %-26s total %s  income %s/s" % [Game.clock(T), Data.ERAS[e].name, Game.num(Game.total()), Game.num(Game.income())]))
+	Game.era_changed.connect(func(e): print("%8s  LETTER %d  %-26s total %s  income %s/s" % [Game.clock(T), e, "move: " + Data.PLACES[Data.ERAS[e].place].name if Data.moves(e) else "-", Game.num(Game.total()), Game.num(Game.income())]))
 	Game.golden_spawn.connect(func(): if randf() < 0.5: Game.catch_golden())
 	while T < limit and not Game.finished:
 		var dt := 0.5

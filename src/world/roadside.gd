@@ -2,7 +2,7 @@ class_name Roadside extends Node3D
 ## The road at night, behind everything in the second location: a path-traced photograph taken from exactly where the camera stands,
 ## laid over a relief of the place. It comes apart by lamp (shaders/road/road.gdshader), so that it can live: the neon buzzes and
 ## stumbles, the arrow runs, the moon throws the shadows of whatever stands in front, mist drifts, and now and then a car goes by,
-## which is a film of its own. Everything comes from tools/roadside.sh. Light and sky are those of Spudopolis (World.LOOK).
+## which is a film of its own. Everything comes from tools/roadside.sh. Light and sky are in World.LOOK.
 
 const DIR := "res://shaders/road/"
 const WINDOW := Vector4(-1.72, 1.72, -0.26, 0.78)       # what the pictures cover: left, right, bottom, top in tangents
@@ -29,15 +29,15 @@ var _glare: Array[OmniLight3D] = []
 
 func _init(world: World) -> void: _world = world
 
-## Called one location earlier, so that moving here does not stop the game.
+## Called one place earlier, so that moving here does not stop the game.
 static func fetch() -> void:
 	for f in PICTURES: ResourceLoader.load_threaded_request(DIR + f)
-	Sitter.fetch(1)
+	Sitter.fetch(World.ROAD)
 static func _get_picture(f: String) -> Texture2D:
 	var st := ResourceLoader.load_threaded_get_status(DIR + f); return ResourceLoader.load_threaded_get(DIR + f) if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS or st == ResourceLoader.THREAD_LOAD_LOADED else load(DIR + f)
 
 func _ready() -> void:
-	var eye := _world.cam_base; _eye = eye.affine_inverse(); var l: Dictionary = World.LOOK[1]; _car.resize(26)
+	var eye := _world.cam_base; _eye = eye.affine_inverse(); var l: Dictionary = World.LOOK[World.ROAD]; _car.resize(26)
 	_mat = ShaderMaterial.new(); _mat.shader = load(DIR + "road.gdshader")
 	for f: String in PICTURES: _mat.set_shader_parameter({"pickup": "body_a", "pickup_beam": "beam_a", "van": "body_b", "van_beam": "beam_b"}.get(f.get_basename(), f.get_basename()), _get_picture(f))
 	_mat.set_shader_parameter("noise_tex", load("res://shaders/noise.png")); _mat.set_shader_parameter("top", Color(l.sky[0])); _mat.set_shader_parameter("horizon", Color(l.sky[1])); _mat.set_shader_parameter("haze", Color(l.haze)); _mat.set_shader_parameter("stars", l.stars)
@@ -47,7 +47,7 @@ func _ready() -> void:
 	_front = _mat.duplicate(); _front.shader = load(DIR + "road_front.gdshader"); _front.render_priority = World.STAGE_LAYER + 1; _front.set_shader_parameter("cut", Vector4(-0.36, 0.30, 0.06, 0.46)); _front.set_shader_parameter("card", World.ROAD_STAGE.z + 1.6); _front.set_shader_parameter("behind", (_eye * (World.ROAD_STAGE + Vector3(0, 0.4, 0.2))).z * -1.0)
 	var c := PlaneMesh.new(); c.size = Vector2.ONE; var k := MeshInstance3D.new(); k.mesh = c; k.material_override = _front; k.custom_aabb = AABB(Vector3(-20, -4, World.ROAD_STAGE.z), Vector3(40, 20, 3)); k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(k)
 	_lamp = SpotLight3D.new(); _lamp.light_color = Color("ffcb55"); _lamp.spot_range = 24.0; _lamp.spot_angle = 80.0; _lamp.spot_attenuation = 0.7; _lamp.position = Vector3(0.6, 7.2, -14.5); _lamp.light_specular = 0.3; add_child(_lamp); _lamp.look_at_from_position(_lamp.position, World.ROAD_STAGE + Vector3(0, 1.0, -2.0))      # the street lamp shines on the stage as well
-	for s in Sitter.crew(_world, 1): add_child(s)
+	for s in Sitter.crew(_world, World.ROAD): add_child(s)
 	_arrow(eye.origin)
 	add_child(_flies(16, Vector3(-9.0, 0.75, -7.4), Vector3(6.5, 0.55, 0.9))); add_child(_flies(12, Vector3(9.0, 0.8, -7.6), Vector3(5.5, 0.6, 0.9))); add_child(_flies(26, Vector3(-1.0, 1.2, -21.5), Vector3(11.0, 0.9, 3.5)))
 	for at: Vector3 in RoadFilm.GLOBES: add_child(_moths(at))

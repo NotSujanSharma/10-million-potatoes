@@ -1,5 +1,5 @@
 class_name MoonBase extends Node3D
-## Mare Frittatis, behind everything in the sixth location: path-traced photographs of a place on the Moon, taken from exactly where
+## Mare Frittatis, behind everything in the third location: path-traced photographs of a place on the Moon, taken from exactly where
 ## the camera stands and laid over a relief, so that they take the shadows of whatever is in front (shaders/moon/moon.gdshader).
 ## Pictures and light come from tools/moon.sh. Alive on top of that: beacons, a turning Earth, something in orbit now and then, and
 ## the rover on its round (tools/moon_rover.py), which throws up dust that falls straight back in high arcs, because no air holds it.
@@ -26,10 +26,10 @@ var _sway := Vector2.ZERO          # how far the springs are from rest, and how 
 
 func _init(world: World) -> void: _world = world
 
-## Called one location earlier, so that moving here does not stop the game.
+## Called one place earlier, so that moving here does not stop the game.
 static func fetch() -> void:
 	for f in PICTURES: ResourceLoader.load_threaded_request(DIR + f)
-	Sitter.fetch(5)
+	Sitter.fetch(World.MOON)
 static func _get_picture(f: String) -> Texture2D:
 	var st := ResourceLoader.load_threaded_get_status(DIR + f)
 	return ResourceLoader.load_threaded_get(DIR + f) if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS or st == ResourceLoader.THREAD_LOAD_LOADED else load(DIR + f)
@@ -38,7 +38,7 @@ func _ready() -> void:
 	var eye := _world.cam_base
 	_mat = ShaderMaterial.new(); _mat.shader = load(DIR + "moon.gdshader")
 	for f: String in PICTURES: if not f in ["view.exr", "front.png"]: _mat.set_shader_parameter(f.get_basename(), _get_picture(f))
-	var from := Basis.from_euler(World.LOOK[5].dir * PI / 180.0).z      # the sun shines along -z
+	var from := Basis.from_euler(World.LOOK[World.MOON].dir * PI / 180.0).z      # the sun shines along -z
 	_mat.set_shader_parameter("to_sun", (eye.basis.inverse() * from).normalized())
 	_mat.set_shader_parameter("eye", Projection(eye)); _mat.set_shader_parameter("eye_inv", Projection(eye.affine_inverse())); _mat.set_shader_parameter("window", WINDOW)
 	var p := PlaneMesh.new(); p.size = Vector2.ONE; p.subdivide_width = 511; p.subdivide_depth = 159      # one corner for every dot of depth.exr
@@ -48,7 +48,7 @@ func _ready() -> void:
 	s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; s.disable_fog = true; q.material = s
 	_craft = MeshInstance3D.new(); _craft.mesh = q; _craft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _craft.visible = false; add_child(_craft)
 	_build_rover(eye)
-	for who in Sitter.crew(_world, 5): add_child(who)
+	for who in Sitter.crew(_world, World.MOON): add_child(who)
 
 func _process(dt: float) -> void:
 	_t += dt; var dim := 1.0 - DIM * _world.final_mode
