@@ -2,10 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://btschfnte7xim"
+path.bptc="res://.godot/imported/glow.webp-ea88637764ef817fd29a222a0603ba46.bptc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://shaders/moon/pan/glow.webp"
+dest_files=["res://.godot/imported/glow.webp-ea88637764ef817fd29a222a0603ba46.bptc.ctex"]
 
 [params]
 

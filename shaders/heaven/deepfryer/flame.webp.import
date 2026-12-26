@@ -2,10 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://enjvx7et8x1c"
+path.bptc="res://.godot/imported/flame.webp-343ffa77844b61c53782c78e93a55e25.bptc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://shaders/heaven/deepfryer/flame.webp"
+dest_files=["res://.godot/imported/flame.webp-343ffa77844b61c53782c78e93a55e25.bptc.ctex"]
 
 [params]
 

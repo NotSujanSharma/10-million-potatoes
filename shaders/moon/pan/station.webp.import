@@ -2,10 +2,17 @@
 
 importer="texture"
 type="CompressedTexture2D"
+uid="uid://bjd81g282180w"
+path.bptc="res://.godot/imported/station.webp-68d6fd6c44d201e220f589470c0b08ad.bptc.ctex"
+metadata={
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
+}
 
 [deps]
 
 source_file="res://shaders/moon/pan/station.webp"
+dest_files=["res://.godot/imported/station.webp-68d6fd6c44d201e220f589470c0b08ad.bptc.ctex"]
 
 [params]
 
