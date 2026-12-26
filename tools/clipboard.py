@@ -1,6 +1,6 @@
 """The clipboard that leans on the fryer: the shop. Built into models/table.glb by tools/table.py, so its shadow falls on the fryer and the counter.
 Run by itself it draws the surface of the board:  python3 tools/clipboard.py   (writes shaders/table/hard_c.png and hard_n.png)
-Same coordinates as tools/table.py. The sheet the game prints on is the part called page; src/world/table.gd finds its middle through POSE."""
+Same coordinates as tools/table.py. src/world/clipboard.gd knows the same measures."""
 import math, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 SIZE = (3.20, 1.98, .036); LEAF = (2.96, 1.70); LEAF_Z = .085       # board; sheets; how far their middle lies below the middle of the board
@@ -19,15 +19,27 @@ def sheet(nu, nv, seed, lift, curl):
     y = lift + free * (.004 * np.sin(u * 2.3 + r.uniform(0, 6)) + .004) + curl[0] * np.clip((-u * .62 + v - .98) / .62, 0, 1) ** 1.8 + curl[1] * np.clip((u * .62 + v - .98) / .62, 0, 1) ** 1.8 + .010 * np.clip((v - .86) / .14, 0, 1) ** 2
     P = np.stack([u * LEAF[0] / 2, y, v * LEAF[1] / 2 + LEAF_Z], -1).reshape(-1, 3); return P, np.stack([(u + 1) / 2, (v + 1) / 2], -1).reshape(-1, 2)
 
+# What the game prints comes as one picture, PRINT dots large: the page on top, under it the four tabs and the strip of tape. src/world/clipboard.gd draws it.
+PRINT = (1242, 870); PAGE = (1242, 713); TABS = [(1200, 44 + k * 158, 156, 140, k * 160, 724) for k in range(4)]; TAPE = (884, -84, 300, 66, 650, 724)       # x, y, width and height in dots of the page; where in the picture
+def label(m, q, y, round_, turn=0.):
+    """a flat piece of paper; round_ says how much its right corners are rounded off, 0 tears its ends instead"""
+    x, z, w, h, u, v = q; a = np.linspace(0, math.pi / 2, 7)
+    if round_: E = [(0, 0)] + [(w - round_ + round_ * math.sin(b), round_ - round_ * math.cos(b)) for b in a] + [(w - round_ + round_ * math.cos(b), h - round_ + round_ * math.sin(b)) for b in a] + [(0, h)]
+    else: r = np.random.default_rng(3); n = 9; E = [(r.uniform(0, 5), h * i / n) for i in range(n, -1, -1)] + [(w - r.uniform(0, 5), h * i / n) for i in range(n + 1)]
+    E = np.array(E); E = np.concatenate([E, [[w / 2, h / 2]]]); U = np.stack([(u + E[:, 0]) / PRINT[0], (v + E[:, 1]) / PRINT[1]], 1); c, s = math.cos(turn), math.sin(turn); D = E - [w / 2, h / 2]; E = np.stack([c * D[:, 0] - s * D[:, 1], s * D[:, 0] + c * D[:, 1]], 1) + [x + w / 2, z + h / 2]
+    P = np.stack([(E[:, 0] / PAGE[0] - .5) * LEAF[0], 0 * E[:, 0] + y, (E[:, 1] / PAGE[1] - .5) * LEAF[1] + LEAF_Z], 1); n = len(P) - 1; m.add(P, [((i + 1) % n, i, n) for i in range(n)], U)
+
 def body():
-    """returns hardboard, steel, the sheets below and the page on top"""
+    """returns hardboard, steel, the sheets below, the page on top, and the tabs with the strip of tape"""
     from table import Mesh, grid, rot, unit, curve, PI
     from fryer import rbox, tube, turned
-    hb, st, pp, pg = Mesh(), Mesh(), Mesh(), Mesh(); W, L, t = SIZE; top = t / 2; R, T = pose(rot)
+    hb, st, pp, pg, lb = Mesh(), Mesh(), Mesh(), Mesh(), Mesh(); W, L, t = SIZE; top = t / 2; R, T = pose(rot)
     rbox(hb, (W, t, L), .011, (0, 0, 0), None, 0, .13, lambda V: np.stack([V[:, 0] / W + .5, V[:, 2] / L + .5], 1))
     for i in range(5):                                                              # the sheets below, none of them quite straight
         r = np.random.default_rng(40 + i); P, U = sheet(20, 16, i, top + .003 + i * .0035, (.004 * i, .006 * i)); a = r.normal(0, .0075); pp.add(P @ rot((0, 1, 0), a).T + [r.normal(0, .010), 0, r.normal(0, .007)], [f[::-1] for f in grid(20, 16)], U)
-    P, U = sheet(57, 41, 9, top + .022, (.030, .075)); pg.add(P, [f[::-1] for f in grid(57, 41)], U)
+    P, U = sheet(57, 41, 9, top + .022, (.030, .075)); pg.add(P, [f[::-1] for f in grid(57, 41)], U * [1, PAGE[1] / PRINT[1]])
+    for i, q in enumerate(TABS): label(lb, q, top + .0150 + .0008 * i, 20)
+    label(lb, TAPE, top + .0025, 0, -.012)
     # the clip: one bent sheet of steel, pressed on the paper by a spring; seen from the side as (z, y)
     z0 = -L / 2 + .165; S = np.array(curve([(.150, .062), (.142, .040), (.120, .031), (.085, .048), (.045, .092), (.0, .112), (-.045, .104), (-.085, .108), (-.135, .134), (-.185, .166), (-.215, .180)], 5)); n = len(S); s = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(S, axis=0).T))]); s /= s[-1]
     half = np.interp(s, [0, .06, .40, .56, .72, .93, 1], [.555, .575, .575, .47, .335, .325, .285]); half = np.convolve(np.pad(half, 3, "edge"), np.ones(7) / 7, "valid"); d = unit(np.gradient(S, axis=0)); nn = np.stack([d[:, 1], -d[:, 0]], 1); nn *= np.sign(nn[n // 2, 1]); k = 31; V = []
@@ -41,8 +53,8 @@ def body():
         c = np.arange(0, 11 * 2 * PI, PI / 7); tube(st, np.stack([x * (.16 + .235 * c / c[-1]), top + .066 + .030 * np.cos(c), z0 - .002 + .030 * np.sin(c)], 1), .0075, 6)      # the spring
     tube(st, np.array([(-.50, top + .066, z0 - .002), (0, top + .066, z0 - .002), (.50, top + .066, z0 - .002)]), .013, 10)
     e = np.array([0, top + .150 + .009, z0 - .148]); a = np.linspace(0, 2 * PI, 25)[:-1]; Q = rot((1, 0, 0), .56); ring = np.stack([np.cos(a) * .043, 0 * a, np.sin(a) * .043], 1) @ Q.T + e; tube(st, ring, .008, 8, 0, True); st.add(np.concatenate([ring + Q @ [0, .001, 0], [e + Q @ np.array([0, .001, 0])]]), [((i + 1) % 24, i, 24) for i in range(24)], None, (1, 0))      # the hole it hangs from
-    for m_ in (hb, st, pp, pg): m_.v = [v @ R.T + T for v in m_.v]
-    return hb, st, pp, pg
+    for m_ in (hb, st, pp, pg, lb): m_.v = [v @ R.T + T for v in m_.v]
+    return hb, st, pp, pg, lb
 
 def draw():
     """tempered hardboard: brown fibres pressed flat, dark with years of greasy hands, paler where the edges are worn, a ring from a cup, scratches"""

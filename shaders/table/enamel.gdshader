@@ -7,7 +7,7 @@ varying float part;                        // 0 outside, 0.5 inside, 1 rim
 varying float high;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; part = UV2.x; high = UV2.y; }
 void fragment() {
-	vec2 q = vec2(UV.x * 9.0, UV.y * 2.6); vec3 a = texture(noise_tex, q * 0.55).rgb; vec3 b = texture(noise_tex, q * 2.3 + 0.4).rgb; float ao; vec3 tint = bounce(COLOR.rgb, ao);
+	vec2 q = vec2(UV.x * 9.0, UV.y * 2.6); vec3 a = texture(noise_tex, q * 0.55).rgb; vec3 b = texture(noise_tex, q * 2.3 + 0.4).rgb; float ao; vec3 tint = bounce(lit_by(COLOR), ao);
 	float edge = smoothstep(0.62, 0.86, part) + smoothstep(0.034, 0.026, high) * step(part, 0.3); float run = (a.r - 0.5) * 0.10; edge = clamp(max(edge, smoothstep(0.38, 0.40, high + run * 0.10) * step(0.45, part)), 0.0, 1.0);
 	vec3 c = mix(white * (0.96 + 0.06 * a.g), band * (0.85 + 0.3 * b.r), edge);
 	float knock = smoothstep(0.735, 0.77, a.b * 0.72 + b.g * 0.28 + 0.035 * smoothstep(0.7, 1.0, part) - 0.05 * (1.0 - edge)); float ring = smoothstep(0.700, 0.735, a.b * 0.72 + b.g * 0.28 + 0.035 * smoothstep(0.7, 1.0, part) - 0.05 * (1.0 - edge)) - knock;

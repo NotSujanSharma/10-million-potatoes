@@ -56,7 +56,7 @@ var era := 0
 var finished := false
 var final_seen := false
 var autobuy := false
-var settings := {"sfx": 0.8, "music": 0.55, "quality": 1, "auto_quality": true, "fullscreen": false, "hover": false, "shake": true, "sci": false, "cheat": false}
+var settings := {"sfx": 0.8, "music": 0.55, "quality": 1, "auto_quality": true, "fullscreen": false, "hover": false, "shake": true, "sci": false, "cheat": false, "hung": false}
 var tutorial := 0
 
 # --- live state

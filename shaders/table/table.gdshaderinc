@@ -3,7 +3,10 @@
 uniform sampler2D noise_tex : repeat_enable, filter_linear_mipmap;
 uniform vec3 shade : source_color = vec3(0.30, 0.22, 0.27);   // what the dark corners lean towards in this location
 uniform float dim = 1.0;                   // the lights go down for the last potato
+uniform float lifted = 0.0;                // 1: the clipboard does not lean on the fryer just now
 varying vec3 wp;
+// Baked light: how it is without the clipboard, and in alpha how much of that is left behind and beside it.
+vec3 lit_by(vec4 c) { return c.rgb * mix(c.a, 1.0, lifted); }
 
 // The kitchen as a shiny thing sees it: window with its bars, lamp, pale walls, the counter below.
 vec3 room(vec3 r, float blur) {

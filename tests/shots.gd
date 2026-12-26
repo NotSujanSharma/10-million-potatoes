@@ -97,13 +97,16 @@ func shot(j: String) -> void:
 					mouse(c + Vector2(sin(a) * 105, sin(a * 0.27) * 60))
 				release(); slow += int(t >= 12.0); print("STUCK? %-10s %.1fs %s" % [ids[i], t, "STUCK at %d%%" % int(h.progress() * 100) if t >= 12.0 else "ok"])
 				if ids[i] == "last": Game.finished = true; break
-		"aside":   # aside:<location>, the shop shut, halfway out and open with a visitor at the counter
-			state(int(p[1])); await wait(30); await snap(j + ":0"); main.hud.show_shop(true); await wait(8); await snap(j + ":1"); Game._new_order(); await get_tree().create_timer(4.0).timeout; await snap(j + ":2"); main.hud.show_shop(false); await wait(30)
+		"clip":   # clip:<location>, the clipboard on the fryer, on its way up and hanging; clip:<location>:all adds the upgrades, the way back and a visitor
+			state(int(p[1])); var c: Clipboard = main.world.clipboard; if p[-1] == "gone": c.hold(true); main.world.table.look_again(); await get_tree().create_timer(1.5).timeout; await snap(j); c.hold(false); return
+			c._point(false); await wait(50); await snap(j + ":0"); c.hang(); await get_tree().create_timer(0.3).timeout; await snap(j + ":1"); await get_tree().create_timer(2.5).timeout; await snap(j + ":2")
+			if p.size() > 2: c.slip.tab(3); Game._new_order(); await get_tree().create_timer(4.0).timeout; await snap(j + ":3"); c.hang(); await get_tree().create_timer(0.25).timeout; await snap(j + ":4"); await get_tree().create_timer(1.0).timeout; await snap(j + ":5"); c.slip.tab(0)
+			else: c.hang(); await get_tree().create_timer(1.0).timeout
 		"perf": await perf(int(p[1]))
 		"start": Game.reset_all(); Game.reset_done.emit(); await wait(30); await snap(j)
 		"guide":   # the notes about whom to hire, one after the other
 			Game.reset_all(); Game.reset_done.emit(); await wait(30); Game.tutorial = 2; Game.cash = 16.0; await wait(80); await snap("guide_timmy")
-			main.hud.show_shop(true); await wait(60); await snap("guide_shop"); Game.buy("timmy"); main.hud.show_shop(false); Game.cash = 30.0; await wait(90); await snap("guide_crew")
+			main.world.clipboard.hang(); await wait(90); await snap("guide_hung"); main.world.clipboard.hang(); Game.buy("timmy"); Game.cash = 30.0; await wait(90); await snap("guide_crew")
 		"letter": state(int(p[1])); main.hud.modals.letter(int(p[1])); await wait(30); await snap(j); main.hud.modals.close()
 		"title":   # the opening screen, with a save already in progress
 			state(int(p[1])); var ti := Title.new(); ti.hud = main.hud; main.hud.title = ti; main.hud.root.add_child(ti); main.hud.root.move_child(ti, main.hud.modals.get_index()); ti.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); await wait(60); await snap(j)

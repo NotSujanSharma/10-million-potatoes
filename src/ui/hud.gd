@@ -1,9 +1,8 @@
 class_name Hud extends CanvasLayer
 ## Everything drawn over the 3D scene. Money and stages stand top left without a board; the middle belongs to the potato and the right to
-## the fryer and the customers. The shop waits behind its sign in the corner and slides in over them.
+## the fryer and the customers. The shop is a clipboard on the counter (world/clipboard.gd); picked up, it covers nearly everything (shop.gd).
 
 const LEFT := 286.0        # the order tickets hang in a column this wide
-const ASIDE := 150.0       # with the shop open the counter keeps clear of the money by this much
 const BUFF_NAMES := {"peelstorm": "Peelstorm: crew ×5", "feast": "Feast: fry and sell ×5", "goldhands": "Golden Hands ×10"}
 
 var world: World
@@ -22,7 +21,6 @@ var _frenzy: Parts.Meter    # fills as you peel fast, runs out again while the f
 var _buffs: HBoxContainer
 var _hint: Control
 var _hint_l: Label
-var _hint_arrow: TextureRect
 var _toasts: VBoxContainer
 var _curtain: ColorRect
 var _card: Label
@@ -32,11 +30,9 @@ var _floats := 0
 var _toast_q: Array = []
 var _left_col: VBoxContainer
 var _moving: Label
-var _sign: Parts.ShopSign
 var _menu: Parts.SmallSign
+var _thread: Parts.Twine
 var _wish: Parts.Wish
-var _k := 0.0              # how far the shop is out, 0..1
-var _k_tw: Tween
 var shop_open := false
 var _taught := false
 
@@ -52,27 +48,25 @@ func _ready() -> void:
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(overlay)
+	_thread = Parts.Twine.new(); _thread.clip = world.clipboard; root.add_child(_thread)
 	_wish = Parts.Wish.new()
 	root.add_child(_wish)
 	_build_bottom()
 	_build_left()
 	_speech = Parts.Speech.new(); root.add_child(_speech)      # in front of the dark corner and the news
 	_build_counter()
-	_sign = Parts.ShopSign.new()
-	root.add_child(_sign)
-	_sign.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	_sign.pressed.connect(func(): show_shop(true))
 	_menu = Parts.SmallSign.new("menu", "Menu", "Sound, graphics, saves (Esc)")
 	root.add_child(_menu)
 	_menu.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	_menu.offset_left = -78; _menu.offset_right = -16; _menu.offset_top = 0; _menu.offset_bottom = _menu.custom_minimum_size.y
 	_menu.pressed.connect(func(): Sfx.play("click"); modals.settings())
 	shop = Shop.new()
 	root.add_child(shop)
-	shop.set_anchors_and_offsets_preset(Control.PRESET_RIGHT_WIDE)
-	shop.visible = false
+	shop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	shop.ask_close.connect(func(): show_shop(false))
 	shop.ask_prestige.connect(func(): modals.prestige())
-	shop.ask_menu.connect(func(): modals.settings())
+	shop.down.connect(func(): world.clipboard.hold(false))
+	world.clipboard.picked.connect(func(): show_shop(true))
 	_build_hint()
 	_card = Look.outlined(Look.label("", 62, Look.CHIP, Look.display), Look.BOARD_LO, 16)
 	_card.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -108,7 +102,6 @@ func _ready() -> void:
 	root.add_child(modals)
 	modals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_wire()
-	_layout(0.0)
 	_shown_cash = Game.real_cash
 	counter.jump(Game.total())
 	_refresh()
@@ -123,33 +116,16 @@ func opened() -> void:
 	if Game.offline_report.size() and Game.offline_report.cash > 0.0: modals.offline(Game.offline_report)
 	elif Game.total() < 1.0: modals.letter(0)
 
-func play_center() -> float: return (ASIDE * _k + root.size.x - Shop.WIDTH * _k) / 2.0
+func play_center() -> float: return root.size.x / 2.0
 
-# ------------------------------------------------------------------ the shop drawer
+# ------------------------------------------------------------------ the clipboard
+## Picks it up, or puts it back where it was.
 func show_shop(on: bool) -> void:
 	if on == shop_open: return
 	shop_open = on
-	Sfx.play("drawer", 1.0 if on else 0.9, -5)
-	if on: shop.visible = true; shop.refresh(true)
-	if _k_tw: _k_tw.kill()
-	_k_tw = create_tween()
-	_k_tw.tween_method(_layout, _k, 1.0 if on else 0.0, 0.34 if on else 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	if not on: _k_tw.tween_callback(func(): shop.visible = false)
-
-## Everything on the right makes room as the drawer comes out.
-func _layout(k: float) -> void:
-	_k = k
-	var w := Shop.WIDTH * k
-	world.aside = w
-	shop.offset_left = -w
-	shop.offset_right = Shop.WIDTH - w
-	var up := -110.0 * k      # the signs are pulled up out of the way
-	_menu.offset_left = -78
-	_menu.offset_right = -16
-	_sign.offset_left = -78 - 10 - _sign.custom_minimum_size.x
-	_sign.offset_right = -78 - 10
-	for s: Control in [_menu, _sign]: s.offset_top = up; s.offset_bottom = up + s.custom_minimum_size.y
-	for c: Control in [counter, _buffs]: c.offset_left = (ASIDE * k - w) / 2.0; c.offset_right = c.offset_left
+	var clip := world.clipboard
+	if on: clip.hold(true)
+	shop.lift(on, clip.seen(Clipboard.Slip.PAGE / 2.0))
 
 func _unhandled_key_input(e: InputEvent) -> void:
 	if not e.pressed or e.echo or title != null or modals.is_open(): return
@@ -237,9 +213,6 @@ func _build_hint() -> void:
 	_hint_l = Look.wrap("", 18, Look.INK, Look.text_f)
 	_hint_l.custom_minimum_size.x = 250
 	s.add_child(_hint_l)
-	_hint_arrow = Look.mark("arrow", 66, Look.PAPER)
-	_hint_arrow.pivot_offset = Vector2(33, 33)
-	_hint.add_child(_hint_arrow)
 	_hint.visible = false
 
 # ------------------------------------------------------------------ live values
@@ -247,12 +220,12 @@ func _process(dt: float) -> void:
 	_shown_cash = lerpf(_shown_cash, Game.real_cash, 1.0 - exp(-dt * 12.0))
 	_purse.cash = "Unlimited" if Game.settings.cheat else "$" + Game.num(_shown_cash if absf(_shown_cash - Game.cash) > maxf(0.5, Game.cash * 0.002) else Game.cash)
 	counter.value = Game.total()
-	world.hero.paused = title != null or modals.is_open()
-	world.crowd.paused = world.hero.paused
+	world.crowd.paused = title != null or modals.is_open()
+	world.hero.paused = world.crowd.paused or shop_open
 	_frenzy.value = lerpf(_frenzy.value, Game.frenzy / (12.0 * (1.0 + 0.5 * Game.perk("fever"))) if Game.frenzy > 0.0 else Game.combo, 1.0 - exp(-dt * 12.0))
 	_wish.visible = world.crowd.next_up() and title == null
 	if _wish.visible:
-		_wish.position = world.crowd.wish_pos()
+		_wish.position = world.crowd.wish_pos(); _wish.position.y = maxf(_wish.position.y, world.clipboard.foot() + 74.0)      # not over the clipboard
 		_wish.n = Game.want
 		_wish.tag = "$" + Game.num(Game.worth(Game.rack[0][0])) if not Game.hands.sell and not Game.rack.is_empty() else ""
 		_wish.ready_ = Game.can_serve()
@@ -268,7 +241,6 @@ func _refresh() -> void:
 	_purse.per_sec = "$%s/sec" % Game.num(Game.income_avg if Game.income_avg > 0.005 else 0.0)
 	_purse.per_portion = "$%s/portion" % Game.num(Game.hand_price() if Game.hands.sell else Game.eff_price())
 	_purse.portions = Game.num(Game.portions)
-	_sign.put(shop.news())
 	var neck := Game.neck()
 	var top := 0.0001
 	for k in Data.KINDS: if not Game.hands[k]: top = maxf(top, Game.eff(k) / (Game.portions if k == "sell" else 1.0))
@@ -283,8 +255,8 @@ func _refresh() -> void:
 	var t := Game.total()
 	var e := Game.era
 	var mid := play_center()
-	counter.night = e == 1 or e == 5
-	counter.span = clampf(2.0 * minf(mid - _purse.reach, root.size.x - lerpf(100.0 + _sign.custom_minimum_size.x, Shop.WIDTH, _k) - mid) - 30.0, 380.0, 640.0)
+	counter.night = e == 1 or e == 5; _thread.night = counter.night
+	counter.span = clampf(2.0 * minf(mid - _purse.reach, (world.clipboard.left() - 12.0 if world.clipboard.hung else root.size.x - 100.0) - mid) - 30.0, 380.0, 640.0)
 	if Game.at_cap():
 		counter.put(6, 1.0)
 		counter.here = "One left"
@@ -324,7 +296,7 @@ func _count(n: float, one: String, many := "") -> String: return "%s %s" % [Game
 
 ## Notes about whom to hire, nothing about the controls. Steps: 0 peel, 1 fry and sell, 2 hire Timmy, 3 hire somebody for the other two, 4 done.
 func _tutorial() -> void:
-	if Game.tutorial >= 4 or modals.is_open() or title != null:
+	if Game.tutorial >= 4 or modals.is_open() or title != null or shop_open:
 		_hint.visible = false
 		return
 	if Game.tutorial == 1 and (Game.owned.timmy > 0 or Game.cash >= Game.cost("timmy")): Game.tutorial = 2
@@ -335,18 +307,11 @@ func _tutorial() -> void:
 		elif s == 1 and (Game.stats.sold >= 2 or not Game.hands.sell): Game.tutorial = 2
 		return
 	var txt := ""
-	var pos := Vector2.ZERO
-	var arrow := Vector2.ZERO
-	var ang := 0.0
 	if s == 2:
 		var c := Game.cost("timmy")
 		if Game.owned.timmy > 0 or not Game.hands.peel: Game.tutorial = 3
-		if shop_open:
-			txt = "Cousin Timmy peels potatoes by himself."
-			pos = Vector2(root.size.x - Shop.WIDTH - 420, 130)
-			arrow = Vector2(292, 6)
-		elif Game.cash >= c:
-			txt = "You can afford Cousin Timmy. Open the shop and he will peel for you."
+		if Game.cash >= c:
+			txt = "You can afford Cousin Timmy. Click him on the clipboard and he will peel for you."
 		else:
 			txt = "At $%s you can hire Cousin Timmy to do the peeling." % Game.num(c)
 	elif s == 3:
@@ -356,18 +321,13 @@ func _tutorial() -> void:
 			return
 		_taught = true
 		txt = "Now hire the Frying Pan and the Tray Kid, and the line runs without you." if Game.hands.fry and Game.hands.sell else "Only the Frying Pan is missing. Until then the counter fryer does it." if Game.hands.fry else "Only the Tray Kid is missing. Until then you sell the fries."
-		pos = Vector2(root.size.x - Shop.WIDTH - 420, 130)
-		arrow = Vector2(290, 2)
 	_hint_l.text = txt
 	_hint.visible = true
 	var note := _hint.get_node("Note") as Control
-	_hint_l.custom_minimum_size.x = 250.0 if shop_open else 196.0
-	_hint_arrow.visible = shop_open
+	_hint_l.custom_minimum_size.x = 196.0
 	note.reset_size()
-	if not shop_open: pos = Vector2(_sign.position.x - note.size.x - 10.0, 14.0)      # pinned up right beside the shop's sign
-	_hint.position = pos
-	_hint_arrow.position = arrow
-	_hint_arrow.rotation = ang
+	var clip := world.clipboard      # beside it while it hangs, else up in the corner where it could hang
+	_hint.position = Vector2(clip.left() - note.size.x - 14.0, 112.0) if clip.hung else Vector2(root.size.x - 88.0 - note.size.x, 14.0)
 
 ## Fries sold over the counter: the money jumps out where the customer stands.
 func _on_served(_n: float, paid: float, tip: bool) -> void:
