@@ -9,11 +9,12 @@ const TIER_H := 0.8
 const TIER_STEP := 1.15
 const TIER_D := 2.15
 const BELT_Z := 0.72
-## For now the stage with the machines stands at the far end of the yard in the first location. Vector3.ZERO puts it back behind
-## the belt, but Cousin Timmy sits there now and Grandma next to it (sitter.gd): they would have to be photographed somewhere else first.
+## In every location that is a photograph the stage with the machines stands far back, in the first one at the end of the yard. Vector3.ZERO
+## puts it behind the belt, but Cousin Timmy sits there and Grandma next to it (sitter.gd): they would have to be photographed somewhere else first.
 const YARD_STAGE := Vector3(-0.8, 0.0, -19.1)
 const ROAD_STAGE := Vector3(0.6, 0.0, -20.2)       # and in the second one across the road, between the filling station and the sign (tools/roadside.py, standin)
 const MOON_STAGE := Vector3(-2.3, 0.0, -13.4)      # on the Moon on its slabs between the lander and the greenhouse (tools/moon_props.py, pad)
+const HEAVEN_STAGE := Vector3(0.15, 0.0, -19.9)      # in heaven on a round of its own beyond the balustrade (tools/heaven.py, landing)
 const OPEN := [0, 5]           # locations under the open sky, where the light comes from the place itself: see Backyard.light()
 const STAGE_LAYER := -6        # what is see-through on it is drawn first: cars pass in front (roadside.gd)
 
@@ -187,8 +188,8 @@ func slot_pos(id: String) -> Vector3:
 	if i == 6 and k != "peel": x += 0.5 * sp   # a lone last machine sits centred
 	return Vector3(x, tier_y(row), -0.9 - row * TIER_D) + stage_at()
 
-func stage_at() -> Vector3: return YARD_STAGE if era == 0 else ROAD_STAGE if era == 1 else MOON_STAGE if era == 5 else Vector3.ZERO
-func sits_out(id: String) -> bool: return era in [0, 1] and id in Backyard.OUT      # photographed in front of the place, not on the stage: see sitter.gd
+func stage_at() -> Vector3: return YARD_STAGE if era == 0 else ROAD_STAGE if era == 1 else MOON_STAGE if era == 5 else HEAVEN_STAGE if era == 6 else Vector3.ZERO
+func sits_out(id: String) -> bool: return era in [0, 1, 5, 6] and id in Backyard.OUT      # photographed in front of the place, not on the stage: see sitter.gd
 func _place_stage() -> void:
 	for r in ROWS: var at := Vector3(0, 0, -0.9 - r * TIER_D) + stage_at(); terraces[r].position.x = at.x; terraces[r].position.z = at.z
 	for id in slots: slots[id].root.position = slot_pos(id)

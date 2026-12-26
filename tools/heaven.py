@@ -12,6 +12,7 @@ _src = open(os.path.join(HERE, "backyard.py")).read(); exec(_src[_src.index("# =
 MID, RIM = np.array([.8, -.5]), 13.5                                       # the terrace
 OPEN, WIDE = math.radians(23), math.radians(10.5)                         # where the causeway leaves it, by the place where customers come from (src/world/crowd.gd, DOOR)
 GATE, GATE_Z = np.array([32.2, 50.]), -3.6; TURN = math.atan2(GATE[0] - 9., GATE[1] + 2.)      # the gate, which looks at the terrace
+STAGE = np.array([.15, 19.9]); LAND, LAND_RIM = STAGE + [0., 4.1], 9.2       # the stage with the machines (World.HEAVEN_STAGE) and the round it stands on
 on_rim = lambda a, r=RIM: np.array([MID[0] + math.cos(a) * r, MID[1] + math.sin(a) * r])
 def way(n=400):                                                            # the causeway: leaves at right angles, arrives head-on
     a = on_rim(OPEN, RIM - .3); d0 = np.array([math.cos(OPEN), math.sin(OPEN)]); d1 = np.array([math.sin(TURN), math.cos(TURN)]); b = GATE - d1 * 4.2; t = np.linspace(0, 1, n)[:, None]; p1, p2 = a + d0 * 13., b - d1 * 22.
@@ -43,17 +44,18 @@ M_pearl = plain("pearl", "f3e9e2", .12, Specular_IOR_Level=.8, Coat_Weight=1., C
 P_rosew = petal_mat("p_rosew", "f6efe4", "fffaf2"); P_blush = petal_mat("p_blush", "f3cfc4", "fbe6dc"); F_white = kinds([bloom("rw%d" % i, [P_rosew if i % 3 else P_blush, P_rosew if i % 3 else P_blush, M_stem], 7, .052, .010, .02, .30, 5, "round", False, 90 + i) for i in range(6)])
 
 # ================================================================== the terrace
-def terrace():
-    # rings of slabs cut to follow the circle, with narrow bands of honey onyx between lines of gold
-    edges = [0., 1.2, 2.6, 4.2, 4.75, 6.3, 7.9, 9.4, 10.9, 11.45, 12.9, RIM + .31]; h, x_, g = Heap(), Heap(), Heap()
+def slabs(mid, edges, rim):
+    """Rings of slabs cut to follow the circle, with narrow bands of honey onyx between lines of gold."""
+    h, x_, g = Heap(), Heap(), Heap()
     for i, (lo, hi) in enumerate(zip(edges, edges[1:])):
-        narrow = hi - lo < .8 and hi < 12; n = 1 if lo == 0 else max(8, round(2 * PI * hi / (.95 if narrow else 1.45))); pad = .045 if narrow else .004
+        narrow = hi - lo < .8 and hi < rim - 1.5; n = 1 if lo == 0 else max(8, round(2 * PI * hi / (.95 if narrow else 1.45))); pad = .045 if narrow else .004
         for k in range(n):
             m = max(4, int(300 / n)); a = np.linspace(0, 1, m + 1) * 2 * PI / n + (k + .5 * (i % 2)) * 2 * PI / n; r0, r1 = lo + pad, hi - pad; g0, g1 = (.0035 / max(r, .1) for r in (r0, r1)); t = np.linspace(1, -1, m + 1) if n > 1 else 0.; A0, A1 = a + g0 * np.where(np.arange(m + 1) == 0, 1, np.where(np.arange(m + 1) == m, -1, 0)) * (n > 1), a + g1 * np.where(np.arange(m + 1) == 0, 1, np.where(np.arange(m + 1) == m, -1, 0)) * (n > 1)
-            V = np.concatenate([np.stack([MID[0] + np.cos(A) * r, MID[1] + np.sin(A) * r, np.zeros(m + 1)], 1) for r, A in ((r0, A0), (r1, A1))]); q = np.arange(m); (x_ if narrow else h).add(V, np.stack([q, q + m + 1, q + m + 2, q + 1], 1))
-        if narrow: [g.lathe([(e - .035, .0), (e + .035, .0)], (*MID, .0005), 300) for e in (lo, hi)]
-    h.put("floor", M_floor); x_.put("floor_onyx", M_onyx); g.put("floor_gold", M_gold); h = Heap(); h.lathe([(.0, 0), (RIM + .29, 0)], (*MID, -.006), 200); h.put("grout", M_grout)
-    h = Heap(); prof = [(RIM + .30, 0), (RIM + .36, -.03), (RIM + .38, -.10), (RIM + .34, -.17), (RIM + .22, -.22), (RIM + .20, -.55), (RIM + .10, -.60), (RIM + .10, -1.7), (RIM - .05, -1.8), (RIM - .4, -2.6), (RIM - 1.6, -4.4), (RIM - 4., -7.)]; h.lathe(prof, (*MID, 0), 300); h.put("plinth", M_wall, True)
+            V = np.concatenate([np.stack([mid[0] + np.cos(A) * r, mid[1] + np.sin(A) * r, np.zeros(m + 1)], 1) for r, A in ((r0, A0), (r1, A1))]); q = np.arange(m); (x_ if narrow else h).add(V, np.stack([q, q + m + 1, q + m + 2, q + 1], 1))
+        if narrow: [g.lathe([(e - .035, .0), (e + .035, .0)], (*mid, .0005), 300) for e in (lo, hi)]
+    h.put("floor", M_floor); x_.put("floor_onyx", M_onyx); g.put("floor_gold", M_gold); h = Heap(); h.lathe([(.0, 0), (rim + .29, 0)], (*mid, -.006), 200); h.put("grout", M_grout)
+    h = Heap(); prof = [(rim + .30, 0), (rim + .36, -.03), (rim + .38, -.10), (rim + .34, -.17), (rim + .22, -.22), (rim + .20, -.55), (rim + .10, -.60), (rim + .10, -1.7), (rim - .05, -1.8), (rim - .4, -2.6), (rim - 1.6, -4.4), (rim - 4., -7.)]; h.lathe(prof, (*mid, 0), 300); h.put("plinth", M_wall, True)
+def terrace(): slabs(MID, [0., 1.2, 2.6, 4.2, 4.75, 6.3, 7.9, 9.4, 10.9, 11.45, 12.9, RIM + .31], RIM)
 
 BAL = [(.075, 0), (.075, .05), (.055, .06), (.048, .09), (.060, .13), (.086, .20), (.092, .26), (.080, .33), (.052, .43), (.040, .50), (.040, .54), (.058, .56), (.058, .59), (.045, .60), (.070, .63), (.070, .68)]
 def baluster(mat): h = Heap(); h.lathe(BAL, k=20); return kinds([h.put("baluster", mat, True, do_link=False)])
@@ -115,7 +117,7 @@ def column(a):
     x, y = on_rim(a); h, g = Heap(), Heap(); pedestal(h, x, y, 0, a, 1.12, 1.12); r = .40; base(h, r, (x, y, 1.12)); shaft(h, r, 1.48, 5.75, (x, y, 0)); capital(g, r * .845, .86, (x, y, 5.75), a + PI / 4); h.xf = (np.array(Matrix.Rotation(a, 3, "Z")), (x, y, 0)); h.box((1.04, 1.04, .16), (0, 0, 6.70), bev=.02, var=.4); h.box((1.18, 1.18, .10), (0, 0, 6.83), bev=.025, var=.4); h.box((.74, .74, .20), (0, 0, 6.98), bev=.02, var=.4); h.xf = None; h.put("column", M_fine, False); g.lathe([(.21, 7.08), (.23, 7.12), (.12, 7.17), (.10, 7.22), (.17, 7.28), (.18, 7.31)], (x, y, 0), 28); o = g.put("capital", M_gold, True); spud((x, y, 7.66), .36, M_gold, int(a * 10) % 7)
     # roses climb the shaft
     n = 420; t = R.random(n) ** 1.5; q = t * 15 + R.normal(0, .35, n) + a * 3; rr = r * (1.06 + .10 * R.random(n)); P = np.stack([x + np.cos(q) * rr, y + np.sin(q) * rr, 1.35 + t * 3.0], 1); o = np.stack([np.cos(q), np.sin(q), np.zeros(n)], 1); d = unit(o * .9 + R.normal(0, .4, (n, 3)) + np.array([0, 0, -.25])); scatter("climb", T_rose, P, rot_to_euler(frame(d)), U3(.45, .8, n)); k = R.random(n) < .30; Z = unit(o[k] + R.normal(0, .3, (k.sum(), 3))); X = unit(np.cross(Z, (0, 0, 1.))); scatter("climbrose", F_white, P[k] + o[k] * .09, rot_to_euler(np.stack([X, np.cross(Z, X), Z], 2)), U3(.8, 1.4, k.sum()))
-COLS = [math.radians(d) for d in (52, 132, 157, 183, -7)]; URNS = [math.radians(d) for d in (12.2, 33.8, 72, 111, 144.5, 170)]
+COLS = [math.radians(d) for d in (52, 132, 157, 183, -7)]; URNS = [math.radians(d) for d in (12.2, 33.8, 68, 115.5, 144.5, 170)]
 def edge():
     global BALS; BALS = {M_wall.name: baluster(M_wall), M_far.name: baluster(M_far)}; stops = sorted(COLS + URNS + [math.radians(-28), math.radians(208)]); h = Heap()
     for a, b in zip(stops, stops[1:]):
@@ -212,12 +214,20 @@ def mist():
     for q, sd, z, s, k, t in ((15, 9., -12.8, .30, "b", 1.), (24, -9.5, -13.2, .32, "a", 2.), (33, 9.5, -13.4, .34, "a", .2), (41, -9., -13., .28, "b", 3.3)): i = np.searchsorted(WAY_S, q); p = WAY[i] + WAY_SIDE[i] * sd; puff(k, p[0], p[1], z, s, t)
     for a, r, z, s, k, t in ((170, 25, -11.5, .42, "b", 1.2), (146, 27, -12.4, .46, "a", .3), (120, 28, -12.2, .44, "b", 0.), (92, 28, -12.4, .46, "a", 2.), (68, 27, -12.6, .40, "b", 5.6), (196, 25, -11.5, .40, "a", 3.), (-10, 26, -12.2, .40, "b", .5)): p = on_rim(math.radians(a), r); puff(k, p[0], p[1], z, s, t)
 
+def landing():
+    """A small round terrace of its own beyond the balustrade, where the stage with the machines stands (World.HEAVEN_STAGE), seen just over the rail."""
+    slabs(LAND, [0., 1.5, 3.0, 4.5, 5.05, 6.4, 7.9, LAND_RIM + .31], LAND_RIM); h = Heap(); h.box((3.2, 2.6, .30), (LAND[0], (MID[1] + RIM + LAND[1] - LAND_RIM) / 2, -.17), bev=.03, var=.4); h.put("landing_step", M_step); h = Heap(); at = lambda a: LAND + np.array([math.cos(a), math.sin(a)]) * (LAND_RIM - .10)
+    for lo, hi in ((-26, 56), (124, 206)):
+        t = np.linspace(math.radians(lo + 3), math.radians(hi - 3), 60); rail(np.stack([LAND[0] + np.cos(t) * (LAND_RIM - .10), LAND[1] + np.sin(t) * (LAND_RIM - .10)], 1), 0., "landrail", M_wall)
+        for a in (lo, hi): x, y = at(math.radians(a)); pedestal(h, x, y, 0, math.radians(a), .62, 1.12); urn(x, y, 1.12, .80)
+    h.put("landing_posts", M_wall)
+
 def standin():      # what the game puts here itself: it keeps some of the sky off the floor. The camera does not see it, and it throws no shadow of the sun, because the game does that
-    h = Heap(); h.box((10, .55, .12), (0, -.72, .26)); h.box((20, 4.4, .5), (0, -4.25, .25)); h.box((9.7, 2.15, .8), (0, .9, .4)); o = h.put("stand", plain("standin", "5a4a40", .8)); o.visible_camera = False; o.visible_glossy = False; return o
+    h = Heap(); h.box((10, .55, .12), (0, -.72, .26)); h.box((20, 4.4, .5), (0, -4.25, .25)); h.box((9.7, 2.15, .8), (STAGE[0], STAGE[1] + .9, .4)); o = h.put("stand", plain("standin", "5a4a40", .8)); o.visible_camera = False; o.visible_glossy = False; return o
 
 for g in ("sun", "sky", "glory"): S.view_layers[0].lightgroups.add(name=g)
 SKIP = ARG.get("skip", "").split(",")
-for f in (terrace, edge, causeway, gate, trees, mist, standin):
+for f in (terrace, edge, causeway, gate, trees, mist, landing, standin):
     if f.__name__ not in SKIP: r_ = f(); print("built", f.__name__, flush=True)
 so = sunlight(S, "sun")
 if "standin" not in SKIP:      # the sun passes through it

@@ -10,6 +10,7 @@ import pan_act as act, pan_set as ps, timmy_light as tl, timmy_render as tr
 S = bpy.context.scene; PX = tr.PX; WARM = 50; GAS_AT = Vector((-.64, -.60, .04))      # where the box of tools/pan_sim.py begins
 CORNER = (-.300, .200, 640, 608)               # its corner of the yard: left and top in tangents, and how many dots at full size; room for its shadow
 if tl.NIGHT: CORNER = (-.460, .220, 1200, 900)      # at night its light reaches further
+CORNER = tl.CORNERS.get("pan", CORNER)
 BOX = (-.655, 1.010, .0, 1.33)                 # what the film has to hold, in its own space: left, right, bottom, top
 def where(p): return tr.spot(p)
 def box():
@@ -57,12 +58,12 @@ def run():
     if mode != "yard": [bpy.data.objects.remove(o) for o in list(S.objects)]; tl.hang(S, A["dir"] + "/raw", (.085, .115, .040))
     k = Kitchen(A); x0, y0, x1, y1 = box(); print("AT box", x0, y0, x1 - x0, y1 - y0, "sign", tuple(round(q, 4) for q in where(ps.SIGN)))
     if mode == "yard":
-        if tl.NIGHT: tl.mixed(S, [o for o in S.objects if o.type == "LIGHT" and o.name[:4] != "fire"]); next(n for n in S.world.node_tree.nodes if n.type == "BACKGROUND").inputs["Strength"].default_value = tl.MIX["sky"]
+        tl.balance(S); S.render.film_transparent = False
         clear(); tr.aim(S, win); tr.film(S, spp, px, win); S.cycles.denoising_prefilter = "ACCURATE"; S.render.use_persistent_data = False; k.show("work", 0, gas=False, light=0.); every = k.moving
         for name in A.get("only", "empty,plate,glow").split(","):
             if os.path.exists(out + name + ".exr"): continue
             [setattr(o, "hide_render", name == "empty") for o in k.still + every]; [setattr(o, "visible_camera", False) for o in every]; mow(name != "empty")
-            if name == "glow": k.show("work", 0, gas=False); [setattr(o, "hide_render", True) for o in S.objects if o.type == "LIGHT" and o.name[:4] != "fire" or tl.NIGHT and o.type != "LIGHT" and o.lightgroup]; b = next(n for n in S.world.node_tree.nodes if n.type == "BACKGROUND"); [S.world.node_tree.links.remove(l) for l in list(b.inputs[1].links)]; b.inputs[1].default_value = 0.
+            if name == "glow": k.show("work", 0, gas=False); [setattr(o, "hide_render", True) for o in S.objects if o.type == "LIGHT" and o.name[:4] != "fire" or tl.glows(o)]; b = next(n for n in S.world.node_tree.nodes if n.type == "BACKGROUND"); [S.world.node_tree.links.remove(l) for l in list(b.inputs[1].links)]; b.inputs[1].default_value = 0.
             t1 = time.time(); tl.exr(S, out + name + ".exr", True); bpy.ops.render.render(write_still=True); print("picture %s in %.0f s" % (name, time.time() - t1), flush=True)
         return
     S.render.use_motion_blur = True; S.render.motion_blur_shutter = .24; S.cycles.volume_max_steps = 256
