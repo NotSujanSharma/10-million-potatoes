@@ -9,7 +9,7 @@ const WINDOW := Vector4(-1.72, 1.72, -0.26, 0.78)       # what the pictures cove
 const DIM := 0.75
 const LAMP := 7.0
 const PICTURES := ["lit.webp", "moon.webp", "live.webp", "bulbs.webp", "colour.webp", "depth.exr", "wind.png", "pickup.webp", "pickup_beam.webp", "van.webp", "van_beam.webp"]
-const CREW := ["timmy/station.webp", "timmy/film.webp", "grandma/station.webp", "grandma/film.webp", "pan/station.webp", "pan/film.webp", "pan/glow.webp"]      # who sits here: sitter.gd
+const CREW := ["timmy/station.webp", "timmy/film.webp", "grandma/station.webp", "grandma/film.webp", "pan/station.webp", "pan/film.webp", "pan/glow.webp", "deepfryer/station.webp", "deepfryer/film.webp", "deepfryer/flame.webp", "deepfryer/glow.webp"]      # who sits here: sitter.gd
 const SPEED := [12.5, 11.0]        # metres a second: the pickup, the van
 const TALL := [2.2, 2.9]
 
@@ -46,7 +46,7 @@ func _ready() -> void:
 	_front = _mat.duplicate(); _front.shader = load(DIR + "road_front.gdshader"); _front.render_priority = World.STAGE_LAYER + 1; _front.set_shader_parameter("cut", Vector4(-0.36, 0.30, 0.06, 0.46)); _front.set_shader_parameter("card", World.ROAD_STAGE.z + 1.6); _front.set_shader_parameter("behind", (_eye * (World.ROAD_STAGE + Vector3(0, 0.4, 0.2))).z * -1.0)
 	var c := PlaneMesh.new(); c.size = Vector2.ONE; var k := MeshInstance3D.new(); k.mesh = c; k.material_override = _front; k.custom_aabb = AABB(Vector3(-20, -4, World.ROAD_STAGE.z), Vector3(40, 20, 3)); k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(k)
 	_lamp = SpotLight3D.new(); _lamp.light_color = Color("ffcb55"); _lamp.spot_range = 24.0; _lamp.spot_angle = 80.0; _lamp.spot_attenuation = 0.7; _lamp.position = Vector3(0.6, 7.2, -14.5); _lamp.light_specular = 0.3; add_child(_lamp); _lamp.look_at_from_position(_lamp.position, World.ROAD_STAGE + Vector3(0, 1.0, -2.0))      # the street lamp shines on the stage as well
-	add_child(FryingPan.new(_world, null, true)); add_child(Timmy.new(_world, true)); add_child(Grandma.new(_world, true))
+	add_child(FryingPan.new(_world, null, true)); add_child(DeepFryer.new(_world, true)); add_child(Timmy.new(_world, true)); add_child(Grandma.new(_world, true))
 	_arrow(eye.origin)
 	add_child(_flies(16, Vector3(-9.0, 0.75, -7.4), Vector3(6.5, 0.55, 0.9))); add_child(_flies(12, Vector3(9.0, 0.8, -7.6), Vector3(5.5, 0.6, 0.9))); add_child(_flies(26, Vector3(-1.0, 1.2, -21.5), Vector3(11.0, 0.9, 3.5)))
 	for at: Vector3 in RoadFilm.GLOBES: add_child(_moths(at))
