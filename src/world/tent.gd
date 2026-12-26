@@ -1,6 +1,6 @@
 class_name Tent extends Node3D
-## The tent the player works under in the backyard. At first only the valance shows, along the top of the picture; as the business grows and
-## the camera pulls back, the corner on the left comes in: the pole, the canvas wall laced to it, and the underside of the roof.
+## The tent the player works under in the backyard. The valance shows along the top of the picture and a strip of the roof's underside above it;
+## the corner on the left, with the pole and the canvas wall laced to it, only in a window that is squarer than 16:9.
 ## tools/tent_sim.py hangs the canvas, tools/tent.py builds and lights it (path-traced, with the yard's own sky and sun), and
 ## shaders/yard/tent.gdshader puts the leaves' moving shade and a breath of wind on it. Its measures are in tools/tent_size.py;
 ## shaders/yard/tent.gdshaderinc and tools/yard_light.py repeat them.

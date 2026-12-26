@@ -4,7 +4,7 @@ class_name World extends Node3D
 
 signal golden_caught(text: String, pos: Vector2)
 
-const ROWS := 4
+const ROWS := 3              # of machines, two of each kind in a row; the first two of each kind are not up there: see row_of()
 const TIER_H := 0.8
 const TIER_STEP := 1.15
 const TIER_D := 2.15
@@ -18,6 +18,15 @@ const MOON_STAGE := Vector3(-2.3, 0.0, -13.4)      # on the Moon on its slabs be
 const HEAVEN_STAGE := Vector3(0.15, 0.0, -19.9)      # in heaven on a round of its own beyond the balustrade (tools/heaven.py, landing)
 const OPEN := [YARD, MOON]     # places under the open sky, where the light comes from the place itself: see Backyard.light()
 const STAGE_LAYER := -6        # what is see-through on it is drawn first: cars pass in front (roadside.gd)
+
+## The Fry Cart stands on the ground in all of them, among the crew and well behind them: where, how far it is turned, how big.
+const CART := [
+	{at = Vector3(6.1, 0.0, -13.2), turn = -0.20, size = 1.6},      # on the lawn between the ramps and the house, where the garden table is
+	{at = Vector3(7.6, 0.0, -20.4), turn = -0.20, size = 1.7},      # across the road under the sign, level with the front ramp: the card the cars pass on is in front of both (roadside.gd)
+	{at = Vector3(5.5, 0.0, -14.0), turn = -0.20, size = 1.6},      # under the billboard, clear of the rover (MoonWay)
+	{at = Vector3(0.55, 0.0, -6.8), turn = 0.15, size = 1.4},      # between the pan and Grandma
+]
+const CART_INKS := [Color("f4f1e6"), Color("e8965f"), Color("9fd0dc"), Color("f6be3b"), Color("b896ff")]      # its number, one for every upgrade
 
 ## Light and construction per place. `face/alt/top/lip` dress the terraces, `shade` tints occlusion.
 const LOOK := [
@@ -55,14 +64,12 @@ var _lifted := {}             # cartons taken off it: number -> how far along th
 var flyers: Array = []
 var shake := 0.0
 var cam_base: Transform3D
-const SEE := 52.0            # how wide the camera looks, in degrees from top to bottom
-const SEE_MORE := 1.0        # and how much wider with every new terrace
+const SEE := 52.0            # how wide the camera looks, in degrees from top to bottom. It stays that way, however much the business grows
 const SEE_MOON := 58.5       # the Earth has to be in the picture
 var t := 0.0
 var coins: CPUParticles3D
 var confetti: CPUParticles3D
 var final_mode := 0.0
-var _slim := 0.0       # how much squarer than 16:9 the window is
 var _puff: Texture2D = load("res://shaders/puff.png")
 
 func _ready() -> void:
@@ -160,29 +167,31 @@ func _prop(model: String, pos := Vector3.ZERO) -> Node3D:
 	return n
 
 static func tier_y(row: int) -> float: return TIER_H + row * TIER_STEP
-func row_of(id: String) -> int: return Game.of_kind(Data.BUILDINGS[id][0]).find(id) / 2
+func row_of(id: String) -> int: return Game.of_kind(Data.BUILDINGS[id][0]).find(id) / 2 - 1      # -1: on the ground, with a place of its own (sitter.gd, waiter.gd, CART)
 
 func slot_pos(id: String) -> Vector3:
 	var k: String = Data.BUILDINGS[id][0]
 	var i := Game.of_kind(k).find(id)
-	var row := i / 2
+	if id == "cart": return CART[maxi(place, 0)].at
+	var row := maxi(row_of(id), 0)
 	var zone := Data.KINDS.find(k)
-	var sp := 1.31 * (1.0 + 0.145 * row)
-	var x := (-2.5 + zone * 2 + i % 2) * sp + (zone - 1) * 0.14 * (1 + row)
+	var sp := 1.31 * (1.145 + 0.145 * row)
+	var x := (-2.5 + zone * 2 + i % 2) * sp + (zone - 1) * 0.14 * (2 + row)
 	if i == 6 and k != "peel": x += 0.5 * sp   # a lone last machine sits centred
 	return Vector3(x, tier_y(row), -0.9 - row * TIER_D) + stage_at()
 
 func stage_at() -> Vector3: return Vector3.ZERO if place < 0 else [YARD_STAGE, ROAD_STAGE, MOON_STAGE, HEAVEN_STAGE][place]
-func sits_out(id: String) -> bool: return id in Backyard.OUT      # photographed in front of the place, not on the stage: see sitter.gd
+func sits_out(id: String) -> bool: return id == "tray" or id in Backyard.OUT      # filmed in front of the place, not a model: see tray_kid.gd and sitter.gd
 func _place_stage() -> void:
 	for r in ROWS: var at := Vector3(0, 0, -0.9 - r * TIER_D) + stage_at(); terraces[r].position.x = at.x; terraces[r].position.z = at.z
 	for id in slots: slots[id].root.position = slot_pos(id)
+	var c: Dictionary = CART[place]; slots.cart.root.basis = Basis(Vector3.UP, c.turn).scaled(Vector3.ONE * c.size)
 
 func _build_stage() -> void:
 	for r in ROWS:
 		var m := MeshInstance3D.new()
 		var b := BoxMesh.new()
-		b.size = Vector3(9.7 + r * 1.6, tier_y(r), TIER_D)
+		b.size = Vector3(11.3 + r * 1.6, tier_y(r), TIER_D)
 		m.mesh = b
 		m.position = Vector3(0, tier_y(r) / 2, -0.9 - r * TIER_D)
 		var mt := ShaderMaterial.new()
@@ -190,7 +199,7 @@ func _build_stage() -> void:
 		mt.set_shader_parameter("noise_tex", load("res://shaders/noise.png"))
 		mt.set_shader_parameter("size", b.size)
 		m.material_override = mt
-		m.visible = r == 0
+		m.visible = false
 		add_child(m)
 		terraces.append(m)
 	table = Table.new(); table.position = Vector3(0, 0.5, 0); table.cam = cam; add_child(table)
@@ -272,7 +281,7 @@ func _make_slot(id: String) -> void:
 	var root := Node3D.new()
 	root.position = slot_pos(id)
 	root.visible = false
-	root.scale = Vector3.ONE * (0.98 + 0.13 * row)
+	root.scale = Vector3.ONE * (1.11 + 0.13 * maxi(row, 0))
 	add_child(root)
 	var ped := MeshInstance3D.new()
 	var cy := CylinderMesh.new()
@@ -283,10 +292,10 @@ func _make_slot(id: String) -> void:
 	ped.mesh = cy
 	ped.position.y = 0.016
 	root.add_child(ped)
-	# the count lives on an enamel plate screwed to the lip of the terrace
+	# the count lives on an enamel plate screwed to the lip of the terrace, or hanging under the cart like a number plate
 	var plate: Node3D = load("res://models/plate.glb").instantiate()
 	PropMat.apply(plate)
-	plate.position = Vector3(0, -0.15, TIER_D * 0.5 / root.scale.z + 0.02)
+	plate.position = Vector3(0, -0.15, TIER_D * 0.5 / root.scale.z + 0.02) if row >= 0 else Vector3(0, 0.19, 0.30)
 	root.add_child(plate)
 	var l := Label3D.new()
 	l.font = Look.display
@@ -300,7 +309,7 @@ func _make_slot(id: String) -> void:
 	slots[id] = {"root": root, "label": l, "plate": plate, "ped": ped, "model": null, "steam": null, "tier": -1}
 
 func refresh_all() -> void:
-	for r in range(1, ROWS):
+	for r in ROWS:
 		if not Data.BUILDINGS.keys().any(func(id): return Game.owned[id] > 0 and row_of(id) == r): terraces[r].visible = false
 	for id in Data.BUILDINGS: refresh(id, false)
 
@@ -310,8 +319,8 @@ func refresh(id: String, pop: bool) -> void:
 	var root: Node3D = s.root
 	root.visible = n > 0 and not sits_out(id)
 	if n == 0: return
-	var tr := terraces[row_of(id)]
-	if not tr.visible:   # the tiers rise as the business grows
+	var tr: MeshInstance3D = terraces[row_of(id)] if row_of(id) >= 0 else null
+	if tr and not tr.visible:   # the tiers rise as the business grows
 		tr.visible = true
 		var y := tr.position.y
 		tr.position.y = y - 1.6
@@ -319,9 +328,9 @@ func refresh(id: String, pop: bool) -> void:
 	if s.model == null:
 		var m: Node3D = load("res://models/%s.glb" % id).instantiate()
 		PropMat.apply(m)
-		m.position.y = 0.034
+		m.position.y = 0.034 if row_of(id) >= 0 else 0.0
 		root.add_child(m)
-		s.model = m; m.visible = id != "tray"      # the Tray Kid is out and about: see waiter.gd
+		s.model = m
 		anim.add(m, randf() * 5.0)
 		if Data.BUILDINGS[id][0] == "fry":
 			s.steam = _steam(); ((s.steam.mesh as QuadMesh).material as Material).render_priority = STAGE_LAYER
@@ -337,7 +346,8 @@ func refresh(id: String, pop: bool) -> void:
 			m.emission_enabled = true
 			m.emission = c
 			m.emission_energy_multiplier = 0.25 if tier == 3 else 0.9
-		s.ped.material_override = m
+		s.ped.material_override = m; s.ped.visible = id != "cart"
+		if id == "cart": s.label.modulate = CART_INKS[tier]
 	if pop:
 		var tw := create_tween()
 		s.model.scale = Vector3(1.18, 0.76, 1.18) if n > 1 else Vector3(0.1, 0.1, 0.1)
@@ -478,11 +488,9 @@ func _process(dt: float) -> void:
 	fill.light_energy = (0.0 if place in OPEN else 0.9) + 1.8 * final_mode      # nobody holds a lamp over the potato out in the garden
 	var s := shake * shake * 0.12 * float(Game.settings.shake)
 	var sway := Vector3(sin(t * 0.31) * 0.05, sin(t * 0.43) * 0.03, 0)
-	var rows := 0.0
-	for r in range(1, ROWS): rows += float(terraces[r].visible)
-	var see := SEE + rows * SEE_MORE if place != MOON else SEE_MOON; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
+	var see := SEE if place != MOON else SEE_MOON; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
 	see = rad_to_deg(2.0 * atan(tan(deg_to_rad(see) / 2.0) * slim))      # on a squarer screen the fryer and the queue still fit
-	cam.fov = lerpf(cam.fov, see, 1.0 - exp(-dt * 1.5)) if absf(slim - _slim) < 0.01 else see; _slim = slim   # pull back gently as the business grows, but fit a new window at once
+	cam.fov = see
 	cam.transform = cam_base
 	cam.position += sway + Vector3(randf_range(-s, s), randf_range(-s, s), 0) + Vector3(-0.1, -1.1, -1.9) * smoothstep(0.0, 1.0, final_mode) * 0.8
 

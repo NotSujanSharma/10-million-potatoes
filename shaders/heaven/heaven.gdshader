@@ -55,7 +55,7 @@ void fragment() {
 	vec3 from = eye[3].xyz; vec2 o = from.xz - MID; float flat_ = dot(ray.xz, ray.xz), b = dot(o, ray.xz); float wall = (-b + sqrt(max(b * b - flat_ * (dot(o, o) - 169.0), 0.0))) / flat_;
 	vec3 ground = from + ray * (ray.y < 0.0 ? min(wall, -from.y / ray.y) : wall); vec3 over = from + ray * (-from.y / min(ray.y, -0.001)); bool land = ray.y < 0.0 && over.z < -18.0 && distance(over.xz, LAND) < 9.5 && wp.z < -15.0; if (land) ground = over;      // not what stands in front of it: the roses on the balustrade
 	float floor_ = exp(-max(land ? wp.y : ground.y, 0.0) * 5.0) * a.a, near_by = 0.0;
-	for (int r = 0; r < 4; r++) { if (float(r) >= rows) break; float tall = 0.8 + 1.15 * float(r); vec2 d = max(abs(ground.xz - STAGE - vec2(0.0, -0.9 - float(r) * 2.15)) - vec2(4.85 + 0.8 * float(r), 1.075), 0.0); near_by = max(near_by, 0.62 / (1.0 + dot(d, d) * 5.0 / (tall * tall))); }
+	for (int r = 0; r < 3; r++) { if (float(r) >= rows) break; float tall = 0.8 + 1.15 * float(r); vec2 d = max(abs(ground.xz - STAGE - vec2(0.0, -0.9 - float(r) * 2.15)) - vec2(5.65 + 0.8 * float(r), 1.075), 0.0); near_by = max(near_by, 0.62 / (1.0 + dot(d, d) * 5.0 / (tall * tall))); }
 	sky *= 1.0 - near_by * floor_;
 	// mist that comes over the balustrade and thins out towards the middle
 	float rim = land ? smoothstep(6.0, 9.4, distance(ground.xz, LAND)) : smoothstep(7.0, 13.4, length(ground.xz - MID)); vec2 g = ground.xz * 0.055; float m = texture(noise_tex, g + vec2(-TIME * 0.0062, TIME * 0.0020)).r * 0.62 + texture(noise_tex, g * 2.9 + vec2(-TIME * 0.0150, -TIME * 0.0040)).g * 0.38; m = smoothstep(0.43, 0.72, m) * rim * 0.50 * floor_;

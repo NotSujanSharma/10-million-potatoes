@@ -88,6 +88,11 @@ func _ready() -> void:
 func done() -> void: print("PLAY %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails]); Game.headless_sim = true; get_tree().quit(fails)
 func part2() -> void:
 	var g := Game; g.tutorial = 9
+	var w: World = main.world; var view: float = w.cam.fov; var same := true; ok(not w.terraces.any(func(r): return r.visible), "no ramps before there are machines")
+	for id in ["cart", "drill", "line", "singularity"]: g.owned[id] = 1; g.bought.emit("building", id); await wait(0.5); same = same and w.cam.fov == view and w.terraces.filter(func(r): return r.visible).size() == w.row_of(id) + 1
+	ok(same and w.slots.cart.root.visible and w.slots.cart.root.position == World.CART[World.YARD].at, "the cart stands on the ground, three ramps rise, and the view stays at %.1f degrees" % w.cam.fov)
+	for id in ["cart", "drill", "line", "singularity"]: g.owned[id] = 0
+	w.refresh_all()
 	g.earn(3e7); g.settings.hung = true; await click(main.world.clipboard.seen(Vector2(621, -60))); await wait(0.6); await big("tab:franchise"); await wait(0.1); await big("go"); ok(main.hud.modals.is_open(), "franchise asks first"); await tap("Open it"); ok(g.stats.prestiges == 1 and g.spud_points > 0, "franchise opened, %d Golden Spuds" % g.spud_points)
 	await wait(0.5); await big("perk:fund"); ok(g.perk("fund") == 1, "bought a perk"); await big("close"); await wait(0.5)
 	g.check_achievements(); var price: float = g.price / (1.0 + 0.01 * g.ach.size()); g.add_peeled(300); await wait(1.7); print("  price x%.3f, place %d, shutter %.2f, letter %s" % [g.price / (1.0 + 0.01 * g.ach.size()) / price, main.world.place, main.hud.shutter.shut, main.hud.modals.is_open()]); ok(g.era == 1 and is_equal_approx(g.price / (1.0 + 0.01 * g.ach.size()), price * 1.25) and main.world.place == World.YARD and main.hud.shutter.shut == 0.0 and main.hud.modals.is_open(), "the first letter comes, fries sell for more, and nobody moves"); await tap("Back to work")

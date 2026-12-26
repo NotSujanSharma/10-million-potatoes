@@ -84,7 +84,7 @@ func _process(_dt: float) -> void:
 	if d != _dim: _dim = d; for m in _mats: m.set_shader_parameter("dim", d)
 	var s := Vector2i(get_viewport().get_visible_rect().size)
 	if s != _size: _size = s; _due = 3
-	if _due < 0 and cam and absf(cam.fov - _fov) > 1.5: _due = 40            # the view widens with every new terrace: wait until it has
+	if _due < 0 and cam and absf(cam.fov - _fov) > 1.5: _due = 40            # the view is wider on the Moon: wait until everything is there
 	if _due < 0 or cam == null or Game.settings.quality == 0: return
 	_due -= 1
 	if _due == 0: _photograph()
