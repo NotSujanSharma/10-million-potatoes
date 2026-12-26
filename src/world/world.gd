@@ -17,8 +17,8 @@ const YARD_STAGE := Vector3(-0.8, 0.0, -19.1)
 const LOOK := [
 	{sky = ["7fb0c4", "e9dcc0", "8d6a45"], stars = 0.0, sun = "ffefd9", power = 1.464, dir = Vector3(-36, -70, 0), amb = "b4c6dc", amb_e = 1.0, haze = "b8c6d2", haze_d = 0.0,      # the sun of tools/backyard.py, 4.6 / pi strong; the rest of the light comes from the yard itself (backyard.gd)
 		style = 0, face = "3d6b5e", alt = "2f5449", top = "a8703c", lip = "efe8d6", glow = 0.0, shade = "4a3338", window = 0.0},
-	{sky = ["4a97cc", "bfdfe6", "6f8f4c"], stars = 0.0, sun = "ffeabf", power = 1.85, dir = Vector3(-42, -40, 0), amb = "a9c4e0", amb_e = 0.55, haze = "a9cfdc", haze_d = 0.16,
-		style = 1, face = "a87648", alt = "8a5c36", top = "b98652", lip = "d9b988", glow = 0.0, shade = "3a3a4a", window = 0.0},
+	{sky = ["0d0f24", "46305f", "1c1a30"], stars = 0.7, sun = "a9b8ff", power = 0.95, dir = Vector3(-48, 40, 0), amb = "8f82c4", amb_e = 0.50, haze = "4b3568", haze_d = 0.45,      # the night of Spudopolis, further out: moon, sky and air have to stay the same as there and as in tools/roadside.py
+		style = 1, face = "a87648", alt = "8a5c36", top = "b98652", lip = "ff8a5c", glow = 1.5, shade = "1b1630", window = 0.0},
 	{sky = ["c9a888", "e8d3b6", "a5806a"], stars = 0.0, sun = "ffd2a0", power = 1.30, dir = Vector3(-50, 30, 0), amb = "c2b4c4", amb_e = 0.48, haze = "c79f86", haze_d = 0.20,
 		style = 2, face = "b9bdbd", alt = "efe3c6", top = "29504a", lip = "d8dcda", glow = 0.0, shade = "4a2c34", window = 9.0},
 	{sky = ["7d929a", "b6c0bd", "77766f"], stars = 0.0, sun = "ffe3b8", power = 1.45, dir = Vector3(-50, -34, 0), amb = "a5b8c8", amb_e = 0.46, haze = "9fb0b4", haze_d = 0.38,
@@ -390,7 +390,8 @@ func set_era(e: int) -> void:
 	if env_node:
 		env_anim.parts.clear()
 		env_node.queue_free()
-	if e == 0: env_node = Backyard.new(self)       # photographs instead of a model
+	if e == 0: env_node = Backyard.new(self); Roadside.fetch()       # photographs instead of a model
+	elif e == 1: env_node = Roadside.new(self)
 	else: env_node = load("res://models/%s.glb" % Data.ERAS[e].model).instantiate(); PropMat.apply(env_node, true)
 	add_child(env_node)
 	env_anim.add(env_node)
@@ -418,7 +419,7 @@ func set_era(e: int) -> void:
 		mt.set_shader_parameter("style", l.style)
 		mt.set_shader_parameter("lip_glow", l.glow)
 		for k in ["face", "alt", "top", "lip"]: mt.set_shader_parameter(k, Color(l[k]))
-	if e + 1 < Data.ERAS.size(): ResourceLoader.load_threaded_request("res://models/%s.glb" % Data.ERAS[e + 1].model)
+	if e > 0 and e + 1 < Data.ERAS.size(): ResourceLoader.load_threaded_request("res://models/%s.glb" % Data.ERAS[e + 1].model)
 	Sfx.music("finale" if Game.at_cap() else Data.ERAS[e].music)
 
 func apply_quality() -> void:

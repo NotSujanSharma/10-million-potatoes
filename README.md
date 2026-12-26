@@ -29,6 +29,7 @@ The game saves every 15 seconds and when you quit, to `user://save.json` (on Lin
 | `src/world/backyard.gd` | The first location: path-traced photographs of a backyard on a relief of the place, taking live shadows, with wind, passing clouds and butterflies. `light()` hands the yard's sun, sky and film to everything that stands in front of it |
 | `src/world/tent.gd` | The tent over the counter in that backyard, of which only the edge shows. It keeps the sun off everything the player works on (`shaders/yard/tent.gdshaderinc`) |
 | `src/world/sitter.gd` | Somebody who sits and peels in that backyard: a picture of their station and a path-traced film of them at work, laid over the photographs. `timmy.gd` is Cousin Timmy by the flower pots, `grandma.gd` Grandma in her rocking chair where the garden path meets the patio. In the other locations both are still the models on the terrace |
+| `src/world/roadside.gd` | The second location: a path-traced photograph of a road at night on a relief of the place, taken apart by lamp (`shaders/road/road.gdshader`), so that the neon stumbles, the arrow runs, the moon throws shadows and cars go by. `road_film.gd` is written by `tools/roadside_film.py` |
 | `src/ui/look.gd` | The style guide in code: palette, typefaces, buttons, boards. Start here to restyle anything |
 | `src/ui/parts.gd` | The shop fittings: odometer, price tags, receipts, enamel pins, roller shutter |
 | `src/ui/` (rest) | Title screen, HUD, shop panel, dialogs |
@@ -57,6 +58,7 @@ blender -b --factory-startup -P tools/people.py   # the customers
 tools/backyard.sh   # the backyard behind the first location: builds it, photographs it with Cycles, develops it, and measures its light for the counter and the customers. About an hour on a laptop (PX=600 SPP=16 for a rough one)
 tools/timmy.sh yard.blend   # Cousin Timmy and his station: the boy, his movements, his clothes, the photographs. About an hour; the files it needs are named at the top of the script
 tools/grandma.sh yard.blend   # Grandma, her rocking chair, her knitting and her table, the same way. About an hour and a half
+tools/roadside.sh   # the road at night behind the second location: the place, and a film of each car that passes. About an hour and a half (PX=620 SPP=40 for a rough one)
 python3 tools/glyphs.py && python3 tools/logo.py
 godot --headless --path . --import
 godot --path . res://tests/icons.tscn -- --nosave && python3 tools/appicon.py
@@ -81,6 +83,8 @@ For now the stage with the machines stands at the far end of that yard: `YARD_ST
 
 Timmy and Grandma are photographed from the same place. Where they sit and how big they are stands in `tools/timmy_light.py` (`PLACES`, `BIG`); `src/world/timmy.gd`, `grandma.gd` and `sitter.gd` repeat it, and a change means running `tools/timmy.sh` or `tools/grandma.sh` again. `tools/timmy_act.py` is what he does (numbers only), `tools/timmy.py` builds and moves him, `tools/timmy_cloth.py` hangs his clothes, `tools/timmy_set.py` is his station and every surface, `tools/timmy_render.py` the camera. `window` and `box` in `src/world/timmy.gd` must match what `timmy_render.py` prints. The `grandma_*.py` files do the same for her and borrow the rest from his: `grandma_cut.py` says where her clothes are cut, `grandma_fit.py` smooths them so that the film loops.
 There the counter, the potato and the people get the yard's own light: `shaders/outdoors.gdshaderinc` applies it, `tools/yard_light.py` measures it (the light under the tent, `TENT`, whose measures `tent.gd` and `shaders/yard/tent.gdshaderinc` repeat, and beyond it the leaf shade of two birches behind the player, `BEHIND`), and `tools/film.py` is the film both are developed on. In the other locations `outdoors` is 0 and none of it applies.
+The road at night is photographed the same way, but it is developed like the other locations, not on the backyard's film, and it has the light of Spudopolis: moon, sky and haze in `LOOK[1]` are those of `LOOK[4]`. `tools/roadside.py` repeats the moon and the camera, so change them together and run `tools/roadside.sh` again with an empty folder.
+Each kind of lamp is a picture of its own until `tools/roadside_grade.py` puts them together. To make the neon stronger or the street lamps weaker, change `MIX` there; that takes a minute and no new photographs, as long as the folder of `tools/roadside.sh` still exists.
 `src/world/spud_shape.gd` and `shaders/spud.gdshaderinc` hold the same formula, as do `_strip` in `hero.gd` and `shaders/cut.gdshader`. Change them together.
 
 `part=save` opens an existing save instead: put a copy of `save.json` in the temporary data folder first.

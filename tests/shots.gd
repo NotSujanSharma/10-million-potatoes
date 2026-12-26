@@ -36,6 +36,10 @@ func shot(j: String) -> void:
 	var p := j.split(":")
 	match p[0]:
 		"scene": state(int(p[1])); main.hud.visible = false; await wait(int(p[2]) if p.size() > 2 else 50); await snap(j); main.hud.visible = true
+		"road":   # road:<0 pickup, 1 van>:<metres it has come>, a car in the second location
+			if Game.era != 1: state(1); await wait(30)
+			main.hud.visible = false; var r: Roadside = main.world.env_node; for i in 2: r._road[i] = {at = float(p[2]) if i == int(p[1]) else -1.0, wait = 99.0}
+			await wait(3); await snap(j); main.hud.visible = true
 		"world": state(int(p[1])); await wait(50); await snap(j)
 		"ui":
 			state(int(p[2]) if p.size() > 2 else 3); main.hud.show_shop(true); main.hud.shop.show_tab(p[1]); await wait(60); await snap(j); main.hud.show_shop(false); await wait(30)
