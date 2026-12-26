@@ -55,8 +55,12 @@ func shot(j: String) -> void:
 			main.hud._toast_q.clear(); await wait(5)
 			for q in ([["Callused", "Peel 100 potatoes by hand.", "pin:10"], ["Warmed Up", "Peel 100 potatoes.", "pin:1"], ["Order served", "Paid $1.2K.", "carton"]] if p.size() < 3 else [["You Know There Are Robots, Right?", "Peel 1,500 potatoes by hand.", "pin:12"], ["Frying Pan does the frying now", "The potatoes you peel still go in the counter fryer.", "pan"], ["Lunch is over", "", "clock"]]): main.hud.toast(q[0], q[1], q[2])
 			var n := 0; for t in [0.15, 0.15, 0.9, 2.95, 0.30, 0.30]: await get_tree().create_timer(t).timeout; await snap(j + ":%d" % n); n += 1
+		"fresh":   # a new game, everything still done by hand
+			state(0); Game.stats.total = 6.0; Game.ups.clear()
+			for id in Game.owned: Game.owned[id] = 0
+			Game.recalc(); Game.cash = 12.0; Game.combo = 0.6; Game.reset_done.emit(); await wait(30); await snap(j)
 		"money":   # money:<location>, the balance with the mouse on it
-			state(int(p[1])); await wait(20); var e := InputEventMouseMotion.new(); e.position = Vector2(90, 40); e.global_position = e.position; get_viewport().push_input(e, true); await wait(60); await snap(j)
+			state(int(p[1])); await wait(20); var e := InputEventMouseMotion.new(); e.position = Vector2(90, 40); e.global_position = e.position; Game.raw = 14.0; Game.fries = 1234.0; get_viewport().push_input(e, true); await wait(60); await snap(j)
 			print("MONEY %.1f" % main.hud._purse._tell); e.position = Vector2(800, 500); get_viewport().push_input(e, true); await wait(40); print("MONEY away %.1f" % main.hud._purse._tell)
 		"tent":   # tent:<rows of machines>, how far the camera has pulled back in the backyard; add a name to hide the interface
 			state(0); for r in range(1, 4): main.world.terraces[r].visible = r <= int(p[1])

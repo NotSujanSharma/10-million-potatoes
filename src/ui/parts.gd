@@ -162,89 +162,86 @@ class Corner extends ColorRect:
 		var s := Vector2(_wide, (purse.custom_minimum_size.y + 24.0) * 2.15)
 		if not size.is_equal_approx(s): size = s; (material as ShaderMaterial).set_shader_parameter("size", s)
 
-## Money and the three stages, written on nothing but a soft shadow in the corner (Corner), so the scene shows through.
-## Whatever waits for a stage stands in line beside it: peeled potatoes for the fryer, cartons for the customers. The ring round a
-## stage's sign is its speed next to the fastest one, or how far along you are where you still do the work yourself.
+## Money and the way a potato goes, on nothing but a soft shadow in the corner (Corner): a potato, raw sticks, a carton of fries
+## (photographed by tools/stages.py), joined by a tube that is thin and red where the work is slow. What runs along it runs as fast
+## as the stage works. With the mouse on it, it also says what a portion pays and how much waits at each stage.
 class Purse extends Control:
 	const X := 22.0
 	const TOP := 73.0
-	const MORE := 25.0         # the stages move down this much while the price of a portion is shown
-	const STEP := 29.0
-	const ROOM := 6            # that many are drawn one by one, after that the line only hints and a number says it
+	const MORE := 24.0         # everything moves down this much while the price of a portion is shown
+	const REST := 104.0        # room for the stages below the money
+	const LINE := 20.0         # and for what waits at them
+	const AT := [47.0, 153.0, 259.0]
+	const SIZE := [51.0, 48.0, 52.0]
+	const SPEED := 18
+	const SOFT := Color(0.05, 0.035, 0.02, 0.8)
+	const HOT := Color("ff8a66")
 	var cash := "$0"
 	var per_sec := ""
 	var per_portion := ""
 	var portions := ""
-	var rows := [{}, {}, {}]   # kind, speed, share, slow, own, waiting, mine
+	var rows := [{}, {}, {}]   # kind, speed, rate, share, slow, own, waiting, mine
 	var reach := 0.0           # how far to the right anything is written
-	var _tell := 0.0           # the price of a portion is only there while the mouse is on the money
-	var _money := 0.0          # where the money ends
+	var _tell := 0.0           # prices and queues are only there while the mouse is on the panel
 	var _mouse := Vector2(-999, -999)
 	var _t := 0.0
-	var _ring := [0.0, 0.0, 0.0]
-	var _line := [0.0, 0.0, 0.0]
-	var _col := 0.0
+	var _share := [0.0, 0.0, 0.0]
+	var _run := [0.0, 0.0]     # how far the beads in each tube have come
 	var _hand := Look.glyph("hand")
+	var _pics := [load("res://ui/stage_spud.webp"), load("res://ui/stage_raw.webp"), load("res://ui/stage_carton.webp")]
+	var _tube: Texture2D = load("res://ui/stage_tube.webp")
+	var _tube_slow: Texture2D = load("res://ui/stage_tube_slow.webp")
 	func _init() -> void:
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
 		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		custom_minimum_size = Vector2(286, TOP + STEP * 3 + 12)
+		custom_minimum_size = Vector2(286, TOP + REST)
 	func _process(dt: float) -> void:
-		_t += dt; var on := _mouse.x > 0.0 and _mouse.x < _money + 8.0 and _mouse.y > 0.0 and _mouse.y < (TOP + MORE if _tell > 0.5 else TOP - 6.0) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-		_tell = move_toward(_tell, float(on), dt * 6.0); var tall := TOP + STEP * 3 + 12 + MORE * smoothstep(0.0, 1.0, _tell); if custom_minimum_size.y != tall: custom_minimum_size.y = tall
-		for i in 3:
-			if rows[i].is_empty(): continue
-			_ring[i] = lerpf(_ring[i], rows[i].share, 1.0 - exp(-dt * 7.0))
-			_line[i] = move_toward(_line[i], _icons(rows[i].waiting), dt * maxf(5.0, absf(_line[i] - _icons(rows[i].waiting)) * 5.0))
+		_t += dt; var on := _mouse.x > 0.0 and _mouse.x < maxf(reach, 300.0) + 8.0 and _mouse.y > 0.0 and _mouse.y < custom_minimum_size.y and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+		_tell = move_toward(_tell, float(on), dt * 6.0); var tall := TOP + REST + (MORE + LINE) * smoothstep(0.0, 1.0, _tell); if custom_minimum_size.y != tall: custom_minimum_size.y = tall
+		for i in 3: if not rows[i].is_empty(): _share[i] = lerpf(_share[i], clampf(rows[i].share, 0.0, 1.0), 1.0 - exp(-dt * 7.0))
+		for i in 2: if not rows[i].is_empty() and rows[i].rate > 0.0: _run[i] = fposmod(_run[i] + dt * minf(75.0, 9.0 + 7.0 * log(1.0 + rows[i].rate)), 13.0)
 		queue_redraw()
 	func _input(e: InputEvent) -> void: if e is InputEventMouseMotion: _mouse = make_input_local(e).position
 	func _notification(what: int) -> void: if what == NOTIFICATION_WM_MOUSE_EXIT: _mouse = Vector2(-999, -999)
-	static func _icons(n: float) -> float: return floorf(n + 0.001) if n < ROOM + 1.0 else ROOM + minf(5.0, floorf(log(n / ROOM) / log(10.0) * 2.5))
 	func _draw() -> void:
-		reach = 0.0
-		Look.write(self, Look.display, cash, Vector2(X, 56), 50, Look.TEXT, 0.0, 12)
+		Look.write(self, Look.display, cash, Vector2(X, 56), 50, Look.TEXT, 0.0, 12, SOFT)
 		var w := ceilf(Look.width(Look.display, cash, 50) / 12.0) * 12.0      # in steps, so that running figures do not push it about
-		Look.write(self, Look.bold, per_sec, Vector2(X + w + 10, 56), 23, Look.CHIP, 0.0, 8); reach = X + w + 10 + Look.width(Look.bold, per_sec, 23); _money = reach
-		var grow := smoothstep(0.0, 1.0, _tell); var top := TOP + MORE * grow
+		Look.write(self, Look.bold, per_sec, Vector2(X + w + 10, 56), 23, Look.CHIP, 0.0, 8, SOFT); reach = maxf(X + w + 10 + Look.width(Look.bold, per_sec, 23), AT[2] + 45.0)
+		var grow := smoothstep(0.0, 1.0, _tell)
 		if grow > 0.01:
-			var x := X + 1.0; var y := 72.0 + 10.0 * grow; var dark := Color(Look.BOARD_LO, grow); var more := "(" + portions + " per"; var w1 := Look.width(Look.semi, per_portion, 18) + 7.0; var w2 := Look.width(Look.semi, more, 17) + 4.0
+			var x := X + 1.0; var y := 72.0 + 9.0 * grow; var dark := Color(SOFT, SOFT.a * grow); var more := "(" + portions + " per"; var w1 := Look.width(Look.semi, per_portion, 18) + 7.0; var w2 := Look.width(Look.semi, more, 17) + 4.0
 			Look.write(self, Look.semi, per_portion, Vector2(x, y), 18, Color(Look.TEXT, grow), 0.0, 7, dark); Look.write(self, Look.semi, more, Vector2(x + w1, y), 17, Color(Look.PAPER_LO, grow), 0.0, 7, dark)
-			draw_texture_rect(Look.tex("spud"), Rect2(x + w1 + w2 - 1, y - 19, 25, 25), false, Color(1, 1, 1, grow)); Look.write(self, Look.semi, ")", Vector2(x + w1 + w2 + 23, y), 17, Color(Look.PAPER_LO, grow), 0.0, 7, dark)
-		var wide := 24.0
-		for r: Dictionary in rows: if not r.is_empty() and not r.own: wide = maxf(wide, Look.width(Look.display, r.speed, 18))
-		_col = wide if _col == 0.0 else lerpf(_col, wide, 0.2)
-		for i in 3: if not rows[i].is_empty(): _row(i, rows[i], top + i * STEP)
-	func _say(t: String, x: float, y: float, size_: int, c: Color, f: Font = null) -> float:
-		var fo: Font = f if f else Look.semi
-		Look.write(self, fo, t, Vector2(x, y), size_, c, 0.0, 7)
-		reach = maxf(reach, x + Look.width(fo, t, size_)); return x + Look.width(fo, t, size_)
-	func _row(i: int, r: Dictionary, y: float) -> void:
-		var hot := Color("ff9070") if r.slow else Look.CHIP if r.own else Look.TEXT
-		var c := Vector2(X + 12, y + 13)
-		draw_circle(c, 13.5, Color(Look.BOARD_LO, 0.82), true, -1.0, true)
-		draw_arc(c, 11.5, 0, TAU, 32, Color(1, 1, 1, 0.16), 2.6, true)
-		if _ring[i] > 0.01: draw_arc(c, 11.5, -PI / 2, -PI / 2 + TAU * minf(1.0, _ring[i]), 32, hot, 2.8, true)
-		draw_texture_rect(Look.glyph(r.kind), Rect2(c - Vector2(7.5, 7.5), Vector2(15, 15)), false, Look.TEXT)
-		var x := X + 34.0
+			draw_texture_rect(_pics[0], Rect2(x + w1 + w2, y - 18, 24, 24), false, Color(1, 1, 1, grow)); Look.write(self, Look.semi, ")", Vector2(x + w1 + w2 + 26, y), 17, Color(Look.PAPER_LO, grow), 0.0, 7, dark)
+		var mid := TOP + 27.0 + MORE * grow
+		for i in 2: if not rows[i].is_empty(): _pipe(i, rows[i], mid)
+		for i in 3: if not rows[i].is_empty(): _stage(i, rows[i], mid, grow)
+	func _pipe(i: int, r: Dictionary, y: float) -> void:
+		var a: float = AT[i]; var b: float = AT[i + 1]; var h := lerpf(3.5, 11.0, _share[i])
+		for k in 4: draw_line(Vector2(a, y + 5), Vector2(b, y + 5), Color(0, 0, 0, 0.10), h + 2.0 + k * 3.0, true)
+		draw_texture_rect(_tube_slow if r.slow else _tube, Rect2(a, y - h / 2.0, b - a, h), false, Color(0.92, 0.88, 0.84))
+		if r.rate <= 0.0: return
+		var x: float = a + 16.0 + _run[i]
+		while x < b - 14.0: draw_circle(Vector2(x, y), minf(h * 0.32, 2.8), Color(1, 0.95, 0.8, 0.95), true, -1.0, true); x += 13.0
+	func _stage(i: int, r: Dictionary, y: float, grow: float) -> void:
+		var hop := absf(sin(_t * 4.2)) * 4.0 if r.mine > 0 else 0.0      # cartons that wait for you to serve them
+		var x: float = AT[i]; var s: float = SIZE[i]; var pic: Texture2D = _pics[i]
+		for k in 5: var g := s + k * 2.0; draw_texture_rect(pic, Rect2(Vector2(x + 2.5, y + 4.5) - Vector2(g, g) / 2.0, Vector2(g, g)), false, Color(0, 0, 0, 0.13))
+		draw_texture_rect(pic, Rect2(Vector2(x, y - hop) - Vector2(s, s) / 2.0, Vector2(s, s)), false)
+		var hot: Color = HOT if r.slow else Look.CHIP if r.own else Look.TEXT; var low: Color = hot if r.slow or r.own else Look.PAPER_LO
 		if r.own:
-			for d in [Vector2(-1.5, 0), Vector2(1.5, 0), Vector2(0, -1.5), Vector2(0, 2)]: draw_texture_rect(_hand, Rect2(Vector2(x + 1, y + 2) + d, Vector2(21, 21)), false, Look.BOARD_LO)
-			draw_texture_rect(_hand, Rect2(x + 1, y + 2, 21, 21), false, Look.CHIP)
-		else: _say(r.speed, x, y + 19, 18, hot, Look.display)
-		x = _say(Data.KIND_NAMES[r.kind], x + _col + 10.0, y + 19, 18, hot) + 5.0
-		if r.slow: x = _say("(slowest)", x, y + 19, 16, hot) + 5.0
-		elif r.own: x = _say("(you)", x, y + 19, 16, hot) + 5.0
-		# the line of what waits
-		var pic := Look.tex("carton" if r.kind == "sell" else "spud_yukon")
-		var n := int(ceilf(_line[i] - 0.001))
-		x += 3.0; reach = maxf(reach, x + n * 11.0)
-		for k in n:
-			var grow := clampf(_line[i] - k, 0.0, 1.0)
-			var yours: bool = k < r.mine
-			var up := (2.0 if k % 2 else 0.0) + (absf(sin(_t * 4.2 - k * 0.5)) * 4.0 if yours else 0.0)
-			var at := Vector2(x + k * 11.0 + 11.0, y + 13.0 - up)
-			draw_texture_rect(pic, Rect2(at - Vector2(11, 11) * grow + Vector2(1, 2), Vector2(22, 22) * grow), false, Color(0.02, 0.07, 0.06, 0.55))
-			draw_texture_rect(pic, Rect2(at - Vector2(11, 11) * grow, Vector2(22, 22) * grow), false)
-		if r.waiting >= ROOM + 1.0: _say(Game.num(floorf(r.waiting)), x + n * 11.0 + 16.0, y + 19, 17, Look.TEXT, Look.bold)
+			for d in [Vector2(-1.5, 0), Vector2(1.5, 0), Vector2(0, -1.5), Vector2(0, 2)]: draw_texture_rect(_hand, Rect2(Vector2(x - 10, y + 29) + d, Vector2(20, 20)), false, SOFT)
+			draw_texture_rect(_hand, Rect2(x - 10, y + 29, 20, 20), false, Look.CHIP)
+		else: Look.write(self, Look.display, r.speed, Vector2(x, y + 45), SPEED, hot, 0.5, 7, SOFT)
+		Look.write(self, Look.semi, "slowest" if r.slow and grow < 0.5 else Data.KIND_NAMES[r.kind], Vector2(x, y + 62), 15, low, 0.5, 6, SOFT)
+		if grow > 0.01 and i > 0: Look.write(self, Look.semi, Game.num(floorf(r.waiting)) + " waiting", Vector2(x, y + 62 + LINE * grow), 15, Color(Look.TEXT, grow), 0.5, 6, Color(SOFT, SOFT.a * grow))
+
+## How warm your hands are: a thin glass tube that fills with light.
+class Heat extends Meter:
+	func _draw() -> void:
+		var h := size.y; var y := h / 2.0; var a := Vector2(y, y); var b := Vector2(size.x - y, y); var f := Vector2(lerpf(a.x, b.x, clampf(value, 0.0, 1.0)), y)
+		for l in [[h, Color(0, 0, 0, 0.45)], [h - 2.0, Color("4a3a26")], [h - 3.5, Color("1d150c")]]: draw_line(a, b, l[1], l[0]); draw_circle(a, l[0] / 2.0, l[1], true, -1.0, true); draw_circle(b, l[0] / 2.0, l[1], true, -1.0, true)
+		if value > 0.01:
+			for l in [[h + 5.0, Color(1.0, 0.6, 0.15, 0.10)], [h + 1.0, Color(1.0, 0.6, 0.15, 0.16)], [h - 3.5, Color("e8962a")], [h - 6.0, Color("ffdf96")]]: draw_line(a, f, l[1], l[0]); draw_circle(a, l[0] / 2.0, l[1], true, -1.0, true); draw_circle(f, l[0] / 2.0, l[1], true, -1.0, true)
 
 
 ## Round kitchen push-button for an ability, with a dial that sweeps while it recharges.

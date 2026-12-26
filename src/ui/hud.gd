@@ -198,7 +198,7 @@ func _build_left() -> void:
 	root.add_child(_left_col)
 	_left_col.custom_minimum_size.x = LEFT
 	_left_col.add_child(_purse)
-	var bar := Look.margin(22, 0, 0, 12); _left_col.add_child(bar); _frenzy = Parts.Meter.new(9); _frenzy.custom_minimum_size.x = 210; _frenzy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; _frenzy.bg = Color(Look.BOARD_LO, 0.82); bar.add_child(_frenzy)
+	var bar := Look.margin(22, 0, 0, 12); _left_col.add_child(bar); _frenzy = Parts.Heat.new(8); _frenzy.custom_minimum_size.x = 264; _frenzy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; bar.add_child(_frenzy)
 	_build_order()
 	var under := Look.margin(16, 10, 0, 0); _left_col.add_child(under); _toasts = Look.vbox(8); _toasts.custom_minimum_size.x = LEFT - 34; _toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.add_child(_toasts)
 
@@ -334,7 +334,7 @@ func _refresh() -> void:
 		var own: bool = Game.hands[k]
 		var mine: int = Game.rack.size() if k == "sell" else 0
 		var done: float = {"peel": world.hero.progress(), "fry": world.fryer.progress(), "sell": minf(1.0, Game.fries / Game.want)}[k]
-		_purse.rows[i] = {"kind": k, "speed": Game.num(Game.eff(k)) + "/s", "slow": k == neck, "own": own, "mine": mine,
+		_purse.rows[i] = {"kind": k, "speed": Game.num(Game.eff(k)) + "/s", "rate": 0.0 if own else Game.eff(k), "slow": k == neck, "own": own, "mine": mine,
 			"share": done if own else Game.eff(k) / (Game.portions if k == "sell" else 1.0) / top,
 			"waiting": 0.0 if k == "peel" else Game.backlog + Game.raw if k == "fry" else Game.fries + mine}
 	var t := Game.total()
