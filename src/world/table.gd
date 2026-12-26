@@ -21,6 +21,7 @@ var _size := Vector2i.ZERO
 var _fov := 0.0
 var _job := -1
 var _dim := 1.0
+var _lift := 0.0
 var _juice := 0.0
 var _wet := 0.0
 var _was_wet := false
@@ -41,12 +42,15 @@ func _dress(m: MeshInstance3D, n: String) -> void:
 	parts[n] = m; if n.begins_with("lamp"): return       # the fryer lights those
 	var s: ShaderMaterial; m.layers = 1 if n in ["counter", "trim", "brass"] else 1 | SEEN
 	match n:
-		"counter": s = _mat("counter", {"stone": "terrazzo_c", "light_tex": "light_counter"}); _top = s
+		"counter": s = _mat("counter", {"stone": "terrazzo_c", "light_tex": "light_counter", "bare_tex": "light_bare"}); _top = s
 		"board": s = _mat("wood", {"wood_c": "board_c", "wood_n": "board_n", "light_tex": "light_board", "slab": true}); _wood = s
 		"crate": s = _mat("wood", {"wood_c": "crate_c", "wood_n": "crate_n"})
 		"bowl": s = _mat("enamel")
 		"plain": s = _mat("plain", {"badge": "badge_c"})
 		"ledge": s = _mat("wood", {"wood_c": "board_c", "wood_n": "board_n", "varnish": 1.0})
+		"hardboard": s = _mat("wood", {"wood_c": "hard_c", "wood_n": "hard_n", "varnish": 0.55})
+		"clip": s = _mat("metal", {"tone": Color("8f9496"), "worn": 0.42})
+		"sheets", "page", "labels": s = _mat("paper")
 		"oil": s = _mat("oil"); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; m.layers = 1
 		"raw", "peeled":
 			var skin := Color.html(Data.SPUDS.russet[4]); s = _mat("spuds", {"pared": n == "peeled", "skin": skin, "flesh": Color.html(Data.SPUDS.yukon[5]), "net": 1.0, "spots": 0.35, "waxy": 0.0})
@@ -67,6 +71,10 @@ func _dress(m: MeshInstance3D, n: String) -> void:
 func mood(shade: Color) -> void:
 	for m in _mats: m.set_shader_parameter("shade", shade)
 	_due = 3
+
+## The clipboard is taken off the counter: 0 it leans there, 1 it is gone, and its shadow with it.
+func lift(k: float) -> void: if k != _lift: _lift = k; for m in _mats: m.set_shader_parameter("lifted", k)
+func look_again() -> void: _due = 2
 
 func quality(q: int) -> void:
 	if q == 0: _top.set_shader_parameter("mirrored", 0.0)

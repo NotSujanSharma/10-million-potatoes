@@ -42,6 +42,7 @@ var fryer: Fryer
 var crowd: Crowd
 var visitor: Visitor
 var waiter: Waiter
+var clipboard: Clipboard
 var anim := PropAnim.new()
 var env_anim := PropAnim.new()
 var env: Environment
@@ -60,11 +61,9 @@ var _lifted := {}             # cartons taken off it: number -> how far along th
 var flyers: Array = []
 var shake := 0.0
 var cam_base: Transform3D
-var aside := 0.0             # pixels on the right that the shop covers: the whole picture shrinks to fit beside it
 const SEE := 52.0            # how wide the camera looks, in degrees from top to bottom
 const SEE_MORE := 1.0        # and how much wider with every new terrace
 const SEE_MOON := 58.5       # the Earth has to be in the picture
-var _see := SEE
 var t := 0.0
 var coins: CPUParticles3D
 var confetti: CPUParticles3D
@@ -85,6 +84,7 @@ func _ready() -> void:
 	crowd = Crowd.new(); crowd.cam = cam; crowd.fryer = fryer; add_child(crowd)
 	visitor = Visitor.new(); visitor.crowd = crowd; add_child(visitor)
 	waiter = Waiter.new(); waiter.world = self; waiter.crowd = crowd; waiter.fryer = fryer; add_child(waiter)
+	clipboard = Clipboard.new(); clipboard.world = self; add_child(clipboard)
 	PropMat.apply(hero.tool_node)
 	PropMat.apply(hero.crown)
 	Game.bought.connect(func(k, id): if k == "building": refresh(id, true) else: refresh_all())
@@ -510,22 +510,9 @@ func _process(dt: float) -> void:
 	for r in range(1, ROWS): rows += float(terraces[r].visible)
 	var see := SEE + rows * SEE_MORE if era != 5 else SEE_MOON; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
 	see = rad_to_deg(2.0 * atan(tan(deg_to_rad(see) / 2.0) * slim))      # on a squarer screen the fryer and the queue still fit
-	_see = lerpf(_see, see, 1.0 - exp(-dt * 1.5)) if absf(slim - _slim) < 0.01 else see; _slim = slim   # pull back gently as the business grows, but fit a new window at once
-	_frame(vs)
+	cam.fov = lerpf(cam.fov, see, 1.0 - exp(-dt * 1.5)) if absf(slim - _slim) < 0.01 else see; _slim = slim   # pull back gently as the business grows, but fit a new window at once
 	cam.transform = cam_base
 	cam.position += sway + Vector3(randf_range(-s, s), randf_range(-s, s), 0) + Vector3(-0.1, -1.1, -1.9) * smoothstep(0.0, 1.0, final_mode) * 0.8
-
-## Like a shift lens: the camera stays where every backdrop was painted from, only its frame moves.
-func _frame(vs: Vector2) -> void:
-	var was := tan(deg_to_rad(_see) / 2.0); var high := was / (1.0 - aside / maxf(1.0, vs.x)); cam.fov = rad_to_deg(2.0 * atan(high))
-	if aside < 0.5: cam.frustum_offset = Vector2.ZERO; cam.projection = Camera3D.PROJECTION_PERSPECTIVE; return
-	# half of the shop to the left, and up, so that no more of the counter shows below than its edge allows
-	cam.set_frustum(2.0 * high * cam.near, Vector2(aside / vs.y * high, (high - was) * 0.5) * cam.near, cam.near, cam.far)
-
-## Where the pointer looks. Camera3D.project_ray_normal knows nothing about a moved frame.
-static func ray(c: Camera3D, m: Vector2) -> Vector3:
-	var vs := c.get_viewport().get_visible_rect().size; var high := tan(deg_to_rad(c.fov) / 2.0); var q := (m * 2.0 - vs) / vs.y * high
-	return (c.global_basis * Vector3(q.x + c.frustum_offset.x / c.near, c.frustum_offset.y / c.near - q.y, -1.0)).normalized()
 
 ## Lifts the carton nearest to x off the belt and says where it was; null if there is none within reach.
 func take_fries(x: float, reach: float) -> Variant:

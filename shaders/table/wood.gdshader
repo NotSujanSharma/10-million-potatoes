@@ -24,7 +24,7 @@ vec2 along(vec2 p) {
 }
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; wn = NORMAL; }
 void fragment() {
-	vec2 uv = UV; vec3 li = COLOR.rgb; vec3 a = abs(wn);
+	vec2 uv = UV; vec3 li = lit_by(COLOR); vec3 a = abs(wn);
 	if (slab) {
 		float h = clamp((0.63 - wp.y) / 0.13, 0.02, 0.98);
 		if (a.y < 0.62) uv = a.x > a.z ? vec2(0.002 + 0.496 * clamp((wp.z - 3.25) / 1.9, 0.0, 1.0), 0.927 + 0.071 * h) : vec2(0.502 + 0.496 * clamp((wp.x + 1.65) / 3.3, 0.0, 1.0), 0.927 + 0.071 * h);

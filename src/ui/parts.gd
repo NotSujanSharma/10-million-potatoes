@@ -327,46 +327,6 @@ class PushButton extends Button:
 		if live > 0.0: draw_arc(c, 39, -PI / 2, -PI / 2 + TAU * live, 48, Look.VERM, 5.0, true)
 		Look.write(self, Look.bold, get_meta("say") if ready_ else time_text, Vector2(c.x, 107), 17, Look.TEXT, 0.5, 7)
 
-## Grocer's price ticket. Affordable prices sit on a yellow tag; the rest are plain figures with a savings line.
-class Price extends Control:
-	var text := ""
-	var ok := false
-	var near := 0.0
-	var ink := false
-	var _pop := 0.0
-	func _init(ink_ := false, wide := 98.0) -> void:
-		ink = ink_
-		custom_minimum_size = Vector2(wide, 34)
-		size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-	func put(t: String, afford: bool, share: float) -> void:
-		if t == text and afford == ok and absf(share - near) < 0.004: return
-		if afford and not ok: _pop = 1.0
-		text = t
-		ok = afford
-		near = share
-		queue_redraw()
-	func _process(dt: float) -> void:
-		if _pop > 0.0: _pop = maxf(0.0, _pop - dt * 4.0); queue_redraw()
-	func _draw() -> void:
-		var w := size.x
-		var h := 32.0
-		if ok:
-			var y := 1.0 - 3.0 * sin(_pop * PI)
-			var pts := PackedVector2Array([Vector2(13, y), Vector2(w - 3, y), Vector2(w, y + 3), Vector2(w, y + h - 3), Vector2(w - 3, y + h), Vector2(13, y + h), Vector2(0, y + h / 2)])
-			var sh := PackedVector2Array()
-			for p in pts: sh.append(p + Vector2(0, 3))
-			draw_colored_polygon(sh, Look.CHIP_LO if ink else Color(0, 0, 0, 0.35))
-			draw_colored_polygon(pts, Look.CHIP.lightened(0.5 * _pop))
-			draw_circle(Vector2(13, y + h / 2), 3.4, Look.PAPER_LO if ink else Look.BOARD_LO, true, -1.0, true)
-			var s := 18 if Look.width(Look.display, text, 18) < w - 30 else 15 if Look.width(Look.display, text, 15) < w - 22 else 13
-			Look.write(self, Look.display, text, Vector2((w + 18) / 2, y + h / 2 + s * 0.36), s, Look.INK, 0.5)
-		else:
-			Look.write(self, Look.display, text, Vector2(w - 4, 19), 17 if w > 90.0 else 15, Look.INK2 if ink else Look.MUTE, 1.0)
-			var bw := w - 26.0
-			draw_rect(Rect2(22, 27, bw, 3), Color(Look.INK, 0.14) if ink else Color(0, 0, 0, 0.35))
-			draw_rect(Rect2(22, 27, bw * clampf(near, 0.0, 1.0), 3), Look.INK2 if ink else Look.MUTE)
-
 ## A plain bar for places that need one.
 class Meter extends Control:
 	var value := 0.0:
@@ -474,40 +434,6 @@ class Pin extends Control:
 			draw_arc(c, 23, 0, TAU, 36, Color(Look.TEXT, 0.35 if hot else 0.10), 1.4, true)
 			draw_texture_rect(pic, Rect2(c - Vector2(11, 11), Vector2(22, 22)), false, Color(Look.MUTE, 0.30))
 
-## Produce sticker for a potato variety.
-class Sticker extends Control:
-	var known := false
-	var stars := 0
-	var name_ := ""
-	var pic: Texture2D
-	var col := Look.CHIP
-	var hot := false
-	func _init(id: String) -> void:
-		custom_minimum_size = Vector2(84, 100)
-		size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		pic = Look.tex("spud_" + id)
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		mouse_entered.connect(func(): hot = true; queue_redraw())
-		mouse_exited.connect(func(): hot = false; queue_redraw())
-	func _draw() -> void:
-		var c := Vector2(size.x / 2, 38)
-		if hot: draw_style_box(Look.flat(Color(Look.TEXT, 0.08), 8), Rect2(Vector2.ZERO, size))
-		if known:
-			draw_set_transform(c, 0.0, Vector2(1.18, 1.0))
-			draw_circle(Vector2(0, 3), 33, Color(0, 0, 0, 0.28), true, -1.0, true)
-			draw_circle(Vector2.ZERO, 33, Look.PAPER, true, -1.0, true)
-			draw_circle(Vector2.ZERO, 30, col, true, -1.0, true)
-			draw_circle(Vector2.ZERO, 24, Look.PAPER, true, -1.0, true)
-			draw_set_transform(Vector2.ZERO)
-			draw_texture_rect(pic, Rect2(c - Vector2(28, 28), Vector2(56, 56)), false)
-		else:
-			draw_set_transform(c, 0.0, Vector2(1.18, 1.0))
-			draw_circle(Vector2.ZERO, 32, Color(0, 0, 0, 0.22), true, -1.0, true)
-			draw_set_transform(Vector2.ZERO)
-			draw_texture_rect(pic, Rect2(c - Vector2(24, 24), Vector2(48, 48)), false, Color(0.02, 0.06, 0.05, 0.55))
-		Look.write(self, Look.semi, name_ if known else "?", Vector2(c.x, 85), 13, Look.TEXT if known else Look.MUTE, 0.5)
-		if known: for i in 4: draw_texture_rect(Look.glyph("star" if i < stars else "star_o"), Rect2(c.x - 26 + i * 13.5, 88, 11, 11), false, Look.CHIP if i < stars else Color(Look.MUTE, 0.5))
-
 ## Roller shutter that closes over the shop: title screen and moving day.
 class Shutter extends Control:
 	var paint: Control            # anything added here looks painted onto the slats
@@ -568,47 +494,20 @@ class Shutter extends Control:
 		else: tw.tween_method(set_shut, shut, to, secs).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 		return tw
 
-## The sign that opens the shop, hung from the top edge. It says what you are saving for, so the shop itself can stay shut.
-class ShopSign extends Button:
-	var badge := 0
+## The thread the clipboard hangs from, down from between the bulbs and the menu.
+class Twine extends Control:
+	var clip: Clipboard
+	var night := false
 	var _t := 0.0
-	var _ring := 0.0
-	var _glyph := Look.glyph("machines")
-	func _init() -> void:
-		set_meta("say", "Shop")
-		tooltip_text = "Machines, upgrades, franchise, Spud-dex and awards (B)"
-		custom_minimum_size = Vector2(150, 88)
-		focus_mode = Control.FOCUS_NONE
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
-		for s in ["normal", "hover", "pressed", "disabled", "focus"]: add_theme_stylebox_override(s, StyleBoxEmpty.new())
-	func put(n: int) -> void:
-		if n > badge: _ring = 1.0
-		badge = n
-	func _process(dt: float) -> void:
-		_t += dt
-		_ring = maxf(0.0, _ring - dt * 0.9)
-		queue_redraw()
+	func _init() -> void: mouse_filter = Control.MOUSE_FILTER_IGNORE
+	func _process(dt: float) -> void: _t += dt; visible = clip.drop > 0.01; if visible: queue_redraw()
 	func _draw() -> void:
-		var sw := sin(_t * 11.0) * 0.035 * _ring + (0.008 * sin(_t * 7.0) if is_hovered() else 0.0)
-		draw_set_transform(Vector2(size.x / 2, -14), sw)
-		var o := Vector2(-size.x / 2, 14)
-		for x: float in [28.0, size.x - 28.0]: draw_line(o + Vector2(x, -16), o + Vector2(x, 12), Look.STEEL, 4.0, true)
-		var r := Rect2(o + Vector2(0, 10 + (2 if button_pressed else 0)), Vector2(size.x, size.y - 12))
-		draw_style_box(Look.shadow(Look.flat(Look.BOARD_LO, 8), 12, 5, 0.4), r)
-		draw_style_box(Look.flat(Look.CHIP if badge > 0 else Look.LINE, 8), r)
-		draw_style_box(Look.flat(Look.BOARD_HI if is_hovered() else Look.BOARD, 6), r.grow(-3))
-		var p := r.position
-		draw_circle(p + Vector2(37, 38), 23, Look.CHIP, true, -1.0, true)
-		draw_texture_rect(_glyph, Rect2(p + Vector2(22, 23), Vector2(30, 30)), false, Look.INK)
-		Look.write(self, Look.display, "Shop", p + Vector2(70, 47), 25, Look.TEXT)
-		if badge > 0:
-			var t := str(badge)
-			var w := maxf(24.0, Look.width(Look.bold, t, 15) + 13)
-			var c := Rect2(p + Vector2(size.x - w + 5, -6), Vector2(w, 23))
-			draw_style_box(Look.flat(Look.VERM, 12), c)
-			Look.write(self, Look.bold, t, c.position + Vector2(w / 2, 17), 15, Look.PAPER, 0.5)
-		draw_set_transform(Vector2.ZERO)
+		var a := clip.nail() - Vector2(0, 4); var b := clip.thread_end(); if clip.held or clip._k < 0.98: b.x += sin(_t * 1.7) * 3.0 * clip.drop      # nothing pulls it straight
+		var side := (b - a).orthogonal().normalized(); var c := Color("8d8478") if night else Color("d9ccb0"); var l := a.distance_to(b); var knot := b - (b - a).normalized() * minf(15.0, l)
+		draw_line(a, knot, Color(0.10, 0.07, 0.04, 0.75), 4.2, true); draw_line(a, knot, c, 2.6, true)
+		for i in int(l / 5.0): var p := a.lerp(knot, i * 5.0 / maxf(l, 1.0)); draw_line(p - side * 1.1, p + side * 1.1 + (b - a).normalized() * 2.2, c.darkened(0.35), 0.9, true)      # two strands, twisted
+		for s: float in [-1.0, 1.0]: draw_polyline(PackedVector2Array([knot, knot.lerp(b, 0.5) + side * 3.4 * s, b + side * 1.2 * s]), Color(0.10, 0.07, 0.04, 0.6), 3.0, true); draw_polyline(PackedVector2Array([knot, knot.lerp(b, 0.5) + side * 3.4 * s, b + side * 1.2 * s]), c, 1.8, true)
+		draw_circle(knot, 3.6, Color(0.10, 0.07, 0.04, 0.6), true, -1.0, true); draw_circle(knot, 2.9, c, true, -1.0, true)
 
 ## A small square sign with one glyph on it.
 class SmallSign extends Button:
