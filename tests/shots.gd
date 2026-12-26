@@ -40,6 +40,10 @@ func shot(j: String) -> void:
 			if Game.era != 1: state(1); await wait(30)
 			main.hud.visible = false; var r: Roadside = main.world.env_node; for i in 2: r._road[i] = {at = float(p[2]) if i == int(p[1]) else -1.0, wait = 99.0}
 			await wait(3); await snap(j); main.hud.visible = true
+		"rover":   # rover:<metres it has come>[:<metres more>...], the one that drives by on the Moon
+			if Game.era != 5: state(5); await wait(30)
+			main.hud.visible = false; var mb: MoonBase = main.world.env_node; for at in p.slice(1): mb._drive = maxf(2.0, float(at) - 6.0); mb._speed = 3.1; mb._next = -1.0; await get_tree().create_timer(2.0).timeout; await snap("rover:" + at)
+			main.hud.visible = true
 		"world": state(int(p[1])); await wait(50); await snap(j)
 		"count":   # count:<location>, the bulbs with the mouse on them, and count:<location>:<potatoes> with that many peeled
 			state(int(p[1])); if p.size() > 2: Game.stats.total = float(p[2]); main.hud.counter.jump(float(p[2]))

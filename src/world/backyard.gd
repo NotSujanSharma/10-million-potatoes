@@ -34,16 +34,18 @@ func _ready() -> void:
 	add_child(_drift(34, 11.0, Vector3(1.0, 2.2, -9.0), Vector3(11.0, 1.8, 6.0), _speck(), Vector3(0.012, 0.004, 0.0), 0.0))
 
 ## The first location is lit and photographed as one: the game's own things get the sun and the sky of the yard (shaders/outdoors.gdshaderinc),
-## and one film develops them and the yard together (tools/film.py). Everywhere else things stay as World made them.
-static func light(w: World, on: bool) -> void:
-	var v := w.env; RenderingServer.global_shader_parameter_set("outdoors", float(on)); PropMat.outdoors(on)
+## and one film develops them and the yard together (tools/film.py). The Moon is done the same way, with the light from up there
+## (moon_base.gd). Everywhere else things stay as World made them.
+static func light(w: World) -> void:
+	var on := w.era in World.OPEN; var moon := w.era == 5; var v := w.env; RenderingServer.global_shader_parameter_set("outdoors", float(on)); PropMat.outdoors(on)
+	RenderingServer.global_shader_parameter_set("on_moon", float(moon)); RenderingServer.global_shader_parameter_set("yard_view", load("res://shaders/moon/view.exr" if moon else DIR + "view.exr"))
 	for m in w.terraces: (m.material_override as ShaderMaterial).shader = load("res://shaders/terrace_yard.gdshader" if on else "res://shaders/terrace.gdshader")
 	v.tonemap_mode = Environment.TONE_MAPPER_LINEAR if on else Environment.TONE_MAPPER_ACES; v.tonemap_exposure = 0.5 if on else 1.02      # the film table takes light from 0 to 2
 	v.adjustment_saturation = 1.0 if on else 0.94; v.adjustment_contrast = 1.0 if on else 1.03; v.adjustment_color_correction = load(DIR + "film.png") if on else null
 	v.ambient_light_source = Environment.AMBIENT_SOURCE_SKY if on else Environment.AMBIENT_SOURCE_COLOR; v.glow_hdr_threshold = 1.7 if on else 1.1
 	# out here the sun is small and high, so shadows are crisp and the smallest things cast one: a map of its own for the counter, and more looks at it
 	var q: int = Game.settings.quality; var fine := on and q >= 1; w.sun.shadow_opacity = 1.0 if on else 0.88; w.sun.shadow_blur = [0.15, 0.15, 0.3][q] if on else 1.8; w.sun.shadow_normal_bias = 1.4 if on else 2.0; w.sun.shadow_bias = 0.04 if on else 0.1
-	w.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if fine else DirectionalLight3D.SHADOW_ORTHOGONAL; w.sun.directional_shadow_max_distance = 36.0 if fine else 25.0; w.sun.directional_shadow_split_1 = 0.29 if fine else 0.42; w.sun.directional_shadow_blend_splits = fine
+	w.sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if fine else DirectionalLight3D.SHADOW_ORTHOGONAL; w.sun.directional_shadow_max_distance = (58.0 if moon else 36.0) if fine else (45.0 if moon else 25.0); w.sun.directional_shadow_split_1 = (0.24 if moon else 0.29) if fine else 0.42; w.sun.directional_shadow_blend_splits = fine
 	RenderingServer.directional_shadow_atlas_set_size([1024, 4096, 8192][q] if on else [1024, 2048, 4096][q], true)
 	RenderingServer.directional_soft_shadow_filter_set_quality(RenderingServer.SHADOW_QUALITY_SOFT_HIGH if on else SOFT)
 

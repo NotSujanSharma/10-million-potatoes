@@ -41,6 +41,9 @@ var _worn := ""                                # and the one he is in until that
 var _want: Array = []                          # still to fetch
 var _got := {}                                 # fetched so far
 var _pause := 0
+var _dome: MeshInstance3D                      # on the Moon he needs air like everybody else
+var _body: Image                               # where the points of his figure are
+var _head := PackedInt32Array()                # and which of them are his head and hat
 
 func _init(world: World) -> void: _world = world
 
@@ -67,7 +70,7 @@ func _fetch() -> void:
 	_pause -= 1; if _pause > 0: return
 	_pause = 3; var next: String = _want.pop_front(); _got[next] = load(next); if not _want.is_empty(): return
 	_sheets = _got; _got = {}; _worn = _dir; _take = _sheets[_worn + "take.res"]; ready_ = true; skates = _worn.contains("skates"); _fade = 0.0
-	_shade.mesh = _take.figure; _shade_mat.set_shader_parameter("moves", _take.moves); _mat.set_shader_parameter("span", _take.span); _dress("film", "far", clip)
+	_body = null; _shade.mesh = _take.figure; _shade_mat.set_shader_parameter("moves", _take.moves); _mat.set_shader_parameter("span", _take.span); _dress("film", "far", clip)
 
 func _dress(film: String, far: String, c: String) -> void:
 	_mat.set_shader_parameter(film, _sheets[_worn + c + ".webp"]); if far != "": _mat.set_shader_parameter(far, _sheets[_worn + c + "_z.png"])
@@ -83,6 +86,22 @@ func play(c: String) -> void:
 		var k := frame(); _fade = 1.0; _mat.set_shader_parameter("frame_b", float(k - int(_take.clips[clip][0]))); _mat.set_shader_parameter("box_b", _box(k)); _dress("film_b", "", clip)
 	clip = c; _f = minf(rest, 1.5); _hit = 0; _dress("film", "far", c); _show()
 func _box(k: int) -> Vector4: return Vector4(_take.corner[k].x, _take.corner[k].y, _take.size.x, _take.size.y)
+
+## The glass helmet, wherever his head is in this picture of the film.
+func _breathe(k: int) -> void:
+	if _world.era != 5:
+		if _dome: _dome.visible = false
+		return
+	if _dome == null:
+		var s := SphereMesh.new(); s.radius = 0.31; s.height = 0.62; var g: StandardMaterial3D = _world.crowd._dome.duplicate(); g.render_priority = LAYER + 2
+		_dome = MeshInstance3D.new(); _dome.mesh = s; _dome.material_override = g; _dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_dome)
+	if _body == null:
+		_body = _take.moves.get_image(); if _body.is_compressed(): _body.decompress()
+		var top := -INF; _head.clear(); for i in _body.get_width(): top = maxf(top, _body.get_pixel(i, 0).g)
+		for i in _body.get_width(): if _body.get_pixel(i, 0).g > top - 0.30: _head.append(i)
+	var lo := Vector3.INF; var hi := -Vector3.INF
+	for i in _head: var c := _body.get_pixel(i, k); var at := Vector3(c.r, c.g, c.b); lo = lo.min(at); hi = hi.max(at)
+	_dome.visible = _here > 0.5; _dome.position = (lo + hi) * 0.5 + Vector3(0.0, -0.075, 0.0)
 
 func tray() -> Transform3D: return KidTake.at(_take.tray, frame())
 func hand() -> Transform3D: return KidTake.at(_take.hand, frame())
@@ -112,4 +131,5 @@ func _show() -> void:
 	_mat.set_shader_parameter("frame", float(k - int(_take.clips[clip][0]))); _mat.set_shader_parameter("box", _box(k)); _mat.set_shader_parameter("mid", _take.deep[k]); _mat.set_shader_parameter("fade", smoothstep(0.0, 1.0, _fade)); _mat.set_shader_parameter("here", show); _mat.set_shader_parameter("dim", dim)
 	_under.position = stands() + Vector3(0.0, 0.03, 0.0); (_under.material_override as StandardMaterial3D).albedo_color = Color(0.03, 0.03, 0.05, 0.62 * show)
 	_shade_mat.set_shader_parameter("row", k); _shade.visible = _here > 0.5
+	_breathe(k)
 	var t := str(Game.owned.tray); _count.text = t; _count.transform = KidTake.at(_take.bib, k); _count.position += (_world.cam_base.origin - _count.position).normalized() * 0.05; _count.scale = Vector3.ONE * minf(1.0, 1.7 / maxf(1.7, t.length())); var c: Color = INKS[tier] * ((0.32 if _world.era == 1 else 0.72) * dim); c.a = 0.95 * show; _count.modulate = c

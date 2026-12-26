@@ -13,6 +13,8 @@ const BELT_Z := 0.72
 ## the belt, but Cousin Timmy sits there now and Grandma next to it (sitter.gd): they would have to be photographed somewhere else first.
 const YARD_STAGE := Vector3(-0.8, 0.0, -19.1)
 const ROAD_STAGE := Vector3(0.6, 0.0, -20.2)       # and in the second one across the road, between the filling station and the sign (tools/roadside.py, standin)
+const MOON_STAGE := Vector3(-2.3, 0.0, -13.4)      # on the Moon on its slabs between the lander and the greenhouse (tools/moon_props.py, pad)
+const OPEN := [0, 5]           # locations under the open sky, where the light comes from the place itself: see Backyard.light()
 const STAGE_LAYER := -6        # what is see-through on it is drawn first: cars pass in front (roadside.gd)
 
 ## Light and construction per location. `face/alt/top/lip` dress the terraces, `shade` tints occlusion, `window` is the cookie light.
@@ -27,8 +29,8 @@ const LOOK := [
 		style = 3, face = "5d6f72", alt = "495a5e", top = "7f8b8b", lip = "f4b53a", glow = 0.0, shade = "2c3038", window = 16.0},
 	{sky = ["0d0f24", "46305f", "1c1a30"], stars = 0.7, sun = "a9b8ff", power = 0.95, dir = Vector3(-48, 40, 0), amb = "8f82c4", amb_e = 0.50, haze = "4b3568", haze_d = 0.45,
 		style = 4, face = "2a3350", alt = "3d2f5c", top = "3a4160", lip = "ff8a5c", glow = 1.5, shade = "1b1630", window = 0.0},
-	{sky = ["04050d", "141a2c", "5d6070"], stars = 1.0, sun = "fff4e0", power = 2.10, dir = Vector3(-32, -52, 0), amb = "6f7fb0", amb_e = 0.40, haze = "20263c", haze_d = 0.30,
-		style = 5, face = "7f8694", alt = "6a7080", top = "8d93a0", lip = "6fd8c8", glow = 1.3, shade = "1c2036", window = 0.0},
+	{sky = ["000000", "000000", "3a3936"], stars = 0.0, sun = "fffbf5", power = 1.846, dir = Vector3(-24, -79, 0), amb = "6f7fb0", amb_e = 1.0, haze = "000000", haze_d = 0.0,      # the sun of tools/moon.py, 5.8 / pi strong; the rest comes from the ground (moon_base.gd)
+		style = 5, face = "8f8b84", alt = "77736d", top = "a09c95", lip = "c9c7c1", glow = 0.0, shade = "1c2036", window = 0.0},
 	{sky = ["8c4a1c", "eebf6c", "a8682c"], stars = 0.15, sun = "ffd890", power = 1.30, dir = Vector3(-40, 44, 0), amb = "c79a7c", amb_e = 0.40, haze = "d9a254", haze_d = 0.45,
 		style = 6, face = "7a4630", alt = "f0bb45", top = "9a5f3c", lip = "f6be3b", glow = 0.25, shade = "6a3c28", window = 0.0},
 ]
@@ -182,7 +184,7 @@ func slot_pos(id: String) -> Vector3:
 	if i == 6 and k != "peel": x += 0.5 * sp   # a lone last machine sits centred
 	return Vector3(x, tier_y(row), -0.9 - row * TIER_D) + stage_at()
 
-func stage_at() -> Vector3: return YARD_STAGE if era == 0 else ROAD_STAGE if era == 1 else Vector3.ZERO
+func stage_at() -> Vector3: return YARD_STAGE if era == 0 else ROAD_STAGE if era == 1 else MOON_STAGE if era == 5 else Vector3.ZERO
 func sits_out(id: String) -> bool: return era in [0, 1] and id in Backyard.OUT      # photographed in front of the place, not on the stage: see sitter.gd
 func _place_stage() -> void:
 	for r in ROWS: var at := Vector3(0, 0, -0.9 - r * TIER_D) + stage_at(); terraces[r].position.x = at.x; terraces[r].position.z = at.z
@@ -400,10 +402,12 @@ func set_era(e: int) -> void:
 		env_node.queue_free()
 	if e == 0: env_node = Backyard.new(self); Roadside.fetch()       # photographs instead of a model
 	elif e == 1: env_node = Roadside.new(self)
+	elif e == 5: env_node = MoonBase.new(self)
 	else: env_node = load("res://models/%s.glb" % Data.ERAS[e].model).instantiate(); PropMat.apply(env_node, true)
 	add_child(env_node)
 	env_anim.add(env_node)
-	Backyard.light(self, e == 0)
+	if e == 4: MoonBase.fetch()
+	Backyard.light(self)
 	_place_stage()
 	for id in Backyard.OUT: if slots.has(id): slots[id].root.visible = Game.owned[id] > 0 and not sits_out(id)
 	var l: Dictionary = LOOK[e]
@@ -411,7 +415,7 @@ func set_era(e: int) -> void:
 	sky.set_shader_parameter("horizon", Color(l.sky[1]))
 	sky.set_shader_parameter("ground", Color(l.sky[2]))
 	sky.set_shader_parameter("stars", l.stars)
-	sky.set_shader_parameter("pano", load("res://shaders/yard/view.exr") if e == 0 else null); sky.set_shader_parameter("real", float(e == 0))
+	sky.set_shader_parameter("pano", load("res://shaders/yard/view.exr") if e == 0 else load("res://shaders/moon/view.exr") if e == 5 else null); sky.set_shader_parameter("real", float(e in OPEN))
 	sun.light_color = Color(l.sun)
 	sun.light_energy = l.power
 	sun.rotation_degrees = l.dir
@@ -427,7 +431,7 @@ func set_era(e: int) -> void:
 		mt.set_shader_parameter("style", l.style)
 		mt.set_shader_parameter("lip_glow", l.glow)
 		for k in ["face", "alt", "top", "lip"]: mt.set_shader_parameter(k, Color(l[k]))
-	if e > 0 and e + 1 < Data.ERAS.size(): ResourceLoader.load_threaded_request("res://models/%s.glb" % Data.ERAS[e + 1].model)
+	if e > 0 and e != 4 and e + 1 < Data.ERAS.size(): ResourceLoader.load_threaded_request("res://models/%s.glb" % Data.ERAS[e + 1].model)
 	Sfx.music("finale" if Game.at_cap() else Data.ERAS[e].music)
 
 func apply_quality() -> void:
@@ -438,7 +442,7 @@ func apply_quality() -> void:
 	env.glow_enabled = q >= 1
 	sun.shadow_enabled = q >= 1
 	window.visible = q >= 1 and LOOK[era].window > 0.0
-	table.quality(q); Backyard.light(self, era == 0)
+	table.quality(q); Backyard.light(self)
 
 # ------------------------------------------------------------------ golden potatoes
 func spawn_golden() -> void:
@@ -494,11 +498,12 @@ func _process(dt: float) -> void:
 	sun.light_energy = l.power * (1.0 - 0.85 * final_mode)
 	env.ambient_light_energy = l.amb_e * (1.0 - 0.6 * final_mode)
 	window.light_energy = l.window * (1.0 - final_mode)
-	fill.light_energy = (0.0 if era == 0 else 0.9) + 1.8 * final_mode      # nobody holds a lamp over the potato out in the garden
+	fill.light_energy = (0.0 if era in OPEN else 0.9) + 1.8 * final_mode      # nobody holds a lamp over the potato out in the garden
 	var s := shake * shake * 0.12 * float(Game.settings.shake)
 	var sway := Vector3(sin(t * 0.31) * 0.05, sin(t * 0.43) * 0.03, 0)
 	var rows := 0.0
 	for r in range(1, ROWS): rows += float(terraces[r].visible)
+	if era == 5: rows = maxf(rows, 3.0)      # the Earth has to be in the picture
 	var see := 49.5 + rows * 3.0; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
 	see = rad_to_deg(2.0 * atan(tan(deg_to_rad(see) / 2.0) * slim))      # on a squarer screen the fryer and the queue still fit
 	_see = lerpf(_see, see, 1.0 - exp(-dt * 1.5)) if absf(slim - _slim) < 0.01 else see; _slim = slim   # pull back gently as the business grows, but fit a new window at once

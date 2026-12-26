@@ -48,6 +48,10 @@ outdoors={
 "type": "float",
 "value": 0.0
 }
+on_moon={
+"type": "float",
+"value": 0.0
+}
 yard_view={
 "type": "sampler2D",
 "value": "res://shaders/yard/view.exr"
