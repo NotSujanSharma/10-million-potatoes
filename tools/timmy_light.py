@@ -6,7 +6,7 @@ tools/roadside_crew.sh is the recipe. DEVICE=OPTIX, CUDA, HIP or ONEAPI does eve
 import bpy, math, sys, os
 NIGHT = os.environ.get("NIGHT")
 from mathutils import Vector, Matrix
-PLACES = {"timmy": ((-4.2, 2.2, 0), .061, (.6, -.2, 1.)), "grandma": ((2.75, 2.25, 0), -.42, (.3, -.1, 1.1)), "pan": ((-1.5, 6.0, 0), 0., (.2, 0., .9)), "kid": ((4.2, .12, 0), 0., (.6, -.2, 1.3))};
+PLACES = {"timmy": ((-4.2, 2.2, 0), .061, (.6, -.2, 1.)), "grandma": ((2.75, 2.25, 0), -.42, (.3, -.1, 1.1)), "pan": ((-1.5, 6.0, 0), 0., (.2, 0., .9)), "kid": ((4.2, .12, 0), 0., (.6, -.2, 1.3)), "deepfryer": ((7.70, 3.62, 0), .02, (.3, 0., 1.))};
 if NIGHT: PLACES["pan"] = ((-1.5, 5.0, 0), 0., (.2, 0., .9))      # the grass begins behind it
 AT, TURN, OFF = PLACES[os.environ.get("WHO", "timmy")]; AT = Vector(AT); BIG = 1.85 if os.environ.get("WHO") == "kid" else 1.35 * 1.5                     # where his stool stands, which way he looks, and how big: people here are bigger than life
 EL, AZ = math.radians(36), math.radians(-70); T = Vector((-math.sin(AZ) * math.cos(EL), math.cos(AZ) * math.cos(EL), -math.sin(EL)))     # the way the sun's rays go, as in backyard.py
