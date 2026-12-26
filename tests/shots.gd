@@ -54,7 +54,7 @@ func shot(j: String) -> void:
 			state(int(p[1])); for c in main.hud._toasts.get_children(): c.queue_free()
 			main.hud._toast_q.clear(); await wait(5)
 			for q in ([["Callused", "Peel 100 potatoes by hand.", "pin:10"], ["Warmed Up", "Peel 100 potatoes.", "pin:1"], ["Order served", "Paid $1.2K.", "carton"]] if p.size() < 3 else [["You Know There Are Robots, Right?", "Peel 1,500 potatoes by hand.", "pin:12"], ["Frying Pan does the frying now", "The potatoes you peel still go in the counter fryer.", "pan"], ["Lunch is over", "", "clock"]]): main.hud.toast(q[0], q[1], q[2])
-			var n := 0; for t in [0.10, 0.12, 0.9, 2.75, 0.22, 0.22]: await get_tree().create_timer(t).timeout; await snap(j + ":%d" % n); n += 1
+			var n := 0; for t in [0.15, 0.15, 0.9, 2.95, 0.30, 0.30]: await get_tree().create_timer(t).timeout; await snap(j + ":%d" % n); n += 1
 		"money":   # money:<location>, the balance with the mouse on it
 			state(int(p[1])); await wait(20); var e := InputEventMouseMotion.new(); e.position = Vector2(90, 40); e.global_position = e.position; get_viewport().push_input(e, true); await wait(60); await snap(j)
 			print("MONEY %.1f" % main.hud._purse._tell); e.position = Vector2(800, 500); get_viewport().push_input(e, true); await wait(40); print("MONEY away %.1f" % main.hud._purse._tell)

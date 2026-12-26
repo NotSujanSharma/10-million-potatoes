@@ -89,20 +89,21 @@ class Lights extends Control:
 
 ## News on a potato peel: it unrolls from the edge of the screen, can be read for a while, rolls up again and drops. The peel is a photograph
 ## of a long strip and of the roll at its end in 24 positions of one turn (tools/scroll.py), so the roll really rolls.
+## It is kept darker, smaller and calmer than it could be: the potato on the board is what one should look at.
 class Scroll extends Control:
 	const PX := 192.0                     # dots of the photographs for the breadth of a peel
 	const ROUND := PX * TAU * 0.27        # as many dots pass in one turn
-	const MOST := 316.0                   # as wide as writing gets
-	const INK := Color("472708")
-	const OPEN := 0.6
-	const SHUT := 0.42
-	const DROP := 0.55
+	const MOST := 280.0                   # as wide as writing gets
+	const INK := Color("331a04")
+	const OPEN := 0.8
+	const SHUT := 0.6
+	const DROP := 0.45
 	var night := false
 	var _head := ""
 	var _lines: PackedStringArray = []
 	var _pic: Texture2D
 	var _plain := false                   # a sign that is written on in the same ink
-	var _fs := 22
+	var _fs := 19
 	var _tall := 60.0
 	var _full := 0.0
 	var _stay := 3.0
@@ -116,15 +117,15 @@ class Scroll extends Control:
 		if ic.begins_with("pin:"): var p := Pin.new(int(ic.substr(4))); _pic = p.pic; p.free(); _plain = true
 		else: _pic = Look.tex(ic)
 		while _fs > 14 and Look.width(Look.display, head, _fs) > MOST: _fs -= 1
-		_lines = _fold(sub); _tall = 76.0 if _lines.size() > 1 else 62.0; var w := Look.width(Look.display, head, _fs)
-		for l in _lines: w = maxf(w, Look.width(Look.semi, l, 15))
-		_full = 66.0 + w + 34.0; custom_minimum_size = Vector2(0, _tall + 6.0); _from = randf() * maxf(0.0, _strip.get_width() - _full / _scale() - 8.0)
+		_lines = _fold(sub); _tall = 68.0 if _lines.size() > 1 else 53.0; var w := Look.width(Look.display, head, _fs)
+		for l in _lines: w = maxf(w, Look.width(Look.semi, l, 14))
+		_full = 58.0 + w + 28.0; custom_minimum_size = Vector2(0, _tall + 6.0); _from = randf() * maxf(0.0, _strip.get_width() - _full / _scale() - 8.0)
 		_words.mouse_filter = Control.MOUSE_FILTER_IGNORE; _words.clip_contents = true; _words.draw.connect(_write); add_child(_words)
 	static func _fold(t: String) -> PackedStringArray:      # in two lines of about the same length if one is too long
 		if t == "": return []
-		if Look.width(Look.semi, t, 15) <= MOST: return [t]
+		if Look.width(Look.semi, t, 14) <= MOST: return [t]
 		var words := t.split(" "); var best := 0; var least := INF
-		for i in range(1, words.size()): var w := maxf(Look.width(Look.semi, " ".join(words.slice(0, i)), 15), Look.width(Look.semi, " ".join(words.slice(i)), 15)); if w < least: least = w; best = i
+		for i in range(1, words.size()): var w := maxf(Look.width(Look.semi, " ".join(words.slice(0, i)), 14), Look.width(Look.semi, " ".join(words.slice(i)), 14)); if w < least: least = w; best = i
 		return [" ".join(words.slice(0, best)), " ".join(words.slice(best))]
 	func _scale() -> float: return _tall / 172.0
 	func life() -> float: return OPEN + _stay + SHUT + DROP
@@ -132,21 +133,21 @@ class Scroll extends Control:
 		_t += dt; if _t >= life(): queue_free(); return
 		var gone := clampf((_t - life() + DROP) / DROP, 0.0, 1.0); custom_minimum_size.y = (_tall + 6.0) * (1.0 - smoothstep(0.35, 1.0, gone)); queue_redraw(); _words.queue_redraw()
 	func _reach() -> float:               # how far it is open
-		if _t < OPEN: var u := _t / OPEN; return _full * (1.0 - pow(1.0 - u, 3.0) + sin(u * PI) * 0.03 * u)
-		var u := clampf((_t - OPEN - _stay) / SHUT, 0.0, 1.0); return lerpf(_full + sin(_t * 1.7) * 1.2, 44.0, u * u * (3.0 - 2.0 * u))
+		if _t < OPEN: var u := _t / OPEN; return _full * (1.0 - pow(1.0 - u, 3.0))
+		var u := clampf((_t - OPEN - _stay) / SHUT, 0.0, 1.0); return lerpf(_full, 38.0, u * u * (3.0 - 2.0 * u))
 	func _draw() -> void:
-		var k := _scale(); var x := _reach(); var gone := maxf(0.0, _t - life() + DROP); var left := -get_global_rect().position.x / maxf(0.001, get_global_transform().get_scale().x); var y := _tall / 2.0; var dim := Color(0.84, 0.82, 0.88) if night else Color.WHITE
+		var k := _scale(); var x := _reach(); var gone := maxf(0.0, _t - life() + DROP); var left := -get_global_rect().position.x / maxf(0.001, get_global_transform().get_scale().x); var y := _tall / 2.0; var dim := Color(0.66, 0.59, 0.55) if night else Color(0.80, 0.72, 0.62)
 		var dots := x / k; var i := int(fposmod((_from + dots) / ROUND, 1.0) * 24.0); var fat := lerpf(1.30, 1.0, clampf(x / _full, 0.0, 1.0)); var part := Rect2((i % 12) * 192.0 + 41.0, (i / 12) * 240.0, 151.0, 240.0)
 		for pass_ in 2:
 			var c := Color(0, 0, 0, 0.30) if pass_ == 0 else dim; var o := Vector2(3, 6) if pass_ == 0 else Vector2.ZERO
 			if gone <= 0.0: draw_set_transform(Vector2(left, y) + o); draw_texture_rect_region(_strip, Rect2(0, -120.0 * k, x, 240.0 * k), Rect2(_from, 0, dots, 240), c); draw_set_transform(Vector2(left + x, y) + o)
-			else: c.a *= 1.0 - smoothstep(0.6, 1.0, gone / DROP); draw_set_transform(Vector2(left + x + gone * 60.0, y + gone * gone * 1500.0) + o, gone * 2.6)
+			else: c.a *= 1.0 - smoothstep(0.1, 1.0, gone / DROP); draw_set_transform(Vector2(left + x + gone * 60.0, y + gone * gone * 700.0) + o, gone * 1.5)
 			draw_texture_rect_region(_roll, Rect2(-55.0 * k * fat, -120.0 * k, 151.0 * k * fat, 240.0 * k), part, c)
 		draw_set_transform(Vector2.ZERO); _words.position = Vector2(left, 0); _words.size = Vector2(maxf(0.0, x - 52.0 * k * fat), _tall); _words.visible = gone <= 0.0
 	func _write() -> void:
-		var y := _tall / 2.0; var low := 0.0 if _lines.is_empty() else 9.0 * _lines.size(); var s := 34.0 if _plain else 42.0; _words.draw_texture_rect(_pic, Rect2(35.0 - s / 2.0, y - s / 2.0, s, s), false, INK if _plain else Color.WHITE)
-		Look.write(_words, Look.display, _head, Vector2(66, y + _fs * 0.36 - low), _fs, INK)
-		for i in _lines.size(): Look.write(_words, Look.semi, _lines[i], Vector2(67, y + 14.0 - low + 9.0 + i * 16.0 - (1.0 if _lines.size() == 1 else 0.0)), 15, Color(INK, 0.88))
+		var y := _tall / 2.0; var low := 0.0 if _lines.is_empty() else 8.5 * _lines.size(); var s := 29.0 if _plain else 36.0; _words.draw_texture_rect(_pic, Rect2(31.0 - s / 2.0, y - s / 2.0, s, s), false, INK if _plain else Color(0.88, 0.86, 0.84))
+		Look.write(_words, Look.display, _head, Vector2(58, y + _fs * 0.36 - low), _fs, INK)
+		for i in _lines.size(): Look.write(_words, Look.semi, _lines[i], Vector2(59, y + 21.5 - low + i * 15.0 - (1.0 if _lines.size() == 1 else 0.0)), 14, Color(INK, 0.9))
 
 ## The soft dark corner behind the money and the stages (shaders/corner.gdshader). It grows with what is written on it.
 class Corner extends ColorRect:
