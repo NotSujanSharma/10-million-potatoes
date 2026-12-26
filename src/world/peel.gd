@@ -7,7 +7,7 @@ signal landed(speed: float)
 const MAX := 64            # as in the shader
 const STEP := 0.058
 const REACH := (MAX - 2) * STEP
-const LIFE := 5.0          # seconds from the first cut until it is gone
+const LIFE := 3.0          # seconds from the first cut until it is gone
 const FADE := 0.6          # the last of them it spends shrinking away
 static var _strip: ArrayMesh
 

@@ -402,7 +402,7 @@ func _tool(dt: float) -> void:
 # ------------------------------------------------------------------ peel in the air and on the board
 func _fall(dt: float) -> void:
 	var floor_y := global_position.y - 0.715; var board := Rect2(-1.62, 3.27, 3.24, 1.86); var awake := 0
-	if _peel: _peel.wither(dt); if _peel.age > Peel.LIFE - 1.5: _part(Vector3.ZERO)      # a slow stroke: cut loose in time to fall
+	if _peel: _peel.wither(dt); if _peel.age > Peel.LIFE - 1.0: _part(Vector3.ZERO)      # a slow stroke: cut loose in time to fall
 	if _peel and _biting and _dir != Vector3.ZERO:
 		_pose_peel(_at, _norm, _dir); _peel.tick(dt, body.global_transform, shape, floor_y, board, global_position.y - 0.84)
 	for i in range(_fallen.size() - 1, -1, -1):

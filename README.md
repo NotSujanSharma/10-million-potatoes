@@ -82,7 +82,7 @@ XDG_DATA_HOME=$(mktemp -d) godot --path . res://tests/play.tscn -- part=1
 XDG_DATA_HOME=$(mktemp -d) godot --path . res://tests/play.tscn -- part=2
 ```
 
-For work on the peeling itself, `tests/peel.tscn` films strokes up close (`film:russet:wiggle`), measures frame time (`cost:1`) and how long a potato takes (`pace:0:40`), and checks that slow strokes always finish one (`lazy:red:30`) and that no peel lies about for more than five seconds (`gone`). The options are at the top of `tests/peel.gd`.
+For work on the peeling itself, `tests/peel.tscn` films strokes up close (`film:russet:wiggle`), measures frame time (`cost:1`) and how long a potato takes (`pace:0:40`), and checks that slow strokes always finish one (`lazy:red:30`) and that no peel lies about for more than three seconds (`gone`). The options are at the top of `tests/peel.gd`.
 `tests/counter.tscn` does the same for the fryer and the queue (`view=fryer film=0.1,0.4,0.9`, `view=line sale=0.2,0.8`, `own=timmy:3,pan:1 wait=8 game`). With `soak=90` you peel and never sell, and it reports whether anything piles up.
 For work on the counter (board, bowl, crate, fries, salt, towel), `tests/table.tscn` photographs each thing up close (`all`, or `bowl`, `fries`, … with `era=0` to `6` and `q=0` to `2`). `src/world/table.gd` puts it together.
 The backyard is photographed from where the camera in `src/world/world.gd` stands and with the sun where `LOOK[0].dir` puts it. If you move either, change `tools/backyard.py` as well and run `tools/backyard.sh` again.

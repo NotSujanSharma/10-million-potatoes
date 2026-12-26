@@ -52,7 +52,7 @@ func still(p: PackedStringArray) -> void:
 	if n > 0: hold(true, c + path("", 0))
 	for f in n: mouse(c + path("", f)); await get_tree().process_frame
 	(await snap()).save_png("%s/still_%s_%d.png" % [out, p[1], n]); print("STILL ", p[1], " ", int(h.progress() * 100), "%"); hold(false); await wait(2)
-func gone() -> void:      # peel fast, then hold one slow stroke, then stop: no strip may be seen for more than five seconds
+func gone() -> void:      # peel fast, then hold one slow stroke, then stop: no strip may be seen for longer than Peel.LIFE
 	h.next("russet", false); await wait(20); var c := h.screen_pos(); var seen := {}; var oldest := 0.0; var most := 0; var t := 0.0; mouse(c); hold(true, c)
 	while t < 20.0:
 		await get_tree().process_frame; var dt := get_process_delta_time(); t += dt
@@ -62,7 +62,7 @@ func gone() -> void:      # peel fast, then hold one slow stroke, then stop: no 
 		var now := {}
 		for p in h.get_children(): if p is Peel: now[p] = seen.get(p, 0.0) + dt; oldest = maxf(oldest, now[p])
 		seen = now; most = maxi(most, now.size())
-	print("GONE %s: oldest %.2f s, at most %d at once, %d left" % ["PASSED" if most > 0 and oldest <= 5.1 and seen.is_empty() else "FAILED", oldest, most, seen.size()])
+	print("GONE %s: oldest %.2f s, at most %d at once, %d left" % ["PASSED" if most > 0 and oldest <= Peel.LIFE + 0.1 and seen.is_empty() else "FAILED", oldest, most, seen.size()])
 func cost(q: int) -> void:
 	main.world.cam.current = true; main.hud.visible = true; Game.settings.quality = q; Game.settings.auto_quality = false; main.world.apply_quality(); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 	for i in 3: Game.ups["blade%d" % (i + 1)] = false
