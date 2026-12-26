@@ -13,6 +13,9 @@ signal moment(clip: String, second: bool)      # the carton comes into his hand,
 const FPS := 24.0
 const AT := Vector3(4.2, 0.0, -0.12)           # where HOME is; a film cannot be moved, only taken again
 const POST := Vector3(5.495, 0.0, 0.25)
+const GROWN := 1.15                            # he is shown this much bigger than he was filmed, from the ground up, with all he carries,
+const HOME_NOW := Vector3(4.2, 0.0, -0.25)     # and stands back a little for it, so that his hands still come down on the belt
+const POST_NOW := Vector3(5.41, 0.0, 0.17)     # and reach the customer
 const LOOKS := 0.80
 const LAYER := 5                               # drawn over Grandma and her sign
 const HELD := Vector3(0.10, 0.0, 0.0)          # middle of a carton, from the middle of his hand
@@ -49,10 +52,10 @@ func _init(world: World) -> void: _world = world
 
 func _ready() -> void:
 	var m := ShaderMaterial.new(); m.shader = load("res://shaders/yard/kid.gdshader"); m.render_priority = LAYER; m.set_shader_parameter("eye", Projection(_world.cam_base)); _mat = m
-	var p := PlaneMesh.new(); p.size = Vector2.ONE; var q := MeshInstance3D.new(); q.mesh = p; q.material_override = m; q.custom_aabb = AABB(Vector3(2, -1, -3), Vector3(6, 6, 6)); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(q)
+	var p := PlaneMesh.new(); p.size = Vector2.ONE; var q := MeshInstance3D.new(); q.mesh = p; q.material_override = m; q.custom_aabb = AABB(Vector3(2, -1, -3), Vector3(6, 7, 6)); q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(q)
 	var l := Label3D.new(); l.font = Look.script_; l.font_size = 132; l.pixel_size = 0.0022; l.outline_size = 0; l.render_priority = LAYER + 1; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; l.double_sided = false; add_child(l); _count = l
-	var s := MeshInstance3D.new(); s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; s.custom_aabb = AABB(Vector3(2, -1, -3), Vector3(6, 6, 6)); _shade_mat = ShaderMaterial.new(); _shade_mat.shader = load("res://shaders/yard/kid_shadow.gdshader"); s.material_override = _shade_mat; add_child(s); _shade = s
-	var g := MeshInstance3D.new(); var f := PlaneMesh.new(); f.size = Vector2(1.15, 0.80); g.mesh = f; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var d := StandardMaterial3D.new(); d.albedo_texture = load("res://shaders/puff.png"); d.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; d.disable_fog = true; d.render_priority = LAYER - 1; g.material_override = d; add_child(g); _under = g
+	var s := MeshInstance3D.new(); s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY; s.custom_aabb = AABB(Vector3(2, -1, -3), Vector3(6, 7, 6)); _shade_mat = ShaderMaterial.new(); _shade_mat.shader = load("res://shaders/yard/kid_shadow.gdshader"); s.material_override = _shade_mat; add_child(s); _shade = s
+	var g := MeshInstance3D.new(); var f := PlaneMesh.new(); f.size = Vector2(1.15, 0.80) * GROWN; g.mesh = f; g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; var d := StandardMaterial3D.new(); d.albedo_texture = load("res://shaders/puff.png"); d.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; d.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; d.disable_fog = true; d.render_priority = LAYER - 1; g.material_override = d; add_child(g); _under = g
 	visible = false
 
 ## Which film: on foot or on roller skates. Both are big, so they are fetched when somebody buys him, one sheet every
@@ -93,7 +96,7 @@ func _breathe(k: int) -> void:
 		if _dome: _dome.visible = false
 		return
 	if _dome == null:
-		var s := SphereMesh.new(); s.radius = 0.31; s.height = 0.62; var g: StandardMaterial3D = _world.crowd._dome.duplicate(); g.render_priority = LAYER + 2
+		var s := SphereMesh.new(); s.radius = 0.31 * GROWN; s.height = 0.62 * GROWN; var g: StandardMaterial3D = _world.crowd._dome.duplicate(); g.render_priority = LAYER + 2
 		_dome = MeshInstance3D.new(); _dome.mesh = s; _dome.material_override = g; _dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(_dome)
 	if _body == null:
 		_body = _take.moves.get_image(); if _body.is_compressed(): _body.decompress()
@@ -101,19 +104,29 @@ func _breathe(k: int) -> void:
 		for i in _body.get_width(): if _body.get_pixel(i, 0).g > top - 0.30: _head.append(i)
 	var lo := Vector3.INF; var hi := -Vector3.INF
 	for i in _head: var c := _body.get_pixel(i, k); var at := Vector3(c.r, c.g, c.b); lo = lo.min(at); hi = hi.max(at)
-	_dome.visible = _here > 0.5; _dome.position = (lo + hi) * 0.5 + Vector3(0.0, -0.075, 0.0)
+	_dome.visible = _here > 0.5; _dome.position = _grow((lo + hi) * 0.5 + Vector3(0.0, -0.075, 0.0), k)
 
-func tray() -> Transform3D: return KidTake.at(_take.tray, frame())
-func hand() -> Transform3D: return KidTake.at(_take.hand, frame())
-func hand_at(c: String, k: int) -> Transform3D: return KidTake.at(_take.hand, int(_take.clips[c][0]) + k)
-func tray_at(c: String, k: int) -> Transform3D: return KidTake.at(_take.tray, int(_take.clips[c][0]) + k)
+## How far he is on his way from HOME to POST in a picture, 0..1. `deep` is the distance of his middle, and it changes with nothing else.
+func _way(k: int) -> float: var a := _take.deep[int(_take.clips.idle[0])]; return clampf((_take.deep[k] - a) / (_take.deep[int(_take.clips.wait[0])] - a), 0.0, 1.0)
+func _filmed(k: int) -> Vector3: return AT.lerp(POST, _way(k))
+func _stands(k: int) -> Vector3: return HOME_NOW.lerp(POST_NOW, _way(k))
+## From where something was in the film to where it is now that he is bigger. The picture is enlarged as an upright card through the spot he
+## stands on (kid.gdshader), so this ends up exactly in front of the same dot of him, at its own distance.
+func _grow(p: Vector3, k: int) -> Vector3:
+	var o := _filmed(k); var to := _stands(k); var e := _world.cam_base.origin; var n := Vector3(e.x - o.x, 0.0, e.z - o.z); var ahead := -_world.cam_base.basis.z
+	var card := to + (e + (p - e) * ((o - e).dot(n) / (p - e).dot(n)) - o) * GROWN - e; return e + card * ((to + (p - o) * GROWN - e).dot(ahead) / card.dot(ahead))
+func _grown(a: PackedFloat32Array, k: int) -> Transform3D: var t := KidTake.at(a, k); return Transform3D(t.basis * GROWN, _grow(t.origin, k))      # things in it are bigger too
+
+func tray() -> Transform3D: return _grown(_take.tray, frame())
+func hand() -> Transform3D: return _grown(_take.hand, frame())
+func hand_at(c: String, k: int) -> Transform3D: return _grown(_take.hand, int(_take.clips[c][0]) + k)
+func tray_at(c: String, k: int) -> Transform3D: return _grown(_take.tray, int(_take.clips[c][0]) + k)
 func until(c: String, k: int) -> float: return maxf(0.001, (float(k) - (_f if c == clip else 0.0)) / (FPS * _speed(c)))      # seconds to a picture of a clip
 func mark(c: String, i: int) -> int: return _take.marks[c][i]
 func _speed(c: String) -> float: return pace * (1.35 if c in ["pick", "give", "take"] else 1.1 if c in ["go", "back"] else 1.0) if not c in ["idle", "wait", "shout", "spin", "sneak", "wave", "brow"] else 1.0
 ## Where he stands just now, for whoever wants to walk round him.
 func stands() -> Vector3:
-	if not ready_: return AT
-	var t := KidTake.at(_take.tray, frame()); var u := clampf((t.origin.x - 4.58) / 1.32, 0.0, 1.0); return AT.lerp(POST, u)
+	return _stands(frame()) if ready_ else HOME_NOW
 
 func tick(dt: float, on: bool) -> void:
 	_fetch(); _here = move_toward(_here, float(on and ready_), dt * 2.5); visible = _here > 0.0
@@ -130,6 +143,7 @@ func _show() -> void:
 	for i in 4: if Game.has("tray_%d" % i): tier += 1
 	_mat.set_shader_parameter("frame", float(k - int(_take.clips[clip][0]))); _mat.set_shader_parameter("box", _box(k)); _mat.set_shader_parameter("mid", _take.deep[k]); _mat.set_shader_parameter("fade", smoothstep(0.0, 1.0, _fade)); _mat.set_shader_parameter("here", show); _mat.set_shader_parameter("dim", dim)
 	_under.position = stands() + Vector3(0.0, 0.03, 0.0); (_under.material_override as StandardMaterial3D).albedo_color = Color(0.03, 0.03, 0.05, 0.62 * show)
+	for m in [_mat, _shade_mat]: m.set_shader_parameter("was", _filmed(k)); m.set_shader_parameter("now", _stands(k)); m.set_shader_parameter("grown", GROWN)
 	_shade_mat.set_shader_parameter("row", k); _shade.visible = _here > 0.5
 	_breathe(k)
-	var t := str(Game.owned.tray); _count.text = t; _count.transform = KidTake.at(_take.bib, k); _count.position += (_world.cam_base.origin - _count.position).normalized() * 0.05; _count.scale = Vector3.ONE * minf(1.0, 1.7 / maxf(1.7, t.length())); var c: Color = INKS[tier] * ((0.32 if _world.era == 1 else 0.72) * dim); c.a = 0.95 * show; _count.modulate = c
+	var t := str(Game.owned.tray); _count.text = t; _count.transform = _grown(_take.bib, k); _count.position += (_world.cam_base.origin - _count.position).normalized() * 0.05; _count.scale = Vector3.ONE * GROWN * minf(1.0, 1.7 / maxf(1.7, t.length())); var c: Color = INKS[tier] * ((0.32 if _world.era == 1 else 0.72) * dim); c.a = 0.95 * show; _count.modulate = c
