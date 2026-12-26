@@ -502,31 +502,7 @@ func _next_toast() -> void:
 	if _toast_q.is_empty() or _toasts.get_child_count() >= (3 if Game.order.is_empty() else 2) or modals.is_open() or title != null: return
 	var d: Array = _toast_q.pop_front()
 	var stay := 3.4 if _toast_q.size() < 3 else 1.6
-	var p := Look.panel(Look.shadow(Look.flat(Look.BOARD_LO, 6, 12, 9), 12, 4))
-	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var h := Look.hbox(11)
-	p.add_child(h)
-	if d[2].begins_with("pin:"):
-		var pin := Parts.Pin.new(int(d[2].substr(4)))
-		pin.on = true
-		pin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		h.add_child(pin)
-	else: h.add_child(Look.icon(d[2], 46))
-	var v := Look.vbox(0)
-	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	h.add_child(v)
-	var n := Look.wrap(d[0], 17, Look.TEXT, Look.display)
-	n.add_theme_constant_override("line_spacing", -3)
-	v.add_child(n)
-	if d[1] != "": v.add_child(Look.wrap(d[1], 14, Look.MUTE))
-	_toasts.add_child(p)
-	p.modulate.a = 0.0
-	var tw := p.create_tween()
-	tw.tween_property(p, "modulate:a", 1.0, 0.18)
-	tw.tween_interval(stay)
-	tw.tween_property(p, "modulate:a", 0.0, 0.3)
-	tw.tween_callback(p.queue_free)
+	var p := Parts.Scroll.new(d[0], d[1], d[2], stay); p.night = counter.night; _toasts.add_child(p)
 
 func banner(t: String, hold: float) -> void:
 	_card.text = t

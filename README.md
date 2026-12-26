@@ -68,6 +68,7 @@ blender -b --factory-startup -P tools/tent.py -- in=/tmp/tent root=. && python3 
 tools/roadside.sh   # the road at night behind the second location: the place, and a film of each car that passes. About an hour and a half (PX=620 SPP=40 for a rough one)
 tools/roadside_crew.sh road.blend   # Timmy, Grandma, the frying pan and the Tray Kid once more, by the lamps of that road (DEVICE=OPTIX films on a graphics card)
 blender -b --factory-startup -P tools/bulbs.py -- /tmp/bulbs && python3 tools/bulbs_grade.py /tmp/bulbs ui   # the glass bulbs of the counter
+blender -b --factory-startup -P tools/scroll.py -- /tmp/scroll && python3 tools/scroll_grade.py /tmp/scroll ui   # the potato peel that news is written on
 python3 tools/glyphs.py && python3 tools/logo.py
 godot --headless --path . --import
 godot --path . res://tests/icons.tscn -- --nosave && python3 tools/appicon.py
