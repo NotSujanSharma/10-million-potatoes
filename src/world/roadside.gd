@@ -7,19 +7,23 @@ class_name Roadside extends Node3D
 const DIR := "res://shaders/road/"
 const WINDOW := Vector4(-1.72, 1.72, -0.26, 0.78)       # what the pictures cover: left, right, bottom, top in tangents
 const DIM := 0.75
+const LAMP := 7.0
 const PICTURES := ["lit.webp", "moon.webp", "live.webp", "bulbs.webp", "colour.webp", "depth.exr", "wind.png", "pickup.webp", "pickup_beam.webp", "van.webp", "van_beam.webp"]
+const CREW := ["timmy/station.webp", "timmy/film.webp", "grandma/station.webp", "grandma/film.webp", "pan/station.webp", "pan/film.webp", "pan/glow.webp"]      # who sits here: sitter.gd
 const SPEED := [12.5, 11.0]        # metres a second: the pickup, the van
 const TALL := [2.2, 2.9]
 
 var _mat: ShaderMaterial
+var _front: ShaderMaterial         # the same picture on a card between the road and the stage
 var _world: World
 var _eye: Transform3D              # from the world to what the camera sees
 var _t := 0.0
-var _dim := 1.0
+var _dim := -1.0
 var _neon := 1.0
 var _stumble: Array = []           # the next few moments of a tube that will not catch: [seconds, brightness]
 var _calm := 6.0                   # until it does that again
 var _dots: MultiMesh
+var _lamp: SpotLight3D
 var _road := [{at = -1.0, wait = 2.5}, {at = -1.0, wait = 15.0}]        # how far along each car is, and how long until it comes
 var _car := PackedVector4Array()
 var _glare: Array[OmniLight3D] = []
@@ -27,7 +31,7 @@ var _glare: Array[OmniLight3D] = []
 func _init(world: World) -> void: _world = world
 
 ## Called one location earlier, so that moving here does not stop the game.
-static func fetch() -> void: for f in PICTURES: ResourceLoader.load_threaded_request(DIR + f)
+static func fetch() -> void: for f in PICTURES + CREW: ResourceLoader.load_threaded_request(DIR + f)
 static func _get_picture(f: String) -> Texture2D:
 	var st := ResourceLoader.load_threaded_get_status(DIR + f); return ResourceLoader.load_threaded_get(DIR + f) if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS or st == ResourceLoader.THREAD_LOAD_LOADED else load(DIR + f)
 
@@ -39,14 +43,20 @@ func _ready() -> void:
 	_mat.set_shader_parameter("eye", Projection(eye)); _mat.set_shader_parameter("eye_inv", Projection(eye.affine_inverse())); _mat.set_shader_parameter("window", WINDOW); _mat.set_shader_parameter("car", _car)
 	var p := PlaneMesh.new(); p.size = Vector2.ONE; p.subdivide_width = 511; p.subdivide_depth = 159      # one corner for every dot of depth.exr
 	var m := MeshInstance3D.new(); m.mesh = p; m.material_override = _mat; m.custom_aabb = AABB(Vector3(-200, -60, -120), Vector3(400, 160, 240)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+	_front = _mat.duplicate(); _front.shader = load(DIR + "road_front.gdshader"); _front.render_priority = World.STAGE_LAYER + 1; _front.set_shader_parameter("cut", Vector4(-0.36, 0.30, 0.06, 0.46)); _front.set_shader_parameter("card", World.ROAD_STAGE.z + 1.6); _front.set_shader_parameter("behind", (_eye * (World.ROAD_STAGE + Vector3(0, 0.4, 0.2))).z * -1.0)
+	var c := PlaneMesh.new(); c.size = Vector2.ONE; var k := MeshInstance3D.new(); k.mesh = c; k.material_override = _front; k.custom_aabb = AABB(Vector3(-20, -4, World.ROAD_STAGE.z), Vector3(40, 20, 3)); k.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(k)
+	_lamp = SpotLight3D.new(); _lamp.light_color = Color("ffcb55"); _lamp.spot_range = 24.0; _lamp.spot_angle = 80.0; _lamp.spot_attenuation = 0.7; _lamp.position = Vector3(0.6, 7.2, -14.5); _lamp.light_specular = 0.3; add_child(_lamp); _lamp.look_at_from_position(_lamp.position, World.ROAD_STAGE + Vector3(0, 1.0, -2.0))      # the street lamp shines on the stage as well
+	add_child(FryingPan.new(_world, null, true)); add_child(Timmy.new(_world, true)); add_child(Grandma.new(_world, true))
 	_arrow(eye.origin)
 	add_child(_flies(16, Vector3(-9.0, 0.75, -7.4), Vector3(6.5, 0.55, 0.9))); add_child(_flies(12, Vector3(9.0, 0.8, -7.6), Vector3(5.5, 0.6, 0.9))); add_child(_flies(26, Vector3(-1.0, 1.2, -21.5), Vector3(11.0, 0.9, 3.5)))
 	for at: Vector3 in RoadFilm.GLOBES: add_child(_moths(at))
 	for i in 2: var o := OmniLight3D.new(); o.omni_range = 15.0; o.light_color = Color("ffe2ae"); o.light_energy = 0.0; o.omni_attenuation = 0.8; o.light_specular = 0.6; o.visible = false; add_child(o); _glare.append(o)
 
+func _both(what: String, v: Variant) -> void: _mat.set_shader_parameter(what, v); _front.set_shader_parameter(what, v)
+
 func _process(dt: float) -> void:
 	_t += dt; var dim := 1.0 - DIM * _world.final_mode
-	if dim != _dim: _dim = dim; _mat.set_shader_parameter("dim", dim)
+	if dim != _dim: _dim = dim; _both("dim", dim); _lamp.light_energy = LAMP * dim
 	# a tube that is getting old: it hums, and every so often it goes out for a moment
 	if _stumble.is_empty():
 		_calm -= dt; _neon = 0.97 + 0.03 * sin(_t * 47.0)
@@ -54,10 +64,10 @@ func _process(dt: float) -> void:
 	else:
 		_neon = _stumble[0][1]; _stumble[0][0] -= dt
 		if _stumble[0][0] <= 0.0: _stumble.pop_front()
-	var run := fmod(_t * 13.0, float(RoadFilm.DOTS.size() + 9)); _mat.set_shader_parameter("burn", Vector3(_neon, 0.80 + 0.12 * sin(_t * 2.1), 0.97 + 0.03 * sin(_t * 1.3)))
+	var run := fmod(_t * 13.0, float(RoadFilm.DOTS.size() + 9)); _both("burn", Vector3(_neon, 0.80 + 0.12 * sin(_t * 2.1), 0.97 + 0.03 * sin(_t * 1.3)))
 	for i in RoadFilm.DOTS.size(): var on := smoothstep(6.0, 0.0, absf(run - i - 3.0)); _dots.set_instance_color(i, Color(1.0, 0.72, 0.36) * ((0.10 + 1.15 * on) * _dim))
 	for i in RoadFilm.FILMS.size(): _drive(i, dt)
-	_mat.set_shader_parameter("car", _car)
+	_both("car", _car)
 
 ## Moves one car along and says where in its film it is.
 func _drive(i: int, dt: float) -> void:

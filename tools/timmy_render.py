@@ -56,6 +56,7 @@ VIEWS = {"face": ((.42, -1.35, 1.22), (0, -.22, .93), 18), "front": ((1.1, -2.7,
 POINTS = (("feet", (0, -.6, 0)), ("cap", (0, -.1, 1.1)), ("basin", (-.62, -.34, .3)), ("sack", (1.08, 0, .3)))
 def run(Person=Boy, station=ts.station, reach=reach, views=VIEWS, points=POINTS, corner=(U0, V1, WIDE, HIGH)):
     U0, V1, WIDE, HIGH = corner; WIN = (U0, U0 + WIDE / PX, V1 - HIGH / PX, V1); A = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:]); D = A["dir"]; M = tl.place(); t0 = time.time(); yard = A.get("mode") == "yard"; objs = None
+    if yard and tl.NIGHT: tl.mixed(S, [o for o in S.objects if o.type == "LIGHT"]); next(n for n in S.world.node_tree.nodes if n.type == "BACKGROUND").inputs["Strength"].default_value = tl.MIX["sky"]
     if yard:        # yard.blend is open: bring him along
         with bpy.data.libraries.load(D + "/dressed.blend") as (a, b): want = list(a.objects); b.objects = list(want)
         objs = dict(zip(want, b.objects)); [S.collection.objects.link(o) for o in objs.values()]

@@ -7,7 +7,8 @@ Joins the strips, balances the kinds of lamps against each other, puts damp air 
                how near whatever stands up from the ground is (8 / metres), because a car can go behind it
   depth.exr, wind.png as for the backyard
 Light is written as (light / 2) ^ (1 / 2.6), because most of a night is dark; the game's own ACES film develops it with everything else."""
-import sys, os, glob, struct, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from exr import exr; from PIL import Image
+import sys, os, glob, struct, numpy as np; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from exr import exr; import PIL; from PIL import Image
+if int(PIL.__version__.split(".")[0]) < 10: raise SystemExit("Error: Pillow 10 or newer is needed (this is %s): older ones spoil the colours next to what is see-through" % PIL.__version__)
 Image.MAX_IMAGE_PIXELS = None; GAMMA = 2.6; PITCH = np.arctan2(3.63, 9.75)
 MIX = dict(sky=2.6, lamps=1.45, neon=1., arrow=1., bulbs=1.5, station=1., far=1., moon=1.25); LIVE = ("neon", "arrow", "bulbs")
 lin = lambda x: np.array([(int(x[i:i + 2], 16) / 255 + .055) ** 2.4 / 1.055 ** 2.4 if int(x[i:i + 2], 16) > 10 else int(x[i:i + 2], 16) / 255 / 12.92 for i in (0, 2, 4)], np.float32)

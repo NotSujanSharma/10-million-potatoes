@@ -56,6 +56,8 @@ func shot(j: String) -> void:
 		"tent":   # tent:<rows of machines>, how far the camera has pulled back in the backyard; add a name to hide the interface
 			state(0); for r in range(1, 4): main.world.terraces[r].visible = r <= int(p[1])
 			main.hud.visible = p.size() < 3; await get_tree().create_timer(4.0).timeout; await snap(j); main.hud.visible = true
+		"skates":   # skates:<location>:<frames>, the Tray Kid on roller skates
+			state(int(p[1])); Game.ups["tray_1"] = true; Game.recalc(); Game.reset_done.emit(); main.hud.visible = false; await wait(int(p[2])); print("SKATES ", main.world.waiter.film.skates, " ", main.world.waiter.film._worn); await snap(j); main.hud.visible = true
 		"rows":   # rows:<location>:<rows>, that many rows of machines on the stage
 			state(int(p[1])); for id in Data.BUILDINGS: if main.world.row_of(id) < int(p[2]): Game.owned[id] = maxi(Game.owned[id], 7)
 			Game.recalc(); main.world.refresh_all(); main.hud.visible = false; await get_tree().create_timer(4.0).timeout; await snap(j); main.hud.visible = true

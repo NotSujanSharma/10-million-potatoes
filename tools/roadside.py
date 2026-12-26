@@ -241,7 +241,7 @@ def lot_things():
     c.put("crates", M_plank); b = Heap(); b.grid(lambda u, v: (np.cos(u * 2 * PI) * np.sin(v * PI) * .042, np.sin(u * 2 * PI) * np.sin(v * PI) * .055, -np.cos(v * PI) * .036), 13, 9); m = Mat("spudskin"); sp = kinds([b.put("spud", m.done(m.pbr(m.mix(m.mix("8a6238", "b08a58", m.rand()), "5a3d22", m.fit(m.noise(m.obj(), 60., 5.), .5, .8)), .7, m.bump(m.noise(m.obj(), 90.), .003))), True, do_link=False)]); P = []
     for x, y, z, n in ((-11.25, 5.25, .70, 46), (-10.5, 5.6, .33, 46), (12.45, 6.0, .70, 46), (13., 6.5, .33, 46)): P.append(np.stack([x + U3(-.26, .26, n), y + U3(-.17, .17, n), z + U3(-.05, .06, n)], 1))
     P = np.vstack(P); scatter("spuds", sp, P, U3(0, 6.28, (len(P), 3)), U3(1.1, 1.7, len(P)))
-    k = Heap(); k.xf = (np.array(Matrix.Rotation(-.35, 3, "Z")), (-5.9, 6.3, -.05)); [k.box((.75, .04, 1.2), (0, s * .20, .58), (s * .33, 0, 0), .008) for s in (-1, 1)]; k.put("aboard", M_plank); bd = Heap(); bd.xf = k.xf; bd.box((.63, .012, .98), (0, -.232, .60), (-.33, 0, 0), .003); bd.put("slate", plain("slate", "0f1413", .6))
+    k = Heap(); k.xf = (np.array(Matrix.Rotation(-.35, 3, "Z")), (-7.4, 6.2, -.05)); [k.box((.75, .04, 1.2), (0, s * .20, .58), (s * .33, 0, 0), .008) for s in (-1, 1)]; k.put("aboard", M_plank); bd = Heap(); bd.xf = k.xf; bd.box((.63, .012, .98), (0, -.232, .60), (-.33, 0, 0), .003); bd.put("slate", plain("slate", "0f1413", .6))
     for s, z, sz in (("FRIES", .82, .24), ("ALL NIGHT", .56, .125), ("< HERE", .34, .16)): o = write(s, sz, tuple(k.xf[0] @ np.array([0, -.243 + (z - .60) * .335, z]) + np.array(k.xf[1])), plain("chalk", "d9d6c8", .9), -.35, font=SANS); o.rotation_euler = (PI / 2 - .33, 0, -.35)
 
 def far():
@@ -266,8 +266,8 @@ def trees():
         plant((fa, fa, fb)[i % 3], (x, y, float(hill(x, y)) - .4), R.uniform(0, 6), R.uniform(.45, .95) * (.55 if -.47 < u < -.20 else 1.))
     for i, (x, y, k) in enumerate(((-24.6, 20.4, 1.), (-25.6, 24, 1.3), (13.6, 21.5, .8), (8.0, 23.4, .7), (28.4, 10.4, 1.1), (21.5, 7.6, .8), (31, 24.5, .9), (-15.5, 7.6, .8))): mound("bush%d" % i, (T_shr, T_dark)[i % 2], (x, y, -.1), np.array((1.0, .9, .95)) * k, int((520, 800)[i % 2] * k), (1.3, 1.6)[i % 2], i)
 
-def standin():      # what the game puts here itself: keeps the light off the ground below it; the camera does not see it
-    h = Heap(); h.box((10, .55, .12), (0, -.72, .26)); h.box((20, 4.4, .5), (0, -4.25, .25)); h.box((9.7, 2.15, .8), (0, .9, .4)); o = h.put("stand", plain("standin", "4a3a2e", .8)); o.visible_camera = False
+def standin():      # what the game puts here itself: keeps the light off the ground below it; the camera does not see it. The stage with the machines is across the road: World.ROAD_STAGE
+    h = Heap(); h.box((10, .55, .12), (0, -.72, .26)); h.box((20, 4.4, .5), (0, -4.25, .25)); h.box((9.7, 2.15, .8), (.6, 21.1, .4)); o = h.put("stand", plain("standin", "4a3a2e", .8)); o.visible_camera = False
 
 for f in (ground, verge, lamps, sign, station, poles, fence, strings, lot_things, far, trees, standin):
     if f.__name__ not in ARG.get("skip", "").split(","): f(); print("built", f.__name__)

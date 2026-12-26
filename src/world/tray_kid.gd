@@ -6,6 +6,8 @@ class_name TrayKid extends Node3D
 ## The cartons are real: they stand on his tray and in his hand by the numbers in take.res. So is his shadow. shaders/yard/kid.gdshader puts
 ## every dot of him at its own distance. waiter.gd decides what he does; this only plays it.
 
+## By the road he does the same at night: another film, taken there (tools/roadside_crew.sh).
+
 signal moment(clip: String, second: bool)      # the carton comes into his hand, and leaves it
 
 const FPS := 24.0
@@ -54,7 +56,7 @@ func _ready() -> void:
 ## few pictures. Not with load_threaded_request: two dozen uploads at once hang the compute queue of some graphics chips (seen on an AMD Barcelo
 ## with RADV: "ring comp timeout"), and then sheets stay empty and he blinks out, or the game goes down.
 func wear(on_skates: bool) -> void:
-	var d := "res://shaders/yard/kid_skates/" if on_skates and ResourceLoader.exists("res://shaders/yard/kid_skates/take.res") else "res://shaders/yard/kid/"
+	var at := "res://shaders/road/" if _world.era == 1 else "res://shaders/yard/"; var d := at + ("kid_skates/" if on_skates and ResourceLoader.exists(at + "kid_skates/take.res") else "kid/")
 	if d == _dir: return
 	_dir = d; _want = [d + "take.res"]; for c in ["idle", "pick", "shout", "spin", "sneak", "wave", "brow", "go", "wait", "give", "take", "back"]: _want.append(d + c + ".webp"); _want.append(d + c + "_z.png")
 	_got = {}; _pause = 0
@@ -110,4 +112,4 @@ func _show() -> void:
 	_mat.set_shader_parameter("frame", float(k - int(_take.clips[clip][0]))); _mat.set_shader_parameter("box", _box(k)); _mat.set_shader_parameter("mid", _take.deep[k]); _mat.set_shader_parameter("fade", smoothstep(0.0, 1.0, _fade)); _mat.set_shader_parameter("here", show); _mat.set_shader_parameter("dim", dim)
 	_under.position = stands() + Vector3(0.0, 0.03, 0.0); (_under.material_override as StandardMaterial3D).albedo_color = Color(0.03, 0.03, 0.05, 0.62 * show)
 	_shade_mat.set_shader_parameter("row", k); _shade.visible = _here > 0.5
-	var t := str(Game.owned.tray); _count.text = t; _count.transform = KidTake.at(_take.bib, k); _count.position += (_world.cam_base.origin - _count.position).normalized() * 0.05; _count.scale = Vector3.ONE * minf(1.0, 1.7 / maxf(1.7, t.length())); var c: Color = INKS[tier] * (0.72 * dim); c.a = 0.95 * show; _count.modulate = c
+	var t := str(Game.owned.tray); _count.text = t; _count.transform = KidTake.at(_take.bib, k); _count.position += (_world.cam_base.origin - _count.position).normalized() * 0.05; _count.scale = Vector3.ONE * minf(1.0, 1.7 / maxf(1.7, t.length())); var c: Color = INKS[tier] * ((0.32 if _world.era == 1 else 0.72) * dim); c.a = 0.95 * show; _count.modulate = c

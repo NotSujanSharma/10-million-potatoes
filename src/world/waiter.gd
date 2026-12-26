@@ -1,6 +1,6 @@
 class_name Waiter extends Node3D
 ## The Tray Kid at work: fills the tray from the belt, runs along the terrace and down to the queue, serves, and runs back for more.
-## In the first location the stage is far away (World.YARD_STAGE), so there he stands on the paving behind the end of the belt. There he
+## In the first two locations the stage is far away (World.stage_at), so there he stands on the ground behind the end of the belt. There he
 ## is not a model but a film (tray_kid.gd), and the second half of this file tells it what to play.
 ## Cartons you left standing on the counter come along on the next round. The money for the crew's fries is counted in Game.produce();
 ## the kid only decides when your leftovers are collected (Game.clear_counter).
@@ -54,6 +54,7 @@ func _left() -> int: return mini(2, Game.rack.filter(func(r): return r[1] > Game
 
 func _process(dt: float) -> void:
 	var on: bool = Game.owned.tray > 0
+	if _stage != world.stage_at(): film.forget()      # another place, another film
 	if on != visible or _stage != world.stage_at(): visible = on; _reset()
 	if _yard(): _filmed(dt, on); return
 	if not on: return

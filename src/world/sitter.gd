@@ -2,6 +2,7 @@ class_name Sitter extends Node3D
 ## Somebody who sits and peels out in Grandma's yard: Cousin Timmy (timmy.gd) and Grandma herself (grandma.gd). Like the yard they are
 ## photographed, not modelled: a picture of their corner without them and a film of them, laid over the yard by shaders/yard/timmy.gdshader.
 ## Two clips: they work round and round, and now and then, or when you hire another one, they look up at you. A sign says how many there are.
+## In the second location they sit by the road at night, photographed there with its lamps (tools/roadside_crew.sh).
 ## A photograph cannot be moved, only taken again: seat, turn and size are those of tools/timmy_light.py.
 
 const FPS := 24.0
@@ -22,6 +23,7 @@ var fits := 2.4                    # digits at full size
 var inks: Array = []               # one colour for every upgrade
 
 var shader := "res://shaders/yard/timmy.gdshader"
+var lamp := 1.0                    # how bright the number is: less at night
 var layer := 1                     # who stands further back is drawn first
 
 var _world: World
@@ -73,4 +75,4 @@ func _show() -> void:
 	var dim := 1.0 - Backyard.DIM * _world.final_mode; var tier := 0
 	for k in 4: if Game.has("%s_%d" % [id, k]): tier += 1
 	_mat.set_shader_parameter("frame", _frame()); _mat.set_shader_parameter("other", _was); _mat.set_shader_parameter("fade", smoothstep(0.0, 1.0, _fade)); _mat.set_shader_parameter("here", smoothstep(0.0, 1.0, _here)); _mat.set_shader_parameter("dim", dim)
-	var t := str(_n); _count.text = t; _count.scale = Vector3.ONE * minf(1.0, fits / maxf(fits, t.length())); var c: Color = inks[tier] * dim; c.a = 0.92 * _here; _count.modulate = c
+	var t := str(_n); _count.text = t; _count.scale = Vector3.ONE * minf(1.0, fits / maxf(fits, t.length())); var c: Color = inks[tier] * (dim * lamp); c.a = 0.92 * _here; _count.modulate = c

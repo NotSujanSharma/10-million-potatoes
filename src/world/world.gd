@@ -12,6 +12,8 @@ const BELT_Z := 0.72
 ## For now the stage with the machines stands at the far end of the yard in the first location. Vector3.ZERO puts it back behind
 ## the belt, but Cousin Timmy sits there now and Grandma next to it (sitter.gd): they would have to be photographed somewhere else first.
 const YARD_STAGE := Vector3(-0.8, 0.0, -19.1)
+const ROAD_STAGE := Vector3(0.6, 0.0, -20.2)       # and in the second one across the road, between the filling station and the sign (tools/roadside.py, standin)
+const STAGE_LAYER := -6        # what is see-through on it is drawn first: cars pass in front (roadside.gd)
 
 ## Light and construction per location. `face/alt/top/lip` dress the terraces, `shade` tints occlusion, `window` is the cookie light.
 const LOOK := [
@@ -176,7 +178,8 @@ func slot_pos(id: String) -> Vector3:
 	if i == 6 and k != "peel": x += 0.5 * sp   # a lone last machine sits centred
 	return Vector3(x, tier_y(row), -0.9 - row * TIER_D) + stage_at()
 
-func stage_at() -> Vector3: return YARD_STAGE if era == 0 else Vector3.ZERO
+func stage_at() -> Vector3: return YARD_STAGE if era == 0 else ROAD_STAGE if era == 1 else Vector3.ZERO
+func sits_out(id: String) -> bool: return era in [0, 1] and id in Backyard.OUT      # photographed in front of the place, not on the stage: see sitter.gd
 func _place_stage() -> void:
 	for r in ROWS: var at := Vector3(0, 0, -0.9 - r * TIER_D) + stage_at(); terraces[r].position.x = at.x; terraces[r].position.z = at.z
 	for id in slots: slots[id].root.position = slot_pos(id)
@@ -298,6 +301,7 @@ func _make_slot(id: String) -> void:
 	l.outline_size = 0
 	l.modulate = Color("f4f1e6")
 	l.position = Vector3(0, -0.004, 0.022)
+	l.render_priority = STAGE_LAYER; l.outline_render_priority = STAGE_LAYER
 	plate.add_child(l)
 	slots[id] = {"root": root, "label": l, "plate": plate, "ped": ped, "model": null, "steam": null, "tier": -1}
 
@@ -310,7 +314,7 @@ func refresh(id: String, pop: bool) -> void:
 	var s: Dictionary = slots[id]
 	var n: int = Game.owned[id]
 	var root: Node3D = s.root
-	root.visible = n > 0 and not (era == 0 and id in Backyard.OUT)      # at Grandma's they sit out in the yard: see sitter.gd
+	root.visible = n > 0 and not sits_out(id)
 	if n == 0: return
 	var tr := terraces[row_of(id)]
 	if not tr.visible:   # the tiers rise as the business grows
@@ -326,7 +330,7 @@ func refresh(id: String, pop: bool) -> void:
 		s.model = m; m.visible = id != "tray"      # the Tray Kid is out and about: see waiter.gd
 		anim.add(m, randf() * 5.0)
 		if Data.BUILDINGS[id][0] == "fry":
-			s.steam = _steam()
+			s.steam = _steam(); ((s.steam.mesh as QuadMesh).material as Material).render_priority = STAGE_LAYER
 			root.add_child(s.steam)
 	s.label.text = str(n)
 	var tier := 0
@@ -397,7 +401,7 @@ func set_era(e: int) -> void:
 	env_anim.add(env_node)
 	Backyard.light(self, e == 0)
 	_place_stage()
-	for id in Backyard.OUT: if slots.has(id): slots[id].root.visible = Game.owned[id] > 0 and e != 0
+	for id in Backyard.OUT: if slots.has(id): slots[id].root.visible = Game.owned[id] > 0 and not sits_out(id)
 	var l: Dictionary = LOOK[e]
 	sky.set_shader_parameter("top", Color(l.sky[0]))
 	sky.set_shader_parameter("horizon", Color(l.sky[1]))

@@ -1,6 +1,6 @@
 #!/bin/bash
 # The roadside at night from nothing to what the game loads. Run it from the project folder: tools/roadside.sh [folder for the raw pictures]
-# Needs numpy and pillow for python3. The full size takes about an hour and a half on a laptop. A quick look: PX=620 SPP=40 tools/roadside.sh
+# Needs numpy and pillow (10 or newer) for python3. The full size takes about an hour and a half on a laptop. A quick look: PX=620 SPP=40 tools/roadside.sh
 # TO=folder KEEP=1 puts the result somewhere else and leaves the game alone. ONLY=scene, ONLY=films or ONLY=place does a part of the work;
 # films and place can run side by side once the scene is there. On a graphics card: DEVICE=OPTIX (or CUDA, HIP), and SPP=512 NOISE=.006 costs little.
 # Pictures that are already there are kept, so it can be stopped and started again. After changing tools/roadside.py, empty the folder.

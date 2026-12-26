@@ -83,7 +83,7 @@ def run():
     if A["frames"] == "track": track(D); shadow(D); return
     kid = Kid(D); kid.M = tl.place()
     for o in kid.soft: o.matrix_world = kid.M
-    tl.hang(S, D + "/raw"); tent(); view = A.get("view", "game"); px = float(A.get("px", PX)); spp = int(A.get("spp", 40)); cam = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cam); S.collection.objects.link(co); S.camera = co
+    tl.hang(S, D + "/raw"); None if tl.NIGHT else tent(); view = A.get("view", "game"); px = float(A.get("px", PX)); spp = int(A.get("spp", 40)); cam = bpy.data.cameras.new("c"); co = bpy.data.objects.new("c", cam); S.collection.objects.link(co); S.camera = co
     if view == "game": z = np.load(D + "/track.npz"); W, H = int(z["w"]), int(z["h"]); co.matrix_world = Matrix.Translation(EYE.tolist()) @ Matrix(VIEW.T.tolist()).to_4x4(); cam.sensor_fit = "HORIZONTAL"; cam.sensor_width = 36; tr.film(S, spp, px, (0, W / PX, 0, H / PX), float(A.get("noise", .025)))
     else: tr.film(S, spp, px, (0, 1, 0, float(A.get("tall", 1))))
     S.render.threads = int(A.get("threads", 11)); S.render.use_persistent_data = False; S.cycles.max_bounces = 5; look = "look" in A

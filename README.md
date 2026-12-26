@@ -66,6 +66,7 @@ tools/kid.sh yard.blend   # the Tray Kid, on foot, and with SKATES=1 on roller s
 for p in wall roof valance; do blender -b --factory-startup -P tools/tent_sim.py -- part=$p out=/tmp/tent & done; wait
 blender -b --factory-startup -P tools/tent.py -- in=/tmp/tent root=. && python3 tools/tent_grade.py in=/tmp/tent root=.
 tools/roadside.sh   # the road at night behind the second location: the place, and a film of each car that passes. About an hour and a half (PX=620 SPP=40 for a rough one)
+tools/roadside_crew.sh road.blend   # Timmy, Grandma, the frying pan and the Tray Kid once more, by the lamps of that road (DEVICE=OPTIX films on a graphics card)
 blender -b --factory-startup -P tools/bulbs.py -- /tmp/bulbs && python3 tools/bulbs_grade.py /tmp/bulbs ui   # the glass bulbs of the counter
 python3 tools/glyphs.py && python3 tools/logo.py
 godot --headless --path . --import
@@ -95,6 +96,7 @@ The Tray Kid walks about, so his film has a window that goes with him and a seco
 There the counter, the potato and the people get the yard's own light: `shaders/outdoors.gdshaderinc` applies it, `tools/yard_light.py` measures it (the light under the tent, `TENT`, whose measures `tools/tent_size.py` and `shaders/yard/tent.gdshaderinc` repeat, and beyond it the leaf shade of two birches behind the player, `BEHIND`), and `tools/film.py` is the film both are developed on. In the other locations `outdoors` is 0 and none of it applies.
 The road at night is photographed the same way, but it is developed like the other locations, not on the backyard's film, and it has the light of Spudopolis: moon, sky and haze in `LOOK[1]` are those of `LOOK[4]`. `tools/roadside.py` repeats the moon and the camera, so change them together and run `tools/roadside.sh` again with an empty folder.
 Each kind of lamp is a picture of its own until `tools/roadside_grade.py` puts them together. To make the neon stronger or the street lamps weaker, change `MIX` there; that takes a minute and no new photographs, as long as the folder of `tools/roadside.sh` still exists.
+Timmy, Grandma, the frying pan and the Tray Kid work at the roadside as well, at the same places in front of the camera as in the yard (the pan a metre nearer, off the grass). They are filmed again there: `NIGHT=road.blend` makes the same tools take their light from the road (`hang_night` in `tools/timmy_light.py`), and `tools/roadside_crew.sh` is the recipe. The stage with the machines stands across the road (`ROAD_STAGE` in `src/world/world.gd`, `standin` in `tools/roadside.py`); what passes or stands in front of it is drawn once more on a card (`shaders/road/road_front.gdshader`).
 `src/world/spud_shape.gd` and `shaders/spud.gdshaderinc` hold the same formula, as do `_strip` in `hero.gd` and `shaders/cut.gdshader`. Change them together.
 
 `part=save` opens an existing save instead: put a copy of `save.json` in the temporary data folder first.
