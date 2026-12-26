@@ -114,7 +114,14 @@ func shot(j: String) -> void:
 		"end": state(5); Game.stats.total = Data.GOAL - 1; Game.final_seen = true; Game.hand_peel("last", false); await wait(330); await snap(j); main.hud.modals.close()
 		"peel":   # drag back and forth over the potato like a person would
 			state(int(p[1])); var h: Hero = main.world.hero; h.next(p[2] if p.size() > 2 else "russet", false); await wait(4); await drag(h, int(p[3]) if p.size() > 3 else 60); await snap(j); release()
-		"order": state(2); Game.stats.total = 9000; Game._new_order(); Game.accept_order(); Game.order.have = Game.order.need * 0.4; Game.buffs["turbo"] = 15.0; Game.start_frenzy(); await wait(60); await snap(j)
+		"groove":   # groove:<location>:<per cent>, the board when so much of the potato is peeled
+			state(int(p[1])); var h: Hero = main.world.hero; h.next("russet", false); await get_tree().create_timer(0.8).timeout; var c := h.screen_pos(); mouse(c + Vector2(-60, -60), true); var a := 0.0; var t := 0.0; var left := 0.0
+			while h.progress() * 100.0 < float(p[2]) and t < 9.0: await get_tree().process_frame; var d := get_process_delta_time(); t += d; a += d * 11.0; left = h.time_left(); mouse(c + Vector2(sin(a) * 130, sin(a * 0.27) * 90))
+			h.set_process(false); await wait(25); await snap(j); print("GROOVE %d%% after %.1f s, %.2f of the time left" % [h.progress() * 100, t, left]); h.set_process(true); release()
+		"order":   # order:<location>[:<who>], a visitor on the way in, asking, waiting, served and gone
+			state(int(p[1])); Game.stats.total = maxf(100.0, Game.stats.total); Game._new_order(); Game.order.who = p[2] if p.size() > 2 else "The Mayor"; main.world.visitor._clear(); Game.order_changed.emit(); await get_tree().create_timer(1.3).timeout; await snap(j + ":0")
+			await get_tree().create_timer(2.6).timeout; await snap(j + ":1"); Game.accept_order(); Game.order.have = Game.order.need * 0.4; await get_tree().create_timer(1.2).timeout; await snap(j + ":2")
+			Game.order.have = Game.order.need; await get_tree().create_timer(1.5).timeout; await snap(j + ":3")
 func perf(e: int) -> void:   # average frame time per quality level with everything on screen
 	state(e); main.hud._toast_q.clear(); DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED); var q0: int = Game.settings.quality
 	for q in [0, 1, 2]:

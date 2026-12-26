@@ -16,9 +16,7 @@ var title: Title
 var counter: Parts.Lights
 
 var _purse: Parts.Purse
-var _rail: Control
-var _order: PanelContainer
-var _order_v := {}
+var _speech: Parts.Speech      # what the visitor with a special order says
 var _ab := {}
 var _frenzy: Parts.Meter    # fills as you peel fast, runs out again while the frenzy lasts
 var _buffs: HBoxContainer
@@ -58,6 +56,7 @@ func _ready() -> void:
 	root.add_child(_wish)
 	_build_bottom()
 	_build_left()
+	_speech = Parts.Speech.new(); root.add_child(_speech)      # in front of the dark corner and the news
 	_build_counter()
 	_sign = Parts.ShopSign.new()
 	root.add_child(_sign)
@@ -172,9 +171,8 @@ func _wire() -> void:
 	Game.achievement.connect(func(i): toast(Data.ACHIEVEMENTS[i][2], Data.ACHIEVEMENTS[i][3], "pin:%d" % i); Sfx.play("achieve", 1.0, -6, 0.5))
 	Game.toast.connect(func(t, i): toast(t, "", i))
 	Game.frenzy_started.connect(func(): banner("Peel frenzy!", 1.0); Sfx.play("frenzy"); world.shake = 0.8)
-	Game.order_changed.connect(_order_update)
 	Game.order_done.connect(func(ok, r):
-		if ok: float_text(Vector2(150, 480), "+$" + Game.num(r), Look.CHIP, 36, 1.6); toast("Order served", "Paid $%s." % Game.num(r), "carton"); Sfx.play("coin")
+		if ok: float_text(_speech.tip + Vector2(20, -50), "+$" + Game.num(r), Look.CHIP, 36, 1.6); toast("Order served", "Paid $%s." % Game.num(r), "carton"); Sfx.play("coin")
 		else: toast("Order missed", "They went for salad instead.", "clock"); Sfx.play("deny"))
 	Game.buff_started.connect(func(id):
 		if Data.ABILITIES.has(id): banner(Data.ABILITIES[id][0] + "!", 0.8)
@@ -188,7 +186,7 @@ func _wire() -> void:
 		_shown_cash = Game.real_cash)
 	Game.final_ready.connect(func(): Sfx.music("finale"); banner("The last potato", 3.0); modals.last_potato())
 	Game.finished_game.connect(_finale)
-	Game.reset_done.connect(func(): _shown_cash = Game.real_cash; counter.jump(Game.total()); _order_update(); _refresh())
+	Game.reset_done.connect(func(): _shown_cash = Game.real_cash; counter.jump(Game.total()); _refresh())
 
 # ------------------------------------------------------------------ construction
 func _build_left() -> void:
@@ -199,59 +197,7 @@ func _build_left() -> void:
 	_left_col.custom_minimum_size.x = LEFT
 	_left_col.add_child(_purse)
 	var bar := Look.margin(22, 0, 0, 12); _left_col.add_child(bar); _frenzy = Parts.Heat.new(8); _frenzy.custom_minimum_size.x = 264; _frenzy.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN; bar.add_child(_frenzy)
-	_build_order()
 	var under := Look.margin(16, 10, 0, 0); _left_col.add_child(under); _toasts = Look.vbox(8); _toasts.custom_minimum_size.x = LEFT - 34; _toasts.mouse_filter = Control.MOUSE_FILTER_IGNORE; under.add_child(_toasts)
-
-func _build_order() -> void:
-	var holder := Look.margin(16, 0, 0, 0)
-	_left_col.add_child(holder)
-	var v := Look.vbox(-5)
-	holder.add_child(v)
-	_rail = Look.panel(Look.shadow(Look.flat(Color("7d8986"), 0, 0, 0), 5, 3))   # the steel strip tickets are pushed into
-	_rail.custom_minimum_size = Vector2(LEFT - 34, 13)
-	var hi := Look.rule(Look.STEEL, 5)
-	hi.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	_rail.add_child(hi)
-	v.add_child(_rail)
-	_order = Parts.Sheet.new(true, false, 16)
-	_order.custom_minimum_size.x = LEFT - 34
-	v.add_child(_order)
-	v.move_child(_rail, 1)
-	var o := Look.vbox(3)
-	_order.add_child(o)
-	_order_v.head = Look.label("", 14, Look.INK2, Look.mono)
-	o.add_child(_order_v.head)
-	_order_v.who = Look.wrap("", 20, Look.INK, Look.display)
-	_order_v.who.add_theme_constant_override("line_spacing", -4)
-	o.add_child(_order_v.who)
-	_order_v.what = Look.wrap("", 15, Look.INK, Look.mono)
-	o.add_child(_order_v.what)
-	o.add_child(Parts.Dashes.new())
-	var r := Look.hbox(4)
-	o.add_child(r)
-	r.add_child(Look.label("Pays", 15, Look.INK, Look.mono))
-	r.add_child(Look.spacer())
-	_order_v.pay = Look.label("", 21, Look.INK, Look.display)
-	r.add_child(_order_v.pay)
-	_order_v.prog = Look.label("", 14, Look.INK2, Look.mono)
-	o.add_child(_order_v.prog)
-	_order_v.bar = Parts.Meter.new(11)
-	_order_v.bar.bg = Color(Look.INK, 0.14)
-	_order_v.bar.fg = Color("3b8a6e")
-	o.add_child(_order_v.bar)
-	var bs := Look.hbox(8)
-	o.add_child(bs)
-	_order_v.btns = bs
-	var y := Look.button("Take it", func(): Game.accept_order(), Look.PRIMARY, 17)
-	y.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bs.add_child(y)
-	bs.add_child(Look.button("No thanks", func(): Game.decline_order(), Look.QUIET_INK, 15))
-	_order_v.time = Parts.Meter.new(4)
-	_order_v.time.bg = Color(Look.INK, 0.14)
-	_order_v.time.fg = Look.VERM
-	o.add_child(_order_v.time)
-	_order.visible = false
-	_rail.visible = false
 
 func _build_counter() -> void:
 	counter = Parts.Lights.new()      # hangs from the top edge
@@ -314,12 +260,8 @@ func _process(dt: float) -> void:
 		_slow = 0.0
 		_refresh()
 		_next_toast()
-	if not Game.order.is_empty():
-		var o := Game.order
-		_order_v.time.value = o.t / (o.secs if o.active else 25.0)
-		if o.active:
-			_order_v.bar.value = o.have / o.need
-			_order_v.prog.text = "%s of %s" % [Game.num(minf(o.have, o.need)), Game.num(o.need)]
+	_speech.night = counter.night; _speech.on = world.visitor.here() and title == null
+	if world.visitor.guest: _speech.tip = world.cam.unproject_position(world.visitor.head())
 
 func _refresh() -> void:
 	_purse.per_sec = "$%s/sec" % Game.num(Game.income_avg if Game.income_avg > 0.005 else 0.0)
@@ -442,25 +384,6 @@ func _on_hired(kind: String, id: String) -> void:
 	var say: Array = {"peel": ["%s peels for you now", "Keep peeling too: yours still count."], "fry": ["%s does the frying now", "The potatoes you peel still go in the counter fryer."], "sell": ["%s sells the fries now", "Sell your own fries at the counter for double."]}[k]
 	toast(say[0] % Data.BUILDINGS[id][1], say[1], id)
 
-func _order_update() -> void:
-	var o := Game.order
-	_order.visible = not o.is_empty()
-	_rail.visible = _order.visible
-	if o.is_empty(): return
-	if not o.active:
-		Sfx.play("order", 1.0, -6)
-		_order.pivot_offset = Vector2(130, 0)
-		_order.rotation = -0.07
-		create_tween().tween_property(_order, "rotation", 0.0, 0.7).set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	_order_v.head.text = "NOW FRYING" if o.active else "NEW ORDER"
-	_order_v.who.text = o.who
-	_order_v.what.text = "%s in %d seconds" % [o.text, int(o.secs)]
-	_order_v.pay.text = "$" + Game.num(o.reward)
-	_order_v.btns.visible = not o.active
-	_order_v.bar.visible = o.active
-	_order_v.prog.visible = o.active
-	_order_v.bar.value = 0.0
-
 # ------------------------------------------------------------------ feedback
 func float_text(p: Vector2, t: String, c := Look.TEXT, size := 28, life := 0.9) -> void:
 	if _floats > 14: return
@@ -499,7 +422,7 @@ func toast(t: String, sub: String, ic: String) -> void:
 	if _toast_q.size() < 12: _toast_q.append([t, sub, ic])
 
 func _next_toast() -> void:
-	if _toast_q.is_empty() or _toasts.get_child_count() >= (3 if Game.order.is_empty() else 2) or modals.is_open() or title != null: return
+	if _toast_q.is_empty() or _toasts.get_child_count() >= (3 if Game.order.is_empty() else 2) or (not Game.order.is_empty() and not Game.order.active) or modals.is_open() or title != null: return
 	var d: Array = _toast_q.pop_front()
 	var stay := 3.4 if _toast_q.size() < 3 else 1.6
 	var p := Parts.Scroll.new(d[0], d[1], d[2], stay); p.night = counter.night; _toasts.add_child(p)
@@ -548,36 +471,11 @@ func _finale() -> void:
 		world.hero.body.visible = true
 		world.hero.next(Game.pick_spud()))
 
-## Two arcs that bracket the potato: skin removed on the left, time left for a Speedy Peel on the right.
+## The name of a rare variety over the potato. How far you are with it, the board shows (Table._groove).
 class Reticle extends Control:
 	var hero: Hero
-	var _p := 0.0
-	var _fade := 0.0
-	func _process(dt: float) -> void:
-		if hero == null: return
-		var goal := clampf(hero.progress(), 0.0, 1.0)
-		_p = goal if goal < _p else lerpf(_p, goal, 1.0 - exp(-dt * 16.0))
-		_fade = move_toward(_fade, 1.0 if hero.enabled and hero._touched else 0.0, dt * 5.0)
-		queue_redraw()
+	func _process(_dt: float) -> void: queue_redraw()
 	func _draw() -> void:
-		if hero == null or not hero.enabled: return
-		var c := hero.screen_pos()
-		var r := c.distance_to(hero.cam.unproject_position(hero.global_position + hero.cam.global_basis.x * 1.42))
-		if _fade > 0.01:
-			_arc(c, r, PI - 0.62, PI + 0.62, 1.0, Color(Look.BOARD_LO, 0.55 * _fade), 13)
-			_arc(c, r, PI - 0.60, PI + 0.60, _p, Color(Look.TEXT, _fade), 7)
-			var a := Vector2(c.x + cos(PI - 0.62) * r, c.y + sin(PI - 0.62) * r)
-			Look.write(self, Look.display, "%d%%" % int(_p * 100), a + Vector2(2, 30), 20, Color(Look.TEXT, _fade), 0.5, 7, Color(Look.BOARD_LO, _fade))
-			var left := hero.time_left()
-			if hero.spud != "last" and left > 0.0:
-				_arc(c, r, 0.62, -0.62, 1.0, Color(Look.BOARD_LO, 0.55 * _fade), 13)
-				_arc(c, r, 0.60, -0.60, left, Color(Look.CHIP, _fade), 7)
-				var b := Vector2(c.x + cos(0.62) * r, c.y + sin(0.62) * r)
-				Look.write(self, Look.display, "×2", b + Vector2(0, 30), 20, Color(Look.CHIP, _fade), 0.5, 7, Color(Look.BOARD_LO, _fade))
-		if hero.spud not in ["russet", "last"]:
-			Look.write(self, Look.display, Data.SPUDS[hero.spud][0], c + Vector2(0, -r * 0.80), 24, Look.CHIP, 0.5, 9)
-	func _arc(c: Vector2, r: float, a: float, b: float, k: float, col: Color, w: float) -> void:
-		if k <= 0.004: return
-		var e := lerpf(a, b, k)
-		draw_arc(c, r, a, e, 28, col, w, true)
-		for q in [a, e]: draw_circle(c + Vector2(cos(q), sin(q)) * r, w / 2.0, col, true, -1.0, true)
+		if hero == null or not hero.enabled or hero.spud in ["russet", "last"]: return
+		var c := hero.screen_pos(); var r := c.distance_to(hero.cam.unproject_position(hero.global_position + hero.cam.global_basis.x * 1.42))
+		Look.write(self, Look.display, Data.SPUDS[hero.spud][0], c + Vector2(0, -r * 0.80), 24, Look.CHIP, 0.5, 9)

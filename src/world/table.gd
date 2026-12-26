@@ -21,10 +21,15 @@ var _size := Vector2i.ZERO
 var _fov := 0.0
 var _job := -1
 var _dim := 1.0
+var _juice := 0.0
+var _wet := 0.0
+var _was_wet := false
+var _twice: Label3D          # burnt into the wood beside the hole
 
 func _ready() -> void:
 	var root: Node3D = load("res://models/table.glb").instantiate(); add_child(root)
 	for m: MeshInstance3D in root.find_children("*", "MeshInstance3D", true, false): _dress(m, str(m.name))
+	_twice = Label3D.new(); _twice.text = "×2"; _twice.font = Look.display; _twice.font_size = 72; _twice.pixel_size = 0.0021; _twice.outline_size = 0; _twice.rotation.x = -PI / 2.0; _twice.position = Vector3(1.44, 0.133, 4.44); _twice.modulate = Color(0, 0, 0, 0); _twice.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC; add_child(_twice)
 
 ## A material from shaders/table/ that follows the mood of the location.
 func _mat(shader: String, tex := {}) -> ShaderMaterial:
@@ -69,6 +74,7 @@ func quality(q: int) -> void:
 
 func _process(_dt: float) -> void:
 	if hero and hero.body: var p := hero.body.global_position; _wood.set_shader_parameter("spud", Vector4(p.x, p.y, p.z, hero.body.scale.y * 0.95 if hero.body.visible else 0.0))
+	_groove(_dt)
 	var d := 1.0 - 0.75 * (get_parent() as World).final_mode
 	if d != _dim: _dim = d; for m in _mats: m.set_shader_parameter("dim", d)
 	var s := Vector2i(get_viewport().get_visible_rect().size)
@@ -77,6 +83,14 @@ func _process(_dt: float) -> void:
 	if _due < 0 or cam == null or Game.settings.quality == 0: return
 	_due -= 1
 	if _due == 0: _photograph()
+
+## How far you are with the potato, told by the board itself: the groove fills, and the rim of the hole burns down while a Speedy Peel is still possible.
+func _groove(dt: float) -> void:
+	if hero == null: return
+	var goal := clampf(hero.progress(), 0.0, 1.0); _juice = goal if goal < _juice else lerpf(_juice, goal, 1.0 - exp(-dt * 9.0))
+	_wet = move_toward(_wet, 1.0 if hero.enabled and hero._touched else 0.0, dt * (4.0 if hero._touched else 2.0))
+	if _wet <= 0.0 and not _was_wet: return
+	_was_wet = _wet > 0.0; var left := hero.time_left() if hero.spud != "last" else 0.0; _wood.set_shader_parameter("juice", _juice); _wood.set_shader_parameter("wet", _wet); _wood.set_shader_parameter("ember", left); _twice.modulate = Color(0.16, 0.07, 0.02, 0.0).lerp(Color(0.16, 0.07, 0.02, 0.80), _wet * smoothstep(0.0, 0.06, left))
 
 func _photograph() -> void:
 	if _vp: _due = 3; return                       # the last one is still being developed

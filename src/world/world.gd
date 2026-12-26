@@ -38,6 +38,7 @@ var hero: Hero
 var table: Table
 var fryer: Fryer
 var crowd: Crowd
+var visitor: Visitor
 var waiter: Waiter
 var anim := PropAnim.new()
 var env_anim := PropAnim.new()
@@ -75,6 +76,7 @@ func _ready() -> void:
 	table.hero = hero
 	fryer = Fryer.new(); fryer.hero = hero; fryer.cam = cam; fryer.table = table; add_child(fryer)
 	crowd = Crowd.new(); crowd.cam = cam; crowd.fryer = fryer; add_child(crowd)
+	visitor = Visitor.new(); visitor.crowd = crowd; add_child(visitor)
 	waiter = Waiter.new(); waiter.world = self; waiter.crowd = crowd; waiter.fryer = fryer; add_child(waiter)
 	PropMat.apply(hero.tool_node)
 	PropMat.apply(hero.crown)

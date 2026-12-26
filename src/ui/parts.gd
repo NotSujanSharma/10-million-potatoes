@@ -244,6 +244,53 @@ class Heat extends Meter:
 			for l in [[h + 5.0, Color(1.0, 0.6, 0.15, 0.10)], [h + 1.0, Color(1.0, 0.6, 0.15, 0.16)], [h - 3.5, Color("e8962a")], [h - 6.0, Color("ffdf96")]]: draw_line(a, f, l[1], l[0]); draw_circle(a, l[0] / 2.0, l[1], true, -1.0, true); draw_circle(f, l[0] / 2.0, l[1], true, -1.0, true)
 
 
+## What a visitor says who has a special order (world/visitor.gd): first the wish and two buttons, then only how far it is.
+class Speech extends Control:
+	const INK := Color("331a04")
+	const UNIT := {"sell": "portions", "peel": "potatoes", "hand": "by hand", "speedy": "Speedy Peels"}
+	var on := false
+	var night := false
+	var tip := Vector2(140, 420)      # the head it comes from
+	var _k := 0.0
+	var _o := {}                      # the order, still readable while the bubble closes
+	var _have := 0.0
+	var _yes: Button
+	var _no: Button
+	func _init() -> void:
+		mouse_filter = Control.MOUSE_FILTER_IGNORE; visible = false
+		_yes = _key("Take it", func(): Game.accept_order(), Look.CHIP, INK); _no = _key("No thanks", func(): Game.decline_order(), Color(INK, 0.0), Color(INK, 0.85))
+	func _key(t: String, cb: Callable, c: Color, ink: Color) -> Button:
+		var b := Look.button(t, cb, Look.QUIET_INK, 16); add_child(b)
+		for q in [["normal", c], ["hover", c.lightened(0.14) if c.a > 0.0 else Color(INK, 0.14)], ["pressed", c.darkened(0.2) if c.a > 0.0 else Color(INK, 0.22)]]: var f := StyleBoxFlat.new(); f.bg_color = q[1]; f.set_corner_radius_all(7); f.set_content_margin_all(3); f.anti_aliasing = true; b.add_theme_stylebox_override(q[0], f)
+		for q in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(q, ink)
+		b.add_theme_font_override("font", Look.bold); return b
+	func _process(dt: float) -> void:
+		if not Game.order.is_empty() and on:
+			if _o.is_empty() or _o.active != Game.order.active or _o.who != Game.order.who: _have = Game.order.have
+			_o = Game.order.duplicate()
+		var show_ := on and not Game.order.is_empty(); _k = move_toward(_k, float(show_), dt * (5.0 if show_ else 7.0)); visible = _k > 0.0
+		if not visible: _o = {}; return
+		if _o.is_empty(): return
+		_have = lerpf(_have, _o.have, 1.0 - exp(-dt * 10.0)); var offer: bool = not _o.active; var line2 := "In %d seconds? I'll pay $%s." % [int(_o.secs), Game.num(_o.reward)]
+		var w := maxf(214.0, maxf(Look.width(Look.bold, _o.text, 17), Look.width(Look.semi, line2, 16)) + 32.0) if offer else 206.0
+		size = Vector2(w, 124.0 if offer else 66.0); position = Vector2(maxf(12.0, tip.x - 62.0), tip.y - 24.0 - size.y); pivot_offset = tip - position
+		var u := 1.0 - pow(1.0 - _k, 3.0); scale = Vector2.ONE * (0.6 + 0.4 * u + 0.05 * sin(_k * PI)); modulate.a = u
+		_yes.visible = offer; _no.visible = offer; _yes.position = Vector2(14, 76); _yes.size = Vector2(w * 0.5 - 14, 30); _no.position = Vector2(w * 0.5 + 8, 76); _no.size = Vector2(w * 0.5 - 22, 30); _yes.disabled = not on; _no.disabled = not on; queue_redraw()
+	func _draw() -> void:
+		if _o.is_empty(): return
+		var c := Color("e8d8b0") if night else Color("f6ead0"); var w := size.x; var h := size.y; var t := pivot_offset - Vector2(0, 4); var a := clampf(t.x + 8.0, 20.0, w - 50.0)
+		var b := StyleBoxFlat.new(); b.bg_color = c; b.set_corner_radius_all(15); b.shadow_color = Color(0, 0, 0, 0.42); b.shadow_size = 9; b.shadow_offset = Vector2(2, 4); b.anti_aliasing = true; draw_style_box(b, Rect2(Vector2.ZERO, size))
+		var tail := PackedVector2Array([Vector2(a, h - 1.0), Vector2(a + 24.0, h - 1.0), t]); draw_colored_polygon(tail, c); draw_polyline(PackedVector2Array([tail[1], tail[2], tail[0]]), c, 1.2, true)
+		if _o.active:
+			var n := Game.num(minf(_o.have, _o.need)); Look.write(self, Look.display, n, Vector2(16, 28), 18, INK); Look.write(self, Look.semi, "of %s %s" % [Game.num(_o.need), UNIT[_o.type]], Vector2(22 + Look.width(Look.display, n, 18), 28), 15, Color(INK, 0.85))
+			_line(16, 42, w - 32, _have / _o.need, 6.0, Color("8a4f14")); _line(16, 53, w - 32, _o.t / _o.secs, 2.5, Color("a8321c"))
+		else:
+			Look.write(self, Look.semi, _o.who, Vector2(16, 23), 14, Color(INK, 0.7)); Look.write(self, Look.bold, _o.text, Vector2(16, 43), 17, INK)
+			Look.write(self, Look.semi, "In %d seconds? I'll pay $%s." % [int(_o.secs), Game.num(_o.reward)], Vector2(16, 63), 16, INK); _line(18, 114, w - 36, _o.t / Visitor.PATIENCE, 2.5, Color("a8321c"))
+	func _line(x: float, y: float, w: float, v: float, h: float, c: Color) -> void:
+		draw_line(Vector2(x, y), Vector2(x + w, y), Color(INK, 0.16), h, true)
+		if v > 0.005: draw_line(Vector2(x, y), Vector2(x + w * clampf(v, 0.0, 1.0), y), c, h, true)
+
 ## Round kitchen push-button for an ability, with a dial that sweeps while it recharges.
 class PushButton extends Button:
 	var cool := 0.0

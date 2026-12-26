@@ -52,7 +52,13 @@ func _ready() -> void:
 	while secs < 22.0 and took[0] == 0: await wait(0.1); secs += 0.1; went[kid.state] = true
 	ok(took[0] > 0 and secs < 19.0 and went.size() >= 3, "left alone, the Tray Kid comes and takes them (after %.1f s)" % secs)
 	main.world.spawn_golden(); await wait(1.5); var f: Dictionary = main.world.flyers[0]; await click(main.world.cam.unproject_position(f.n.global_position)); ok(g.stats.golden == 1, "caught a flying golden potato")
-	g._new_order(); await wait(0.2); await tap("Take it"); ok(g.order.get("active", false), "accepted an order")
+	g._new_order(); var came := 0.0
+	while came < 8.0 and find("Take it") == null: await wait(0.1); came += 0.1
+	await wait(0.3); await tap("Take it"); ok(g.order.get("active", false), "a visitor came with an order after %.1f s, accepted" % came); g.order.have = g.order.need; await wait(0.3); ok(g.order.is_empty() and main.world.visitor.guest == null and main.world.visitor._leaving.size() == 1, "served, and off they go")
+	g._new_order(); came = 0.0
+	while came < 9.0 and find("No thanks") == null: await wait(0.1); came += 0.1
+	await wait(0.3); await tap("No thanks"); ok(g.order.is_empty(), "sent the next one away"); await wait(5.5); ok(main.world.visitor._leaving.is_empty(), "and nobody is left standing")
+	g._new_order(); await wait(4.0); ok(g.order.t > 20.0, "the time to answer starts when they are here"); g.order.t = 0.2; await wait(0.5); ok(g.order.is_empty() and main.world.visitor.guest == null, "no answer, and they walk away")
 	g.ups["ab_turbo"] = true; await wait(0.3); await tap("Espresso"); ok(g.buff("turbo"), "ability fires"); await tap("Menu"); ok(main.hud.modals.is_open(), "menu opens"); await tap("Back to the potatoes"); ok(not main.hud.modals.is_open(), "menu closes")
 	done()
 func done() -> void: print("PLAY %s (%d failed)" % ["PASSED" if fails == 0 else "FAILED", fails]); Game.headless_sim = true; get_tree().quit(fails)
