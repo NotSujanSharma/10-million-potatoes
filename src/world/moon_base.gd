@@ -27,7 +27,9 @@ var _sway := Vector2.ZERO          # how far the springs are from rest, and how 
 func _init(world: World) -> void: _world = world
 
 ## Called one location earlier, so that moving here does not stop the game.
-static func fetch() -> void: for f in PICTURES: ResourceLoader.load_threaded_request(DIR + f)
+static func fetch() -> void:
+	for f in PICTURES: ResourceLoader.load_threaded_request(DIR + f)
+	Sitter.fetch(5)
 static func _get_picture(f: String) -> Texture2D:
 	var st := ResourceLoader.load_threaded_get_status(DIR + f)
 	return ResourceLoader.load_threaded_get(DIR + f) if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS or st == ResourceLoader.THREAD_LOAD_LOADED else load(DIR + f)
@@ -46,6 +48,7 @@ func _ready() -> void:
 	s.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA; s.blend_mode = BaseMaterial3D.BLEND_MODE_ADD; s.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED; s.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED; s.disable_fog = true; q.material = s
 	_craft = MeshInstance3D.new(); _craft.mesh = q; _craft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; _craft.visible = false; add_child(_craft)
 	_build_rover(eye)
+	for who in Sitter.crew(_world, 5): add_child(who)
 
 func _process(dt: float) -> void:
 	_t += dt; var dim := 1.0 - DIM * _world.final_mode

@@ -1,6 +1,6 @@
 class_name Waiter extends Node3D
 ## The Tray Kid at work: fills the tray from the belt, runs along the terrace and down to the queue, serves, and runs back for more.
-## In the first two locations the stage is far away (World.stage_at), so there he stands on the ground behind the end of the belt. There he
+## In the locations that are photographs the stage is far away (World.stage_at), so there he stands on the ground behind the end of the belt. There he
 ## is not a model but a film (tray_kid.gd), and the second half of this file tells it what to play.
 ## Cartons you left standing on the counter come along on the next round. The money for the crew's fries is counted in Game.produce();
 ## the kid only decides when your leftovers are collected (Game.clear_counter).

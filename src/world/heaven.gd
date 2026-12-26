@@ -21,7 +21,9 @@ var _rows := -1.0
 func _init(world: World) -> void: _world = world
 
 ## Called one location earlier, so that moving here does not stop the game.
-static func fetch() -> void: for f in PICTURES: ResourceLoader.load_threaded_request(DIR + f)
+static func fetch() -> void:
+	for f in PICTURES: ResourceLoader.load_threaded_request(DIR + f)
+	Sitter.fetch(6)
 static func picture(f: String) -> Texture2D:
 	var st := ResourceLoader.load_threaded_get_status(DIR + f); return ResourceLoader.load_threaded_get(DIR + f) if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS or st == ResourceLoader.THREAD_LOAD_LOADED else load(DIR + f)
 
@@ -31,6 +33,7 @@ func _ready() -> void:
 	_mat.set_shader_parameter("noise_tex", load("res://shaders/noise.png")); _mat.set_shader_parameter("eye", Projection(eye)); _mat.set_shader_parameter("eye_inv", Projection(eye.affine_inverse())); _mat.set_shader_parameter("window", WINDOW)
 	var p := PlaneMesh.new(); p.size = Vector2.ONE; p.subdivide_width = 511; p.subdivide_depth = 159      # one corner for every dot of depth.exr
 	var m := MeshInstance3D.new(); m.mesh = p; m.material_override = _mat; m.custom_aabb = AABB(Vector3(-200, -60, -120), Vector3(400, 160, 240)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
+	for who in Sitter.crew(_world, 6): add_child(who)
 	var body := _body(); var inner := _wing(0.0, 0.17, 0.115, 0.125); var outer := _wing(0.0, 0.23, 0.125, 0.015)
 	for f in FLOCKS.size(): for i in int(FLOCKS[f][3]): _dove(f, i, body, inner, outer)
 	add_child(_drift(16, 14.0, Vector3(-3.0, 3.4, -5.0), Vector3(12.0, 1.8, 5.0), _petal(), Vector3(-0.05, -0.20, 0.01), 1.0))

@@ -2,11 +2,15 @@ class_name Sitter extends Node3D
 ## Somebody who sits and peels out in Grandma's yard: Cousin Timmy (timmy.gd) and Grandma herself (grandma.gd). Like the yard they are
 ## photographed, not modelled: a picture of their corner without them and a film of them, laid over the yard by shaders/yard/timmy.gdshader.
 ## Two clips: they work round and round, and now and then, or when you hire another one, they look up at you. A sign says how many there are.
-## In the second location they sit by the road at night, photographed there with its lamps (tools/roadside_crew.sh).
+## They come along to every location that is a photograph, and are filmed again in the light of each: by the road at night with its lamps
+## (tools/roadside_crew.sh), on the Moon, where the two of them wear glass helmets, and in heaven (tools/far_crew.sh).
 ## A photograph cannot be moved, only taken again: seat, turn and size are those of tools/timmy_light.py.
 
 const FPS := 24.0
 const BIG := 1.35 * 1.5            # people here are bigger than life
+const DOTS := 2343.0               # of a picture for every tangent
+const PLACES := {1: "road", 5: "moon", 6: "heaven"}      # where else they are than in the yard, by number of the location
+const PICTURES := ["timmy/station.webp", "timmy/film.webp", "grandma/station.webp", "grandma/film.webp", "pan/station.webp", "pan/film.webp", "pan/glow.webp", "deepfryer/station.webp", "deepfryer/film.webp", "deepfryer/flame.webp", "deepfryer/glow.webp"]
 
 var id := ""                       # who it is, in Data.BUILDINGS
 var dir := ""                      # where the pictures are
@@ -39,6 +43,19 @@ var _rounds := 0                   # of work since the last look up
 var _dice := RandomNumberGenerator.new()
 
 func _init(world: World) -> void: _world = world
+
+## Everybody who is out there, for a location to add. `yard` is the material of the backyard, whose air shimmers over the fire.
+static func crew(world: World, at: int, yard: ShaderMaterial = null) -> Array[Sitter]: return [FryingPan.new(world, at, yard), DeepFryer.new(world, at), Timmy.new(world, at), Grandma.new(world, at)]
+## Their pictures, called one location earlier like those of the place itself.
+static func fetch(at: int) -> void:
+	for f in PICTURES: if ResourceLoader.exists(_folder(at) + f): ResourceLoader.load_threaded_request(_folder(at) + f)
+static func _folder(at: int) -> String: return "res://shaders/%s/" % PLACES.get(at, "yard")
+
+## Another location, another film. `corner` is what tools/timmy_light.py (CORNERS) and the script that films it say: left and top in tangents,
+## width and height in dots, and in those the film's place: left, top, width, height.
+func _sit(at: int, bright: float, corner: Array) -> void:
+	dir = _folder(at) + id + "/"; lamp = bright; var w: float = corner[2]; var h: float = corner[3]
+	window = Vector4(corner[0], corner[0] + w / DOTS, corner[1] - h / DOTS, corner[1]); box = Rect2(corner[4] / w, corner[5] / h, corner[6] / w, corner[7] / h)
 
 func _ready() -> void:
 	var eye := _world.cam_base; var mat := ShaderMaterial.new(); mat.shader = load(shader); mat.render_priority = layer; _mat = mat

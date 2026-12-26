@@ -11,6 +11,7 @@ import deepfryer_act as act, deepfryer_set as ds, deepfryer_sim as sim, timmy_li
 S = bpy.context.scene; PX = tr.PX; NIGHT = bool(tl.NIGHT)
 CORNER = (.240, .325, 1080, 1116)               # its corner of the picture: left and top in tangents, and how many dots at full size; room for its shadow
 if NIGHT: CORNER = (.080, .325, 1240, 1256)    # at night the light of its lamp reaches further
+CORNER = tl.CORNERS.get("deepfryer", CORNER)
 FILM = (-.50, .92, .690, 2.24)                 # what the film has to hold, in its own space: left, right, bottom at its front, top of the steam
 def box():
     U0, V1, _, _ = CORNER; p = [tr.spot(q) for q in ((FILM[0], act.BACK, 1.3), (FILM[0], act.FRONT, .9), (FILM[1], 0, 1.6), (0, act.BACK, FILM[3]), (-act.W / 2, act.FRONT, FILM[2]), (act.W / 2, act.FRONT, FILM[2]))]; q = np.array(p); lo, hi = q.min(0), q.max(0); x0, x1, y0, y1 = int((lo[0] - U0) * PX), int((hi[0] - U0) * PX) + 1, int((V1 - hi[1]) * PX), int((V1 - lo[1]) * PX) + 1; x1 += -(x1 - x0) % 4; y1 += -(y1 - y0) % 4; return x0, y0, x1, y1
@@ -43,12 +44,12 @@ def clip_of(n): return ("work", n) if n < act.WORK else ("look", n - act.WORK)
 VIEWS = {"close": ((-.75, -2.1, 1.75), (.02, -.05, .90), 34), "top": ((-.25, -1.15, 1.75), (0, -.02, .90), 40), "left": ((-1.9, -1.9, 1.5), (-.10, 0, .62), 38), "front": ((-.3, -2.9, 1.3), (-.05, 0, .62), 32), "basket": ((-.10, -.95, 1.50), (.17, 0, .95), 34)}
 def run():
     A = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:]); mode = A.get("mode", "all"); t0 = time.time(); U0, V1, W, H = CORNER; win = (U0, U0 + W / PX, V1 - H / PX, V1); px = float(A.get("px", PX)); spp = int(A.get("spp", 64)); out = A["out"]; yard = [o for o in S.objects]
-    if NIGHT: tl.mixed(S, [o for o in yard if o.type == "LIGHT"]); next(n for n in S.world.node_tree.nodes if n.type == "BACKGROUND").inputs["Strength"].default_value = tl.MIX["sky"]
+    tl.balance(S); S.render.film_transparent = False
     k = Fryer(A); x0, y0, x1, y1 = box(); print("AT box", x0, y0, x1 - x0, y1 - y0, "window", win, "feet", tr.spot((0, act.FRONT, 0)), "sign", tr.spot(ds.SIGN.tolist()), flush=True)
     def finish(): S.cycles.max_bounces = 10; S.cycles.glossy_bounces = 6; S.cycles.transmission_bounces = 6; S.cycles.volume_bounces = 1; S.cycles.diffuse_bounces = 3; S.cycles.volume_max_steps = 256; S.render.use_persistent_data = True
     if mode == "plate":
         tr.aim(S, win); tr.film(S, spp, px, win, .006); finish(); S.cycles.denoising_prefilter = "ACCURATE"; k.show("work", 0, gas=False); every = k.still + k.moving + k.clocks.o; lamps = [o for o in S.objects if o.type == "LIGHT"]; ground = k.fallen; b = next(n for n in S.world.node_tree.nodes if n.type == "BACKGROUND"); [setattr(m, "location", m.location) for m in []]
-        def dark(): [setattr(o, "hide_render", True) for o in lamps if o is not k.lamp]; [S.world.node_tree.links.remove(l) for l in list(b.inputs[1].links)]; b.inputs[1].default_value = 0.; [setattr(o, "hide_render", True) for o in yard if o.type != "LIGHT" and getattr(o, "lightgroup", "")]
+        def dark(): [setattr(o, "hide_render", True) for o in lamps if o is not k.lamp]; [S.world.node_tree.links.remove(l) for l in list(b.inputs[1].links)]; b.inputs[1].default_value = 0.; [setattr(o, "hide_render", True) for o in yard if tl.glows(o)]
         for name in A.get("only", "empty,plate,still,flame,glow").split(","):
             if os.path.exists(out + name + ".exr") or name == "glow" and not NIGHT: continue
             [setattr(o, "hide_render", name == "empty") for o in every]; k.lamp.hide_render = name in ("empty", "plate", "flame"); S.render.film_transparent = name in ("still", "flame"); [setattr(o, "visible_camera", name not in ("still", "flame") and o.name not in ("stand", "standin")) for o in yard]; [setattr(o, "visible_camera", name in ("still", "flame") and o not in k.moving or name in ("plate", "glow") and o in ground) for o in every]; [setattr(o, "hide_render", name == "still") for o in k.body.flames]

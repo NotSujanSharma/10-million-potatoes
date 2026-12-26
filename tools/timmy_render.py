@@ -5,7 +5,7 @@ import bpy, sys, os, math, time, numpy as np
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
 import timmy_act as act, timmy_light as tl, timmy_set as ts
-S = bpy.context.scene; EYE, FOV = Vector((1.65, -9.75, 5.35)), None; PX = 2343.; U0, V1, WIDE, HIGH = -.69, .17, 1408, 864; WIN = (U0, U0 + WIDE / PX, V1 - HIGH / PX, V1)      # his corner of the yard, with room for his shadow
+S = bpy.context.scene; EYE, FOV = Vector((1.65, -9.75, 5.35)), None; PX = 2343.; U0, V1, WIDE, HIGH = tl.CORNERS.get("timmy", (-.69, .17, 1408, 864)); WIN = (U0, U0 + WIDE / PX, V1 - HIGH / PX, V1)      # his corner of the yard, with room for his shadow
 def hidden(r):          # skin that is under cloth, by where it was on the standing figure
     x = np.abs(r[:, 0]); q = np.where(r[:, :1] < 0, r * [-1, 1, 1], r); a = (q - [.151, -.015, 1.106]) @ act.unit([.66, 0, -.75]); shirt = ((x < .165) | ((a > 0) | (r[:, 2] > 1.0)) & (a < .135) & (r[:, 2] > .85)) & ((r - [0, -.088, 1.118]) @ act.unit([0, -.530, .848]) < 0) & (r[:, 2] > .76); return shirt | (r[:, 2] < .88) & (r[:, 2] > .135) & (x < .27)
 class Boy:
@@ -17,7 +17,7 @@ class Boy:
         ts.eyes(s.o["eyes"].data.materials[0])
         for n in ("tee", "dungarees"): q = s.o[n].modifiers.new("thick", "SOLIDIFY"); q.thickness = .003 if n == "dungarees" else .0018; q.offset = -1
         for n in ("body", "tee", "dungarees", "shoes"): q = s.o[n].modifiers.new("fine", "SUBSURF"); q.levels = q.render_levels = 1; s.o[n].data.shade_smooth()
-        s.head = ts.cap() + ts.hair(); s.spud = ts.grid("held", ts.spud(77, (.049, .037, .034), 60, 96), 60, 96, ts.potato_skin(), True); s.sv = np.empty(5760 * 3, np.float32); s.spud.data.vertices.foreach_get("co", s.sv); s.sv = s.sv.reshape(-1, 3).astype(float)
+        s.head = ts.cap() + ts.hair() + (tl.helmet((0, -.072, 1.318), .186, 1.176) if tl.MOON else []); s.spud = ts.grid("held", ts.spud(77, (.049, .037, .034), 60, 96), 60, 96, ts.potato_skin(), True); s.sv = np.empty(5760 * 3, np.float32); s.spud.data.vertices.foreach_get("co", s.sv); s.sv = s.sv.reshape(-1, 3).astype(float)
         T, P = np.meshgrid(np.linspace(0, math.pi, 60), np.arange(96) * 2 * math.pi / 96, indexing="ij"); s.along = (1 - np.cos(T)) / 2; q = (P - math.pi / 2 + .10 * np.sin(T * 5 + P * 2)) / (2 * math.pi) * act.STROKES; s.sector = np.mod(np.round(q), act.STROKES)
         s.steel = ts.metal("steel", (.70, .71, .72), .20, .15); s.grip = ts.wood("grip", (.30, .10, .045), (.12, .035, .02), rough=.45); s.peel, s.pile = ts.peelings(); s.tool = []; s.moving = list(s.o.values()) + s.head + [s.spud]
     def mat(s, k, n): return s.B[k][s.names.index(n)]
@@ -47,7 +47,7 @@ def aim(S, win=WIN):
     cam = bpy.data.cameras.new("game"); co = bpy.data.objects.new("game", cam); S.collection.objects.link(co); S.camera = co; co.location = EYE; co.rotation_euler = (Vector((1.65, 0, 1.72)) - EYE).to_track_quat("-Z", "Y").to_euler(); cam.sensor_fit = "HORIZONTAL"; cam.sensor_width = 36; w = win[1] - win[0]; cam.lens = 36 / w; cam.shift_x = (win[0] + win[1]) / 2 / w; cam.shift_y = (win[2] + win[3]) / 2 / w; return co
 def reach(D):      # the part of the picture he ever gets to, dot on dot with the rest
     b, c, z = [dict(np.load(D + f)) for f in ("/skin_body.npz", "/clothes.npz", "/bones.npz")]; H = z["bones"][:, list(z["names"]).index("head")]; R = np.array(tl.place() ); V = np.array((Vector((1.65, 0, 1.72)) - EYE).to_track_quat("-Z", "Y").to_matrix().transposed()); lim = []
-    cap = np.array([ts.SKULL + ts.head_dir(a, e) * (ts.ROUND + r) for a in np.linspace(0, 6.3, 24) for e, r in ((0., .03), (.6, .03), (1.5, .02))] + [[x, .14, 1.27] for x in (-.07, .07)]); held = np.array([[.10, -.50, .42], [-.10, -.50, .42], [-.02, -.47, .22]])
+    cap = np.array([ts.SKULL + ts.head_dir(a, e) * (ts.ROUND + r) for a in np.linspace(0, 6.3, 24) for e, r in ((0., .03), (.6, .03), (1.5, .02))] + [[x, .14, 1.27] for x in (-.07, .07)] + ([np.array([0, -.072, 1.318]) + .188 * ts.head_dir(a, e) for a in np.linspace(0, 6.3, 24) for e in (0., .6, 1.1, 1.5)] if tl.MOON else [])); held = np.array([[.10, -.50, .42], [-.10, -.50, .42], [-.02, -.47, .22]])
     for k in range(act.WORK + act.LOOK): p = np.concatenate([b["body"][k], b["shoes"][k], c["tee"][k], c["dungarees"][k], cap @ H[k][:3, :3].T + H[k][:3, 3], held]); q = (p @ R[:3, :3].T + R[:3, 3] - np.array(EYE)) @ V.T; t = q[:, :2] / -q[:, 2:]; lim.append(np.r_[t.min(0), t.max(0)])
     lim = np.array(lim); lo, hi = lim[:, :2].min(0), lim[:, 2:].max(0); x0, x1 = int((lo[0] - U0) * PX) - 5, int((hi[0] - U0) * PX) + 6; y0, y1 = int((V1 - hi[1]) * PX) - 5, int((V1 - lo[1]) * PX) + 6; x1 += -(x1 - x0) % 4; y1 += -(y1 - y0) % 4; return x0, y0, x1, y1
 def spot(p, co=None):      # where a point of his space lands, in tangents
@@ -56,9 +56,9 @@ VIEWS = {"face": ((.42, -1.35, 1.22), (0, -.22, .93), 18), "front": ((1.1, -2.7,
 POINTS = (("feet", (0, -.6, 0)), ("cap", (0, -.1, 1.1)), ("basin", (-.62, -.34, .3)), ("sack", (1.08, 0, .3)))
 def run(Person=Boy, station=ts.station, reach=reach, views=VIEWS, points=POINTS, corner=(U0, V1, WIDE, HIGH)):
     U0, V1, WIDE, HIGH = corner; WIN = (U0, U0 + WIDE / PX, V1 - HIGH / PX, V1); A = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:]); D = A["dir"]; M = tl.place(); t0 = time.time(); yard = A.get("mode") == "yard"; objs = None
-    if yard and tl.NIGHT: tl.mixed(S, [o for o in S.objects if o.type == "LIGHT"]); next(n for n in S.world.node_tree.nodes if n.type == "BACKGROUND").inputs["Strength"].default_value = tl.MIX["sky"]
+    if yard: tl.balance(S); S.render.film_transparent = False
     if yard:        # yard.blend is open: bring him along
-        with bpy.data.libraries.load(D + "/dressed.blend") as (a, b): want = list(a.objects); b.objects = list(want)
+        with bpy.data.libraries.load(os.path.realpath(D + "/dressed.blend")) as (a, b): want = list(a.objects); b.objects = list(want)
         objs = dict(zip(want, b.objects)); [S.collection.objects.link(o) for o in objs.values()]
     boy = Person(D, objs); boy.M = M; still = station() + ([boy.pile] if boy.pile else [])
     for o in still + boy.moving: o.matrix_world = M @ o.matrix_world

@@ -16,6 +16,8 @@ uniform float dim = 1.0;
 uniform float rows = 1.0;                                             // how many rows of machines stand on the terrace
 const vec2 SUN = vec2(3.93, 2.32);                                    // where the sun is, in tangents: far outside, up on the right
 const vec2 MID = vec2(0.8, 0.5);                                      // the middle of the terrace (x, z)
+const vec2 STAGE = vec2(0.15, -19.9);                                 // World.HEAVEN_STAGE (x, z), and the round of marble it stands on, beyond the balustrade (tools/heaven.py, landing)
+const vec2 LAND = vec2(0.15, -24.0);
 varying vec3 wp;
 varying vec3 gain;
 
@@ -51,11 +53,12 @@ void fragment() {
 	// the machines keep the sky off the marble at their feet
 	// where the ray meets the marble, or the balustrade round it: worked out exactly, because the relief is too coarse for that
 	vec3 from = eye[3].xyz; vec2 o = from.xz - MID; float flat_ = dot(ray.xz, ray.xz), b = dot(o, ray.xz); float wall = (-b + sqrt(max(b * b - flat_ * (dot(o, o) - 169.0), 0.0))) / flat_;
-	vec3 ground = from + ray * (ray.y < 0.0 ? min(wall, -from.y / ray.y) : wall); float floor_ = exp(-max(ground.y, 0.0) * 5.0) * a.a, near_by = 0.0;
-	for (int r = 0; r < 4; r++) { if (float(r) >= rows) break; float tall = 0.8 + 1.15 * float(r); vec2 d = max(abs(ground.xz - vec2(0.0, -0.9 - float(r) * 2.15)) - vec2(4.85 + 0.8 * float(r), 1.075), 0.0); near_by = max(near_by, 0.62 / (1.0 + dot(d, d) * 5.0 / (tall * tall))); }
+	vec3 ground = from + ray * (ray.y < 0.0 ? min(wall, -from.y / ray.y) : wall); vec3 over = from + ray * (-from.y / min(ray.y, -0.001)); bool land = ray.y < 0.0 && over.z < -18.0 && distance(over.xz, LAND) < 9.5 && wp.z < -15.0; if (land) ground = over;      // not what stands in front of it: the roses on the balustrade
+	float floor_ = exp(-max(land ? wp.y : ground.y, 0.0) * 5.0) * a.a, near_by = 0.0;
+	for (int r = 0; r < 4; r++) { if (float(r) >= rows) break; float tall = 0.8 + 1.15 * float(r); vec2 d = max(abs(ground.xz - STAGE - vec2(0.0, -0.9 - float(r) * 2.15)) - vec2(4.85 + 0.8 * float(r), 1.075), 0.0); near_by = max(near_by, 0.62 / (1.0 + dot(d, d) * 5.0 / (tall * tall))); }
 	sky *= 1.0 - near_by * floor_;
 	// mist that comes over the balustrade and thins out towards the middle
-	float rim = smoothstep(7.0, 13.4, length(ground.xz - MID)); vec2 g = ground.xz * 0.055; float m = texture(noise_tex, g + vec2(-TIME * 0.0062, TIME * 0.0020)).r * 0.62 + texture(noise_tex, g * 2.9 + vec2(-TIME * 0.0150, -TIME * 0.0040)).g * 0.38; m = smoothstep(0.43, 0.72, m) * rim * 0.50 * floor_;
+	float rim = land ? smoothstep(6.0, 9.4, distance(ground.xz, LAND)) : smoothstep(7.0, 13.4, length(ground.xz - MID)); vec2 g = ground.xz * 0.055; float m = texture(noise_tex, g + vec2(-TIME * 0.0062, TIME * 0.0020)).r * 0.62 + texture(noise_tex, g * 2.9 + vec2(-TIME * 0.0150, -TIME * 0.0040)).g * 0.38; m = smoothstep(0.43, 0.72, m) * rim * 0.50 * floor_;
 	sky = mix(sky, vec3(0.62, 0.60, 0.62), m); bright = mix(bright, vec3(0.80, 0.68, 0.50), m);
 	c = c * (1.0 - a.a) + sky;
 	// light that slants through the air, in broad shafts that come and go

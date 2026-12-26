@@ -17,8 +17,11 @@ e = np.minimum.outer(np.minimum(np.arange(H), np.arange(H)[::-1]), np.full(W, 99
 Image.fromarray(np.dstack([bits(n), (m * 255 + .5).astype(np.uint8)]), "RGBA").save(OUT + "/station.webp", quality=95, method=4, exact=True); print("covers %.0f%% of the window" % (100 * m.mean()))
 # the film
 fs = sorted(f for f in glob.glob(D + "/layer/[0-9]*.exr")); N = len(fs); first = exr(fs[0]); h, w = first["A"].shape; COLS = 16; rows = -(-N // COLS); sheet = np.zeros((rows * h, COLS * w, 4), np.uint8)
+def glass(q, a, c): l = np.dstack([np.maximum(q[k], 0) for k in "RGB"]); a = np.maximum(a, np.clip(l.max(2) / 3.2, 0, 1) * .85); return a, l / np.maximum(a, 1e-3)[..., None]
 def develop(f):
-    q = exr(f); a = np.clip(q["A"], 0, 1); c = np.dstack([q[k] for k in "RGB"]) / np.maximum(a, 1e-3)[..., None]; good = a > .35; i = nd.distance_transform_edt(~good, return_distances=False, return_indices=True); c = np.where(good[..., None], c, c[i[0], i[1]])      # colour goes on past the edge
+    q = exr(f); a = np.clip(q["A"], 0, 1); c = np.dstack([q[k] for k in "RGB"]) / np.maximum(a, 1e-3)[..., None]; good = a > .35
+    if os.environ.get("MOON"): a, c = glass(q, a, c); good = a > .02      # what a helmet mirrors is light on hardly anything
+    i = nd.distance_transform_edt(~good, return_distances=False, return_indices=True); c = np.where(good[..., None], c, c[i[0], i[1]])      # colour goes on past the edge
     return np.dstack([bits(film.negative(c.astype(np.float32))), (a * 255 + .5).astype(np.uint8)])
 from concurrent.futures import ThreadPoolExecutor
 with ThreadPoolExecutor(6) as t:

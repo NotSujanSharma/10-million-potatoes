@@ -12,7 +12,7 @@ def scaled(x, f): m = np.maximum(x.max(-1, keepdims=True), 1e-7); return x * (f(
 def light(x): return scaled(x, stretch)                                                  # from what the game keeps to real light
 def negative(y): return enc(np.clip(scaled(y, lambda m: np.interp(m, _s, _m).astype(np.float32)), 0, TOP) / TOP)      # real light -> 0..1 for a picture file
 
-if os.environ.get("NIGHT"):      # the road goes through the game's own film: light from 0 to 2, as it is
+if os.environ.get("NIGHT") or os.environ.get("HEAVEN"):      # the road and heaven go through the game's own film: light from 0 to 2, as it is
     def negative(y): y = np.maximum(y, 0); return enc(y * np.minimum(1, TOP / np.maximum(y.max(-1, keepdims=True), 1e-6)) / TOP).astype(np.float32)
 
 def develop(img, path):       # real light through Blender's film

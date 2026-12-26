@@ -12,11 +12,13 @@ var _sparks: CPUParticles3D
 var _light: OmniLight3D
 var _t := 0.0
 
-func _init(world: World, yard: ShaderMaterial, night := false) -> void:
+func _init(world: World, at := 0, yard: ShaderMaterial = null) -> void:
 	super(world); _yard = yard; id = "pan"; dir = "res://shaders/yard/pan/"; shader = "res://shaders/yard/pan.gdshader"; layer = 0
 	window = Vector4(-0.300, -0.026846, -0.059496, 0.200); box = Rect2(34.0 / 640.0, 19.0 / 608.0, 508.0 / 640.0, 416.0 / 608.0)      # tools/pan_render.py
 	work = 192; look = 96; seat = Vector3(-1.5, 0.0, -6.0)
-	if night: dir = "res://shaders/road/pan/"; lamp = 0.6; seat.z = -5.0; window = Vector4(-0.460, -0.460 + 1200.0 / 2343.0, 0.220 - 900.0 / 2343.0, 0.220); box = Rect2(366.0 / 1200.0, 93.0 / 900.0, 540.0 / 1200.0, 444.0 / 900.0); _light = OmniLight3D.new()
+	if at == 1: _sit(at, 0.6, [-0.460, 0.220, 1200, 900, 366, 93, 540, 444]); seat.z = -5.0; _light = OmniLight3D.new()
+	if at == 5: _sit(at, 1.0, [-0.300, 0.200, 848, 608, 34, 19, 508, 416])
+	if at == 6: _sit(at, 2.4, [-0.460, 0.200, 1032, 608, 409, 19, 508, 416])      # the slice of log is in the shade there
 	sign_at = Transform3D(Basis(Vector3.UP, 0.22) * Basis(Vector3.RIGHT, -0.36), Vector3(0.475, 0.128, 0.470)).translated_local(Vector3(0, 0, 0.034)); sign_size = 0.0024; fits = 2.0
 	inks = [Color(0.085, 0.036, 0.014), Color(0.36, 0.05, 0.02), Color(0.05, 0.13, 0.28), Color(0.40, 0.20, 0.01), Color(0.22, 0.04, 0.34)]      # burned in, then painted
 
