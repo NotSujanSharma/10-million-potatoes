@@ -1,9 +1,9 @@
-"""The light at Timmy's corner of the yard (or Grandma's, with WHO=grandma), so that he can be photographed without loading the whole garden: what is all around him as a panorama,
+"""The light at Timmy's corner of the yard (or Grandma's, with WHO=grandma, or where the frying pan stands, with WHO=pan, or the Tray Kid's, with WHO=kid), so that he can be photographed without loading the whole garden: what is all around him as a panorama,
 and the pattern of sun the trees let through, hung as a card across its rays. Baked from yard.blend (tools/backyard.py):
 blender -b yard.blend -P tools/timmy_light.py -- out=/tmp/timmy"""
 import bpy, math, sys, os
 from mathutils import Vector, Matrix
-PLACES = {"timmy": ((-4.2, 2.2, 0), .061, (.6, -.2, 1.)), "grandma": ((2.75, 2.25, 0), -.42, (.3, -.1, 1.1))}; AT, TURN, OFF = PLACES[os.environ.get("WHO", "timmy")]; AT = Vector(AT); BIG = 1.35 * 1.5                     # where his stool stands, which way he looks, and how big: people here are bigger than life
+PLACES = {"timmy": ((-4.2, 2.2, 0), .061, (.6, -.2, 1.)), "grandma": ((2.75, 2.25, 0), -.42, (.3, -.1, 1.1)), "pan": ((-1.5, 6.0, 0), 0., (.2, 0., .9)), "kid": ((4.2, .12, 0), 0., (.6, -.2, 1.3))}; AT, TURN, OFF = PLACES[os.environ.get("WHO", "timmy")]; AT = Vector(AT); BIG = 1.85 if os.environ.get("WHO") == "kid" else 1.35 * 1.5                     # where his stool stands, which way he looks, and how big: people here are bigger than life
 EL, AZ = math.radians(36), math.radians(-70); T = Vector((-math.sin(AZ) * math.cos(EL), math.cos(AZ) * math.cos(EL), -math.sin(EL)))     # the way the sun's rays go, as in backyard.py
 U = Vector((T.y, -T.x, 0)).normalized(); V = U.cross(T); V = V if V.z > 0 else -V; X = V.cross(-T); SIZE = 14.; MID = AT + Vector(OFF); CARD = MID - T * 3.4
 SUN = (4.6, (1., .865, .69), math.radians(.6))

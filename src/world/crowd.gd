@@ -135,6 +135,11 @@ func hand_over(from: Vector3, size := Fryer.SIZE) -> void:
 	for i in _q.size(): _q[i].face = _face(i); _q[i].way = [SPOTS[i] + _jig()]; _q[i].set_meta("wait", 0.10 + 0.13 * i)
 	_come(_q.size(), false)
 
+## The Tray Kid calls "Fries!", and whoever is not up yet looks over and hops.
+func cheer(secs: float) -> void:
+	await get_tree().create_timer(secs, false).timeout
+	for i in range(1, _q.size()): if _q[i].there(): _q[i].hop = 0.5; _q[i].gaze_to = Vector2(-0.5, 0.0); _q[i].gaze_t = 1.6
+
 func _over(at: Vector2) -> bool:      # the customer in front, their bubble, the cartons and the bell
 	var foot := cam.unproject_position(SPOTS[0] + Vector3(0, 0.3, 0)); var top := wish_pos(); var w := absf(foot.y - top.y) * 0.24
 	if Rect2(top.x - w, top.y - 100.0, w * 2.0, foot.y - top.y + 100.0).has_point(at): return true

@@ -14,6 +14,7 @@ uniform mat4 eye_inv;
 uniform vec4 window;                                          // left, right, bottom, top, in tangents
 uniform float breeze = 1.0;
 uniform float dim = 1.0;
+uniform vec4 heat = vec4(0.0);                                // hot air over the frying pan: where it starts, in tangents, how wide it is, how much of it
 varying vec3 wp;
 varying vec3 gain;
 
@@ -35,6 +36,11 @@ void fragment() {
 	float gust = smoothstep(0.30, 0.75, texture(noise_tex, p * 0.45 + vec2(-TIME * 0.035, TIME * 0.006)).r);
 	vec2 rustle = texture(noise_tex, p * 5.5 + vec2(TIME * 0.050, -TIME * 0.036)).rg - 0.5 + 0.6 * (texture(noise_tex, p * 13.0 - vec2(TIME * 0.09, TIME * 0.07)).gb - 0.5);
 	at += (rustle * vec2(0.0011, 0.0022) * (0.25 + gust) + vec2(0.0005 * gust, 0.0) * sin(TIME * 0.9 + p.x * 5.0)) * w;
+	if (heat.w > 0.0) {                                       // what lies behind it swims
+		float up = (p.y - heat.y) / (heat.z * 3.2), off = (p.x - heat.x - 0.020 * up) / (heat.z * (0.75 + 0.5 * max(up, 0.0)));
+		float hot = heat.w * exp(-off * off * 2.2) * smoothstep(-0.12, 0.10, up) * smoothstep(1.0, 0.25, up);
+		at += hot * (texture(noise_tex, vec2(p.x * 7.0 + 0.10 * sin(TIME * 1.3), p.y * 4.2 - TIME * 0.31)).rg - 0.5 + 0.5 * (texture(noise_tex, vec2(p.x * 17.0, p.y * 9.0 - TIME * 0.62)).gb - 0.5)) * vec2(0.0042, 0.0050);
+	}
 	vec3 lit = texture(day, at).rgb * 2.0, dark = min(texture(shade, at).rgb * 2.0, lit);      // raw light; the film comes after everything is drawn (tools/film.py)
 	float cloud = smoothstep(0.42, 0.72, texture(noise_tex, wp.xz * 0.011 + vec2(-TIME * 0.0032, TIME * 0.0011)).g) * smoothstep(-4.0, -13.0, wp.z);     // a cloud's shadow crossing the lawn now and then
 	gain = (lit - dark) * (1.0 - 0.38 * cloud) * past_tent(wp) * dim; ALBEDO = vec3(1.0); EMISSION = dark * dim; ROUGHNESS = 1.0;

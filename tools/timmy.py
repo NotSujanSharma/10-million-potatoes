@@ -99,7 +99,7 @@ def evaluated(o):
     dg = bpy.context.evaluated_depsgraph_get(); e = o.evaluated_get(dg); me = e.to_mesh(); v = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", v); v = v.reshape(-1, 3); m = np.array(o.matrix_world); e.to_mesh_clear(); return v @ m[:3, :3].T + m[:3, 3]
 
 # ================================================================== his clothes
-def cloth_from(b, name, keep, cuts, off, levels=1, suit="helper-tights"):
+def cloth_from(b, name, keep, cuts, off, levels=1, suit="helper-tights", both=False):
     """Cuts a garment out of the body suit that comes with the figure: `cuts` are planes that give clean edges, keep(centres) says which faces stay,
     off(points) how far it hangs off the skin. Weights come along, so that pinned parts follow the bones."""
     o = b.copy(); o.data = b.data.copy(); o.name = name; S.collection.objects.link(o); o.modifiers.clear(); o.parent = None
@@ -127,7 +127,8 @@ def cloth_from(b, name, keep, cuts, off, levels=1, suit="helper-tights"):
             for e in f.edges:
                 for g in e.link_faces:
                     if g not in seen: seen.add(g); st.append(g)
-        if len(isl) > len(best): best = isl
+        if both: best = best + isl
+        elif len(isl) > len(best): best = isl
     best = set(best); bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in best], context="FACES"); bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); bm.to_mesh(o.data); bm.free()
     r = np.empty(len(o.data.vertices) * 3, np.float32); o.data.vertices.foreach_get("co", r); a = o.data.attributes.new("rest", "FLOAT_VECTOR", "POINT"); a.data.foreach_set("vector", r); [setattr(f, "use_smooth", True) for f in o.data.polygons]; print(name, len(o.data.vertices), "points"); return o
 ARM = act.unit([.66, 0, -.75]); SH = np.array([.151, -.015, 1.106]); FLIP = np.array([-1, 1, 1])

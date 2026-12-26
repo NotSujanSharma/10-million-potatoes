@@ -1,13 +1,14 @@
-"""The cloth of Timmy's clothes, and of Grandma's. Blender's own cloth takes seconds a picture against a moving body, so this is a small solver made for the job
+"""The cloth of Timmy's clothes, of Grandma's and of the Tray Kid's. Blender's own cloth takes seconds a picture against a moving body, so this is a small solver made for the job
 (projective dynamics: springs are solved all at once, and wherever cloth lies on skin the skin is part of the same equations). Reads what `timmy.py stage=dress` wrote.
-python3 tools/timmy_cloth.py /tmp/timmy tee|dungarees [last], or /tmp/grandma skirt|cardigan"""
+python3 tools/timmy_cloth.py /tmp/timmy tee|dungarees [last], or /tmp/grandma skirt|cardigan, or /tmp/kid tee|shorts|bib|panel"""
 import sys, time, numpy as np, scipy.sparse as sp
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
 D, name = sys.argv[1], sys.argv[2]; z = np.load(D + "/skin_%s.npz" % name); w = np.load(D + "/skin_suit.npz")
 goal, tri, edge, rest, pin = z["skin"], z["tri"], z["edge"], z["rest"].astype(float), z["pin"].astype(float); suit, stri, srest = w["skin"], w["tri"], w["rest"].astype(float); last = min(int(sys.argv[3]) if len(sys.argv) > 3 else 10 ** 6, len(goal) - 1)
 P = {"tee": dict(rho=.17, stretch=30., shear=9., bend=.016, ample=1.10, gap=.0045, hug=.004, slack=.03, worn=.9, seat=False), "dungarees": dict(rho=.38, stretch=60., shear=18., bend=.10, ample=1.07, gap=.0100, hug=.010, slack=.02, worn=.85, seat=True),
-    "skirt": dict(rho=.20, stretch=40., shear=10., bend=.030, ample=1.03, gap=.0080, hug=.0015, slack=.03, worn=.45, seat=True), "cardigan": dict(rho=.36, stretch=36., shear=9., bend=.070, ample=1.04, gap=.0170, hug=.010, slack=.03, worn=.75, seat=True)}[name]; HERS = name in ("skirt", "cardigan")
+    "skirt": dict(rho=.20, stretch=40., shear=10., bend=.030, ample=1.03, gap=.0080, hug=.0015, slack=.03, worn=.45, seat=True), "cardigan": dict(rho=.36, stretch=36., shear=9., bend=.070, ample=1.04, gap=.0170, hug=.010, slack=.03, worn=.75, seat=True),
+    "shorts": dict(rho=.30, stretch=50., shear=14., bend=.060, ample=1.05, gap=.0075, hug=.006, slack=.02, worn=.80, seat=False), "bib": dict(rho=.24, stretch=60., shear=20., bend=.050, ample=1.01, gap=.0150, hug=.004, slack=.02, worn=.40, seat=False), "panel": dict(rho=.24, stretch=60., shear=16., bend=.035, ample=1.01, gap=.0170, hug=.0004, slack=.02, worn=.10, seat=False)}[name]; HERS = name in ("skirt", "cardigan")
 GAP = P["gap"] + (.0055 * np.clip((np.abs(rest[:, 0]) - .165) / .03, 0, 1) if name == "tee" else 0.)      # sleeves stand off a little
 SUB, ITER, G, SEAT, RUB = 2, 9, 9.81, .405 if HERS else .300, .5; h = 1 / 24 / SUB; n = len(rest)
 def normals(v, t):

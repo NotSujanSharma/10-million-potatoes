@@ -48,7 +48,7 @@ func _ready() -> void:
 			for k in STICKS: mi.multimesh.set_instance_transform(k, _rest[k] if h == 0 else _rest[k].translated(Vector3(0, 0.03, 0)).rotated_local(Vector3.UP, 0.3))
 		var spit := _drops(14, false); add_child(spit); spit.position = TANKS[i] + Vector3(0, -0.16, 0)
 		var burst := _drops(26, true); add_child(burst); burst.position = spit.position
-		var steam: CPUParticles3D = (get_parent() as World)._steam(); add_child(steam); steam.position = TANKS[i] + Vector3(0, 0.05, 0); steam.amount = 12; steam.lifetime = 1.7; steam.emission_sphere_radius = 0.3; steam.emitting = false; steam.gravity = Vector3(0.05, 0.5, 0)
+		var steam: CPUParticles3D = (get_parent() as World)._steam(); add_child(steam); steam.position = TANKS[i] + Vector3(0, 0.05, 0); steam.amount = 12; steam.lifetime = 1.7; steam.emission_sphere_radius = 0.3; steam.emitting = false; steam.gravity = Vector3(0.05, 0.5, 0); ((steam.mesh as QuadMesh).material as Material).render_priority = TrayKid.LAYER + 2      # it rises in front of the Tray Kid
 		_tanks.append({"node": n, "state": 0, "t": 0.0, "loads": loads, "heat": 0.0, "spit": spit, "burst": burst, "steam": steam, "jolt": 0.0})
 	for i in 6: _spare.append(_sticks()); (_spare[i] as Node3D).top_level = true; add_child(_spare[i])      # these work in the world's own coordinates
 	var card := table._mat("carton", {"print_c": "carton_c"}); var crisp := table._mat("fries", {"crust_c": "fry_c", "crust_n": "fry_n"})

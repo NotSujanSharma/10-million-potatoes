@@ -21,6 +21,9 @@ var sign_size := 0.0021
 var fits := 2.4                    # digits at full size
 var inks: Array = []               # one colour for every upgrade
 
+var shader := "res://shaders/yard/timmy.gdshader"
+var layer := 1                     # who stands further back is drawn first
+
 var _world: World
 var _mat: ShaderMaterial
 var _count: Label3D
@@ -36,13 +39,13 @@ var _dice := RandomNumberGenerator.new()
 func _init(world: World) -> void: _world = world
 
 func _ready() -> void:
-	var eye := _world.cam_base; var mat := ShaderMaterial.new(); mat.shader = load("res://shaders/yard/timmy.gdshader"); mat.render_priority = 1; _mat = mat
+	var eye := _world.cam_base; var mat := ShaderMaterial.new(); mat.shader = load(shader); mat.render_priority = layer; _mat = mat
 	mat.set_shader_parameter("station", load(dir + "station.webp")); mat.set_shader_parameter("film", load(dir + "film.webp"))
 	mat.set_shader_parameter("eye", Projection(eye)); mat.set_shader_parameter("eye_inv", Projection(eye.affine_inverse())); mat.set_shader_parameter("window", window); mat.set_shader_parameter("card", seat.z + 0.1); mat.set_shader_parameter("split", split)
 	mat.set_shader_parameter("box", Vector4(box.position.x, box.position.y, box.size.x, box.size.y))
 	var p := PlaneMesh.new(); p.size = Vector2.ONE; p.subdivide_width = 2; p.subdivide_depth = 47
 	var m := MeshInstance3D.new(); m.mesh = p; m.material_override = mat; m.custom_aabb = AABB(Vector3(-14, -2, -14), Vector3(28, 11, 17)); m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF; add_child(m)
-	var l := Label3D.new(); l.font = Look.script_; l.font_size = 132; l.pixel_size = sign_size; l.outline_size = 0; l.render_priority = 3; l.outline_render_priority = 2; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	var l := Label3D.new(); l.font = Look.script_; l.font_size = 132; l.pixel_size = sign_size; l.outline_size = 0; l.render_priority = layer + 2; l.outline_render_priority = layer + 1; l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	add_child(l); l.transform = Transform3D(Basis(Vector3.UP, turn).scaled(Vector3.ONE * BIG), seat) * sign_at; _count = l
 	_n = Game.owned[id]; _here = float(_n > 0); _f = _dice.randf() * work; _show()
 

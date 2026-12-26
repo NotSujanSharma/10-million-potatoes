@@ -477,7 +477,7 @@ func _process(dt: float) -> void:
 	_belt(dt)
 	var active := 0.0 if Game.income_avg <= 0.01 else clampf(log(1.0 + Game.income_avg) / 14.0 + 0.12, 0.1, 1.0)
 	coins.emitting = fmod(t, 1.0) < active
-	Sfx.loop_level(Sfx.sizzle, 0.0 if Game.hands.fry or Game.at_cap() else 0.10)
+	Sfx.loop_level(Sfx.sizzle, 0.0 if Game.hands.fry or Game.at_cap() else 0.10 + 0.14 * FryingPan.roar)
 	Sfx.loop_level(Sfx.boil, minf(1.0, fryer.heat * 0.72), 0.96 + 0.05 * minf(1.5, fryer.heat))
 	shake = maxf(0.0, shake - dt * 1.8)
 	final_mode = move_toward(final_mode, 1.0 if Game.at_cap() else 0.0, dt * 0.5)
