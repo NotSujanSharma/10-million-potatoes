@@ -3,7 +3,7 @@ So its enamel and steel mirror the real place, its wheels stand on the real grou
 blender -b yard.blend -P tools/cart_render.py -- art=/tmp/cart/art sims=/tmp/deepfryer out=/tmp/cart/yard/plate/ mode=plate      its corner: empty, and with its shadow and its light on the ground, wherever it rolls
 ... out=/tmp/cart/yard/layer/ mode=layer frames=0:432 [spp=64]      the film: the whole cart, with nothing behind it
 ... mode=all frames=0,280 [view=game|close|front|left|top|under|wide] [px=2343]      everything, for looking at.      Frames 0..WORK-1 are the round, LOOK follows it."""
-import bpy, sys, os, math, time, numpy as np
+import bpy, sys, os, math, time, json, numpy as np
 os.environ["WHO"] = "cart"
 from mathutils import Vector, Matrix
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); sys.dont_write_bytecode = True
@@ -76,6 +76,7 @@ VIEWS = {"close": ((-.9, -3.1, 1.75), (0, 0, .98), 36), "front": ((0, -4.2, 1.35
 def run():
     A = dict(a.split("=", 1) for a in sys.argv[sys.argv.index("--") + 1:]); mode = A.get("mode", "all"); t0 = time.time(); U0, V1, W, H = CORNER; win = (U0, U0 + W / PX, V1 - H / PX, V1); px = float(A.get("px", PX)); spp = int(A.get("spp", 64)); out = A["out"]; yard = [o for o in S.objects]
     tl.balance(S); S.render.film_transparent = False; k = Film(A); x0, y0, x1, y1 = box(k.M); print("AT box", x0, y0, x1 - x0, y1 - y0, "window", [round(v, 4) for v in win], "feet", [round(v, 3) for v in spot(k.M, (0, act.DEEP / -2, 0))], flush=True); print("STAND", [round(v, 5) for r in k.M for v in r], flush=True)
+    if mode == "layer": open(out + "at.txt", "w").write(json.dumps({"corner": CORNER, "box": (x0, y0, x1 - x0, y1 - y0), "stand": [round(v, 6) for r in k.M for v in r]}))
     def finish(): S.cycles.max_bounces = 10; S.cycles.glossy_bounces = 5; S.cycles.transmission_bounces = 4; S.cycles.transparent_max_bounces = 16; S.cycles.volume_bounces = 1; S.cycles.diffuse_bounces = 3; S.cycles.volume_max_steps = 256; S.render.use_persistent_data = True
     if mode == "plate":
         tr.aim(S, win); tr.film(S, spp, px, win, .005); finish(); S.cycles.denoising_prefilter = "ACCURATE"; k.show("work", 0, gas=False); ground = k.c.g["still"]
@@ -85,7 +86,7 @@ def run():
             [setattr(o, "hide_render", name == "empty") for o in k.all]; [setattr(o, "visible_camera", o in ground) for o in k.all]; t1 = time.time(); tl.exr(S, out + name + ".exr", True); bpy.ops.render.render(write_still=True); print("picture %s in %.0f s" % (name, time.time() - t1), flush=True)
         return
     if A.get("blur") != "all": [setattr(o.cycles, "use_motion_blur", False) for o in yard]      # what stands still need not be asked
-    S.render.use_motion_blur = True; S.render.motion_blur_shutter = .30
+    S.render.use_motion_blur = A.get("blur") != "none"; S.render.motion_blur_shutter = .30
     if mode == "layer":
         w = (U0 + x0 / PX, U0 + x1 / PX, V1 - y1 / PX, V1 - y0 / PX); tr.aim(S, w); tr.film(S, spp, px, w, float(A.get("noise", .012))); S.render.film_transparent = True; [setattr(o, "is_holdout", True) for o in yard if o.type != "LIGHT"]; [setattr(o, "visible_camera", False) for o in k.c.g["still"]]
     elif A.get("view", "game") == "game": tr.aim(S, win); tr.film(S, spp, px, win)
