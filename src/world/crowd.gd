@@ -140,7 +140,7 @@ func _over(at: Vector2) -> bool:      # the customer in front, their bubble, the
 	if fryer.frying_at(at): return false
 	var foot := cam.unproject_position(SPOTS[0] + Vector3(0, 0.3, 0)); var top := wish_pos(); var w := absf(foot.y - top.y) * 0.24
 	if Rect2(top.x - w, top.y - 100.0, w * 2.0, foot.y - top.y + 100.0).has_point(at): return true
-	var a := cam.unproject_position(Fryer.LEDGE + Vector3(-0.86, 0.60, -0.64)); var b := cam.unproject_position(Fryer.LEDGE + Vector3(0.88, -0.45, 0.76)); return Rect2(a, b - a).has_point(at)
+	var a := cam.unproject_position(Fryer.LEDGE + Vector3(-Fryer.WIDE / 2.0 - 0.015, 0.60, -0.64)); var b := cam.unproject_position(Fryer.LEDGE + Vector3(Fryer.WIDE / 2.0 + 0.035, -0.45, 0.76)); return Rect2(a, b - a).has_point(at)
 func _unhandled_input(e: InputEvent) -> void:
 	if not (e is InputEventMouseButton) or e.button_index != MOUSE_BUTTON_LEFT: return
 	if not e.pressed: _held = -1.0; return

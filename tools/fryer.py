@@ -5,7 +5,7 @@ Same coordinates as tools/table.py: Godot's, y up, from the middle of the counte
 import math, os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from table import Mesh, lathe, curve, beam, grid, rot, unit, PI
-FRYER = np.array([5.12, 0, 2.84]); LEDGE = np.array([7.025, 0, 2.84]); TOP = (1.69, 1.45)     # width and depth of the serving counter
+FRYER = np.array([4.27, 0, 2.84]); LEDGE = np.array([6.60, 0, 2.84]); TOP = (2.54, 1.45)     # width and depth of the serving counter
 TANKS = (-.455, .455); TANK = (.78, .98, .10); OIL = .80      # tank width, depth, shift to the front; oil level
 BLACK, WHITE, RED, GREEN, LABEL = range(5)                                               # paints of shaders/table/plain.gdshader
 
@@ -64,9 +64,9 @@ def body():
         for zf in (-1, 1): turned(pl, [(0, 0), (.060, 0), (.066, .010), (.058, .06), (0, .06)], 20, at + [x * (W / 2 - .15), 0, zf * (D / 2 - .15)], "y", BLACK)
     tube(pl, np.array(curve([(-.80, .10, -.70), (-.95, .06, -.74), (-1.12, .024, -.73), (-1.28, .022, -.74), (-1.36, .022, -.80), (-1.37, .020, -.89), (-1.37, -.10, -.95), (-1.37, -.45, -.94)], 6)) + at, .020, 8, BLACK)
     # ledge: painted boards, a varnished top, a bell
-    w, d, h = *TOP, .50; L = LEDGE; rbox(pl, (w - .10, h, d - .08), .006, L + [0, h / 2, -.01], None, GREEN); n = 10
+    w, d, h = *TOP, .50; L = LEDGE; rbox(pl, (w - .10, h, d - .08), .006, L + [0, h / 2, -.01], None, GREEN); n = 15
     for i in range(n): V, F, U = beam(h - .05, .030, (w - .06) / n, .008, 9); V = V @ rot((0, 0, 1), PI / 2).T; pl.add(V + L + [(i + .5 - n / 2) * (w - .06) / n, h / 2 + .012, d / 2 - .045], F, None, (GREEN, 0), True)
-    rbox(pl, (w - .02, .055, d - .02), .008, L + [0, .028, 0], None, GREEN); top = h + .032; rbox(wd, (w + .08, .062, d + .10), .014, L + [0, h + .001, .01], None, 0, .03, lambda V: np.stack([.17 + .66 * (V[:, 0] / (w + .08) + .5), .08 + .84 * (V[:, 2] / (d + .1) + .5) + V[:, 1] * .3], 1))
+    rbox(pl, (w - .02, .055, d - .02), .008, L + [0, .028, 0], None, GREEN); top = h + .032; rbox(wd, (w + .08, .062, d + .10), .014, L + [0, h + .001, .01], None, 0, .03, lambda V: np.stack([.01 + .98 * (V[:, 0] / (w + .08) + .5), .08 + .84 * (V[:, 2] / (d + .1) + .5) + V[:, 1] * .3], 1))
     b = L + [w / 2 - .17, top, d / 2 - .17]; turned(pl, [(0, 0), (.105, 0), (.108, .006), (.098, .016), (0, .018)], 40, b, "y", BLACK); turned(br, [(0, .020), (.090, .020), (.092, .024), (.088, .042), (.074, .066), (.050, .083), (.022, .090), (.010, .091), (.010, .108), (.022, .110), (.024, .118), (.014, .125), (0, .126)], 40, b)
     return st, pl, br, wd, lamps
 
@@ -77,9 +77,9 @@ def basket():
     for i in range(10): z = (i + .5) / 10 - .5; tube(m, [(x, y, z * D * (1 + (k - 1) * -y / H)) for x, y in U], .0075, 5, 0, False, False)
     for i in range(8): x = (i + .5) / 8 - .5; tube(m, [(x * W * (1 + (k - 1) * -y / H), y, z * D / W) for z, y in U], .0075, 5, 0, False, False)
     for y, r in ((0, .017), (-.10, .0075), (-.20, .0075), (-.30, .0075)): s = 1 + (k - 1) * -y / H; tube(m, np.insert(rr(W * s, D * s, c), 1, y, axis=1), r, 8 if y == 0 else 5, 0, True)
-    for s in (-1, 1): tube(m, curve([(s * .13, -.12, D / 2 * .975), (s * .125, .015, D / 2 + .012), (s * .085, .10, D / 2 + .10), (s * .026, .175, D / 2 + .24), (s * .020, .20, D / 2 + .36)], 6), .0135, 8)
+    for s in (-1, 1): tube(m, curve([(s * .13, -.12, D / 2 * .975), (s * .128, .015, D / 2 + .008), (s * .122, .15, D / 2 + .014), (s * .105, .27, D / 2 + .055), (s * .065, .325, D / 2 + .15), (s * .024, .332, D / 2 + .26), (s * .020, .332, D / 2 + .36)], 6), .0135, 8)      # steeply up: down in the oil it has to clear the clip of the clipboard
     for s in (-1, 1): tube(m, curve([(s * .16, 0, -D / 2), (s * .16, .05, -D / 2 - .03), (s * .16, .055, -D / 2 - .075), (s * .16, .01, -D / 2 - .085)], 5), .0125, 8)                              # hooks for the rail
-    P = curve([(0, .192, D / 2 + .30), (0, .212, D / 2 + .40), (0, .226, D / 2 + .55), (0, .232, D / 2 + .72)], 5); n = len(P); T = np.linspace(0, 1, n); V = []; seg = 14; a = np.arange(seg) / seg * 2 * PI
+    P = curve([(0, .328, D / 2 + .30), (0, .335, D / 2 + .40), (0, .338, D / 2 + .55), (0, .334, D / 2 + .72)], 5); n = len(P); T = np.linspace(0, 1, n); V = []; seg = 14; a = np.arange(seg) / seg * 2 * PI
     for p, t in zip(P, T): r = .040 * (1 + .16 * math.sin(t * PI * 1.0) - .10 * (t > .9)) * (.55 if t in (0, 1) else 1); V.append(np.array(p) + np.stack([np.cos(a) * r * 1.12, np.sin(a) * r * .86, a * 0], 1))
     g.add(np.concatenate(V), grid(seg, n, True) + [tuple(range(seg))[::-1], tuple(range((n - 1) * seg, n * seg))], None, (RED, 0), True); return m, g
 

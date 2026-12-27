@@ -4,7 +4,7 @@ render_mode shadows_disabled;
 #include "res://shaders/table/table.gdshaderinc"
 uniform vec2 boil = vec2(0.0);              // how hard each tank fries
 uniform vec2 hit = vec2(9.0);               // seconds since something went in
-uniform vec3 middle = vec3(4.665, 5.575, 2.94);   // where the tanks are, left, right and how far back, set by fryer.gd
+uniform vec3 middle = vec3(3.815, 4.725, 2.94);   // where the tanks are, left, right and how far back, set by fryer.gd
 varying vec2 at;                            // 0..1 across the tank
 varying flat int tank;
 void vertex() { wp = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz; tank = UV2.x > 0.5 ? 1 : 0; at = UV; }

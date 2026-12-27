@@ -3,17 +3,18 @@ class_name Fryer extends Node3D
 ## potato leaps off the board, is cut into sticks in the air, drops into a basket, fries, and is tipped into cartons on the ledge.
 ## Fryer, ledge and oil stand in models/table.glb; the baskets, sticks and cartons that move come from models/fryer.glb (tools/fryer.py).
 
-const AT := Vector3(5.12, 0.5, 2.84)       # as FRYER and LEDGE in tools/fryer.py
-const LEDGE := Vector3(7.025, 1.032, 2.84)
+const AT := Vector3(4.27, 0.5, 2.84)       # as FRYER, LEDGE and TOP in tools/fryer.py
+const LEDGE := Vector3(6.60, 1.032, 2.84)
+const WIDE := 2.54
 const TANKS := [Vector3(-0.455, 0.985, 0.10), Vector3(0.455, 0.985, 0.10)]   # middle of a basket's rim while it is down
 const HANG := Vector3(0, 0.29, -0.035)     # from there up to the rail it drains on
-const POUR := Vector3(1.12, 1.88, -0.12)
+const POUR := Vector3(1.50, 1.88, -0.12)
 const STICKS := 58
 const THIN := 0.72         # they are cut finer than the stick in the model
 const CUT := 0.34          # seconds after leaving the board
 const LAND := 0.74
 const LIFT := 0.95         # a basket comes up this long before Game counts it as done
-const ROOM := 11           # cartons on the ledge, as in Game.SHELF
+const ROOM := 17           # cartons on the ledge, as in Game.SHELF
 
 var hero: Hero
 var cam: Camera3D
@@ -56,7 +57,7 @@ func _ready() -> void:
 		var c := Node3D.new()
 		for p in [["pack_card", card], ["pack_fries", crisp]]: var m := MeshInstance3D.new(); m.mesh = part.call(p[0]); m.material_override = p[1]; c.add_child(m)
 		add_child(c); c.top_level = true; c.visible = false; c.scale = Vector3.ONE * SIZE
-		if i < ROOM: c.global_position = _slot(i); c.rotation.y = [0.12, -0.08, 0.05, -0.14, 0.10, -0.04, 0.09, -0.11, 0.06, 0.13, -0.07][i]
+		if i < ROOM: c.global_position = _slot(i); c.rotation.y = [0.12, -0.08, 0.05, -0.14, 0.10, -0.04, 0.09, -0.11, 0.06, 0.13, -0.07, 0.08, -0.10, 0.04, -0.06, 0.11, -0.09][i]
 		_shelf.append(c)
 	kit.free()
 	_oil = table.parts.oil.material_override; _oil.set_shader_parameter("middle", Vector3(AT.x + TANKS[0].x, AT.x + TANKS[1].x, AT.z + TANKS[0].z))
@@ -67,9 +68,9 @@ func _ready() -> void:
 
 const SIZE := 0.84
 func _slot(n: int) -> Vector3: return LEDGE + SLOTS[n]
-const SLOTS := [Vector3(-0.13, 0, 0.45), Vector3(0.26, 0, 0.47), Vector3(-0.52, 0, 0.44),       # three rows, the front one shares its place with the bell
-	Vector3(-0.12, 0, 0.0), Vector3(0.27, 0, 0.02), Vector3(-0.51, 0, 0.01), Vector3(0.65, 0, 0.02),
-	Vector3(-0.13, 0, -0.45), Vector3(0.26, 0, -0.43), Vector3(-0.52, 0, -0.44), Vector3(0.64, 0, -0.44)]
+const SLOTS := [Vector3(-0.15, 0, 0.45), Vector3(0.24, 0, 0.47), Vector3(-0.54, 0, 0.44), Vector3(-0.93, 0, 0.46), Vector3(0.63, 0, 0.45),       # three rows, the front one shares its place with the bell
+	Vector3(-0.15, 0, 0.0), Vector3(0.25, 0, 0.02), Vector3(-0.53, 0, 0.01), Vector3(-0.93, 0, 0.0), Vector3(0.63, 0, 0.02), Vector3(1.02, 0, 0.0),
+	Vector3(-0.15, 0, -0.45), Vector3(0.24, 0, -0.43), Vector3(-0.54, 0, -0.44), Vector3(-0.93, 0, -0.43), Vector3(0.62, 0, -0.44), Vector3(1.01, 0, -0.43)]
 
 func _sticks() -> MultiMeshInstance3D:
 	var mm := MultiMesh.new(); mm.transform_format = MultiMesh.TRANSFORM_3D; mm.use_custom_data = true; mm.mesh = _stick; mm.instance_count = STICKS
