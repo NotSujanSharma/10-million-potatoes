@@ -1,4 +1,4 @@
-"""Synthesises every sound in the game from scratch. usage: audio.py [sfx|kitchen|factory|space|finale|peeling|counter ...]"""
+"""Synthesises every sound in the game from scratch. usage: audio.py [sfx|kitchen|factory|space|finale|peeling|counter|menu ...]"""
 import numpy as np, subprocess, sys, os, wave
 SR = 44100; OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "audio")
 rng = np.random.default_rng(7)
@@ -166,5 +166,16 @@ def counter():   # the fryer, the cartons and the till: things that happen an ar
     x = bell(2637, 1.1, 4.2) + .5 * bell(2637 * 1.004, 1.1, 4.6); save("ding", fade(x + .25 * noise(1.1, 2000, 9000) * env(len(x), .0004, 260), .0008, .2), .45)
     # the shop: a board on runners
     d = .36; n = int(d * SR); t = T(d); x = noise(d, 180, 1500) * np.sin(np.pi * np.clip(t / .27, 0, 1)) ** .8 * .5 * (1 + .35 * np.sin(2 * np.pi * 41 * t)); put(x, sweep(150, 70, .09, 38) + .5 * noise(.09, 400, 2500) * env(int(.09 * SR), .001, 60), .25, 1.); save("drawer", fade(x), .6)
+def menu():   # the main menu: a fry sliding in its carton, a bite, and the whole picture being peeled off
+    n = int(.085 * SR); x = noise(.085, 1500, 7000) * env(n, .003, 42) * .7
+    for a in rng.integers(0, n - 260, 9): x[a:a + 260] += rng.uniform(.3, 1.) * rng.standard_normal(260) * np.exp(-np.arange(260) / 28)
+    save("fry", fade(filt(x, 900, 8000)), .42)
+    n = int(.26 * SR); x = sweep(210, 80, .26, 30) * .55; t = T(.26)
+    for k in range(70): a = int(min(.2, rng.exponential(.045)) * SR); w = int(rng.integers(120, 700)); x[a:a + w] += rng.uniform(.25, 1.6) * np.exp(-a / SR * 9) * rng.standard_normal(w) * np.exp(-np.arange(w) / (w * .16))
+    save("crunch", fade(filt(x, 130, 7500), .0008, .04), .8)
+    d = .46; n = int(d * SR); t = T(d); x = noise(d, 700, 6000) * np.sin(np.pi * np.clip(t / d, 0, 1)) ** .7 * (.7 + .3 * np.sin(2 * np.pi * 37 * t)) * (.6 + .8 * t / d)
+    for a in rng.integers(0, n - 400, 90): x[a:a + 400] += rng.uniform(.3, 1.5) * rng.standard_normal(400) * np.exp(-np.arange(400) / 45) * np.sin(np.pi * a / n)
+    save("strip", fade(filt(x, 400, 8000), .01, .07), .62)
+
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ["sfx", "kitchen", "factory", "space", "finale", "peeling", "counter"]: globals()[n]()
+    for n in sys.argv[1:] or ["sfx", "kitchen", "factory", "space", "finale", "peeling", "counter", "menu"]: globals()[n]()

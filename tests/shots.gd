@@ -114,9 +114,9 @@ func shot(j: String) -> void:
 			Game.reset_all(); Game.reset_done.emit(); await wait(30); Game.tutorial = 2; Game.cash = 16.0; await wait(80); await snap("guide_timmy")
 			main.world.clipboard.hang(); await wait(90); await snap("guide_hung"); main.world.clipboard.hang(); Game.buy("timmy"); Game.cash = 30.0; await wait(90); await snap("guide_crew")
 		"letter": state(int(p[1])); main.hud.modals.letter(int(p[1])); await wait(30); await snap(j); main.hud.modals.close()
-		"title":   # the opening screen, with a save already in progress
+		"title":   # the main menu; title:0:settings opens one of its screens. tests/menu.gd has all of them
 			state(int(p[1])); var ti := Title.new(); ti.hud = main.hud; main.hud.title = ti; main.hud.root.add_child(ti); main.hud.root.move_child(ti, main.hud.modals.get_index()); ti.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT); await wait(60); await snap(j)
-			if p.size() > 2: ti.open(); await wait(int(p[2])); await snap(j + "_open")
+			if p.size() > 2: ti.open(p[2]); await wait(60); await snap(j)
 			main.hud.title = null; if is_instance_valid(ti): ti.queue_free()
 		"move": state(int(p[1])); main.hud._on_era(int(p[1]) + 1); await get_tree().create_timer(1.3).timeout; await snap(j); await get_tree().create_timer(3.4).timeout; await snap(j + "_letter"); print("MOVE to %d: %s" % [int(p[1]) + 1, Data.PLACES[main.world.place].name]); main.hud.modals.close()
 		"offline": state(3); main.hud.modals.offline({"secs": 27400.0, "peeled": 48210.0, "cash": 1.26e6, "pct": 0.5}); await wait(60); await snap(j); main.hud.modals.close()

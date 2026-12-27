@@ -44,11 +44,11 @@ func _ready() -> void:
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_MOUSE_PASSTHROUGH, true)   # the real pointer must not disturb the simulated one
 	DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true); seed(5); print("user dir ", OS.get_user_data_dir())
 	if OS.get_cmdline_user_args().has("part=save"): await part_save(); return
-	ok(not FileAccess.file_exists(Game.SAVE), "starts with no save"); main = load("res://main.tscn").instantiate(); add_child(main); await wait(0.8); var shop: Shop = main.hud.shop; var g := Game
-	ok(main.hud.title != null and not main.hud.modals.is_open(), "the shop starts shut")
-	await peel(0.8, func(): return false); ok(g.stats.hand == 0 and main.world.hero.progress() < 0.01 if main.world.hero.has_method("progress") else g.stats.hand == 0, "no peeling through the shutter")
-	await tap("Settings"); ok(main.hud.modals.is_open(), "settings open from the title"); await tap("Done"); ok(not main.hud.modals.is_open(), "and close again")
-	await tap("Open the shop"); await wait(2.4); ok(main.hud.title == null, "the shutter rolls up")
+	ok(Game.latest() == -1, "starts with no save"); main = load("res://main.tscn").instantiate(); add_child(main); await wait(0.8); var shop: Shop = main.hud.shop; var g := Game
+	ok(main.hud.title != null and not main.hud.modals.is_open(), "the main menu comes first")
+	await peel(0.8, func(): return false); ok(g.stats.hand == 0 and main.world.hero.progress() < 0.01 if main.world.hero.has_method("progress") else g.stats.hand == 0, "no peeling through the menu")
+	await wait(1.0)
+	await tap("New game"); await wait(4.2); ok(main.hud.title == null, "the menu is peeled off")
 	ok(main.hud.modals.is_open(), "the Baron's letter opens a new game"); await tap("Start peeling"); ok(not main.hud.modals.is_open(), "letter closes")
 	if OS.get_cmdline_user_args().has("part=2"): await part2(); return
 	await peel(14.0, func(): return g.stats.hand >= 2); ok(g.stats.hand >= 2, "peeled %d potatoes by dragging" % g.stats.hand); ok(g.cash == 0.0, "nothing sells itself yet")
@@ -97,7 +97,7 @@ func part2() -> void:
 	await wait(0.5); await big("perk:fund"); ok(g.perk("fund") == 1, "bought a perk"); await big("close"); await wait(0.5)
 	g.check_achievements(); var price: float = g.price / (1.0 + 0.01 * g.ach.size()); g.add_peeled(300); await wait(1.7); print("  price x%.3f, place %d, shutter %.2f, letter %s" % [g.price / (1.0 + 0.01 * g.ach.size()) / price, main.world.place, main.hud.shutter.shut, main.hud.modals.is_open()]); ok(g.era == 1 and is_equal_approx(g.price / (1.0 + 0.01 * g.ach.size()), price * 1.25) and main.world.place == World.YARD and main.hud.shutter.shut == 0.0 and main.hud.modals.is_open(), "the first letter comes, fries sell for more, and nobody moves"); await tap("Back to work")
 	g.stats.total = 74990.0; g.era = 2; g.recalc(); g.add_peeled(20); await wait(4.4); ok(g.era == 3 and main.world.place == World.ROAD and main.hud.modals.is_open(), "moved to %s, letter arrived, %s" % [Data.PLACES[g.place()].name, fps()]); await tap("Back to work")
-	g.save_game(); var before := g.to_dict(); g.reset_all(); g.load_game(); print("  saved %s / era %d / perks %s, loaded %s / %d / %s" % [before.stats.total, before.era, before.perks, g.stats.total, g.era, g.perks]); ok(g.stats.total == before.stats.total and g.era == 3 and g.perk("fund") == 1, "save file restores from disk"); ok(g.settings.hung, "and remembers where the clipboard was"); g.settings.hung = false
+	g.save_game(); var before := g.to_dict(); g.reset_all(); g.load_slot(g.slot); print("  saved %s / era %d / perks %s, loaded %s / %d / %s" % [before.stats.total, before.era, before.perks, g.stats.total, g.era, g.perks]); ok(g.stats.total == before.stats.total and g.era == 3 and g.perk("fund") == 1, "save file restores from disk"); ok(g.settings.hung, "and remembers where the clipboard was"); g.settings.hung = false
 	g.era = 5; g.recalc(); g.stats.total = Data.GOAL - 100; main.world.set_place(World.MOON); g.add_peeled(500); await wait(0.5); await tap("Pick up the peeler"); ok(main.world.hero.spud == "last", "the last potato is on the board"); await wait(0.6)
 	await peel(14.0, func(): return g.finished); ok(g.finished and g.stats.total >= Data.GOAL, "peeled the last potato by hand"); await wait(4.6); ok(main.hud.modals.is_open() and find("Read the Baron") != null and main.world.place == World.HEAVEN, "ending screen, Golden Dimension, %s" % fps())
 	await tap("Read the Baron"); await tap("Back to work"); await peel(8.0, func(): return g.stats.total > Data.GOAL + 1); ok(g.stats.total > Data.GOAL, "endless mode keeps counting (%s)" % g.commas(g.stats.total))
@@ -105,10 +105,12 @@ func part2() -> void:
 
 ## Opens an existing save. Put a COPY of save.json in the temporary data folder first, never the real one.
 func part_save() -> void:
-	var raw: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Game.SAVE)); var g := Game; main = load("res://main.tscn").instantiate(); add_child(main); await wait(1.2); await shot("title")
-	ok(g.stats.total >= raw.stats.total and g.era == int(raw.era) and g.stats.prestiges == raw.stats.prestiges, "save loads: %s potatoes, %s, %d franchises" % [g.commas(g.stats.total), Data.PLACES[g.place()].name, g.stats.prestiges])
+	var raw: Dictionary = Game._slot_dict(0); var g := Game; main = load("res://main.tscn").instantiate(); add_child(main); await wait(2.4); await shot("title")
+	ok(g.stats.total >= raw.stats.total and g.era >= int(raw.era) and g.stats.prestiges == raw.stats.prestiges, "save loads: %s potatoes, %s, %d franchises" % [g.commas(g.stats.total), Data.PLACES[g.place()].name, g.stats.prestiges])
 	ok(g.ups.size() == raw.ups.size() and g.spuds.size() == raw.spuds.size() and g.ach.size() >= raw.ach.size(), "%d upgrades, %d varieties, %d awards" % [g.ups.size(), g.spuds.size(), g.ach.size()])
-	await tap("Open the shop"); await wait(2.6); await shot("open"); var b := find("Nice work"); if b: await tap("Nice work"); ok(not main.hud.modals.is_open(), "receipt closes")
+	await tap("Continue"); await wait(4.2); await shot("open"); var b := find("Nice work"); if b: await tap("Nice work")
+	if find("Back to work"): await tap("Back to work")      # a milestone passed while away
+	ok(not main.hud.modals.is_open(), "receipt closes")
 	await wait(0.5); await shot("play"); main.hud.show_shop(true); await wait(0.6)
 	for t in ["shop", "franchise", "dex", "awards"]: main.hud.shop.show_tab(t); await wait(0.25); await shot(t)
 	done()

@@ -25,6 +25,7 @@ func _ready() -> void:
 
 func is_open() -> bool: return visible
 func close() -> void: _next()
+func clear() -> void: _queue.clear(); _next()
 func _open(build: Callable) -> void:
 	_queue.append(build)
 	if not visible: _next()
@@ -50,6 +51,7 @@ func _next() -> void:
 func _unhandled_key_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
 		if visible: close()
+		elif hud.title != null: hud.title.back()
 		elif hud.shop_open: hud.show_shop(false)
 		else: settings()
 		get_viewport().set_input_as_handled()
@@ -258,8 +260,9 @@ func settings() -> void:
 		b.add_child(msg)
 		var bs := Look.hbox(12)
 		b.add_child(bs)
+		bs.add_child(Look.button("Main menu", func(): hud.leave(), Look.QUIET, 18))
 		bs.add_child(Look.button("Save and quit", func(): Game.save_game(); get_tree().quit(), Look.QUIET, 18))
-		var y := Look.button("Back to the potatoes" if hud.title == null else "Done", func(): Game.save_game(); close(), Look.PRIMARY, 20)
+		var y := Look.button("Back to the potatoes", func(): Game.save_game(); close(), Look.PRIMARY, 20)
 		y.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bs.add_child(y))
 
@@ -270,7 +273,7 @@ func wipe() -> void:
 		b.add_child(Look.wrap("All %s potatoes, every franchise, perk and award will be gone. This cannot be undone." % Game.commas(Game.total()), 19))
 		var bs := Look.hbox(12)
 		b.add_child(bs)
-		bs.add_child(Look.button("Erase it all", func(): Game.wipe(); close(); if hud.title == null: letter(0), Look.DANGER, 18))
+		bs.add_child(Look.button("Erase it all", func(): Game.wipe(); close(); letter(0), Look.DANGER, 18))
 		var y := Look.button("Keep my potatoes", close, Look.PRIMARY, 20)
 		y.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		bs.add_child(y))

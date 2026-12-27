@@ -22,7 +22,9 @@ signal basket_out(i: int, portions: float)                             # and com
 signal served(portions: float, paid: float, tip: bool)                 # you sold fries over the counter
 signal cleared(cartons: int, paid: float)                              # the crew took what you left standing there
 
-const SAVE := "user://save.json"
+const SLOTS := 3
+const SETTINGS := "user://settings.json"   # belongs to the player, not to a save
+const OLD_NAME := "Ten Million Potatoes"   # what the game was called, and so the folder its one save is in
 const PRESTIGE_BASE := 2.5e5
 const FRY_SECS := 3.6     # one basket in the counter fryer, from the board to golden
 const BASKET := 4.0       # potatoes it holds when they come from the crew's pile
@@ -32,6 +34,8 @@ const PATIENCE := 5.0     # seconds a carton waits for you before the crew may t
 const SHELF := 11         # cartons on the counter
 const UNLIMITED := 1e300  # the purse while settings.cheat is on: purchases cost nothing and real_cash is left alone
 var headless_sim := false
+var slot := -1            # the save this game belongs to, 0 to 2; -1 before the first one
+var playing := false      # false while the main menu is up: time stands still and nothing is written
 
 # --- run state (cleared by franchising)
 var real_cash := 0.0
@@ -91,7 +95,8 @@ func _ready() -> void:
 	if DisplayServer.get_name() == "headless" or OS.get_cmdline_user_args().has("--nosave"):
 		headless_sim = true
 	else:
-		load_game()
+		_adopt(); _load_settings()
+		if latest() >= 0: load_slot(latest())      # so that the menu has the right place behind it
 
 func reset_all() -> void:
 	stats = {"total": 0.0, "hand": 0.0, "speedy": 0.0, "frenzies": 0.0, "earned": 0.0, "sold": 0.0, "golden": 0.0, "orders": 0.0, "prestiges": 0.0, "hot_fail": 0.0, "played": 0.0, "finish_time": 0.0}
@@ -209,6 +214,7 @@ func recalc() -> void:
 # ------------------------------------------------------------------ simulation
 func _process(dt: float) -> void:
 	if headless_sim and DisplayServer.get_name() == "headless": return
+	if not playing and not headless_sim: return
 	tick(minf(dt, 1.0))
 	_save_t += dt
 	if _save_t > 15.0: _save_t = 0.0; save_game()
@@ -486,7 +492,7 @@ func from_dict(d: Dictionary) -> bool:
 	for k in d.get("ups", []): if Data.upgrades().has(k): ups[k] = true
 	for k in d.get("ach", []): ach[k] = true
 	for k in d.get("spuds", {}): if Data.SPUDS.has(k): spuds[k] = int(d.spuds[k])
-	for k in d.get("settings", {}): if settings.has(k): settings[k] = d.settings[k]
+	for k in OF_SAVE: settings[k] = bool(d.get("settings", {}).get(k, false))
 	for k in d.get("cooldowns", {}): cooldowns[k] = float(d.cooldowns[k])
 	cash = float(d.get("cash", 0)); backlog = float(d.get("backlog", 0)); fries = float(d.get("fries", 0)); run_earned = float(d.get("run_earned", 0))
 	spud_points = int(d.get("spud_points", 0)); spud_total = int(d.get("spud_total", 0)); era = clampi(int(d.get("era", 0)), 0, Data.ERAS.size() - 1)
@@ -502,21 +508,72 @@ func offline(secs: float) -> Dictionary:
 	for i in 60: produce(t * k / 60.0)
 	return {"secs": secs, "counted": t, "cash": real_cash - c0, "peeled": stats.total - p0, "pct": k}
 
-func save_game() -> void:
-	if headless_sim: return
-	var tmp := SAVE + ".tmp"
-	var f := FileAccess.open(tmp, FileAccess.WRITE)
+const OF_SAVE := ["cheat", "hung"]   # the two settings that go with a save
+func path(i: int) -> String: return "user://save_%d.json" % (i + 1)
+func _read(p: String) -> Dictionary:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(p)) if FileAccess.file_exists(p) else null
+	return d if d is Dictionary else {}
+## Writes beside the old file first, so that a crash never leaves half a save.
+func _write(p: String, d: Dictionary, backup: bool) -> void:
+	var f := FileAccess.open(p + ".tmp", FileAccess.WRITE)
 	if f == null: return
-	f.store_string(JSON.stringify(to_dict(), "", true, true)); f.close()
-	var dir := DirAccess.open("user://")
-	if FileAccess.file_exists(SAVE): dir.copy(SAVE, SAVE + ".bak")
-	dir.rename(tmp, SAVE)
+	f.store_string(JSON.stringify(d, "", true, true)); f.close()
+	if backup and FileAccess.file_exists(p): DirAccess.copy_absolute(p, p + ".bak")
+	DirAccess.rename_absolute(p + ".tmp", p)
 
-func load_game() -> void:
-	for p in [SAVE, SAVE + ".bak"]:
-		if not FileAccess.file_exists(p): continue
-		var d = JSON.parse_string(FileAccess.get_file_as_string(p))
-		if d is Dictionary and from_dict(d): return
+func save_game() -> void:
+	if headless_sim or not playing or slot < 0: return
+	_write(path(slot), to_dict(), true); save_settings()
+func save_settings() -> void:
+	if headless_sim: return
+	var s := settings.duplicate(); for k in OF_SAVE: s.erase(k)
+	_write(SETTINGS, s, false)
+func _load_settings() -> void:
+	var d := _read(SETTINGS)
+	for k in d: if settings.has(k): settings[k] = d[k]
+
+func _slot_dict(i: int) -> Dictionary:
+	for p in [path(i), path(i) + ".bak"]:
+		var d := _read(p)
+		if d.has("v") and d.get("stats") is Dictionary and d.get("owned") is Dictionary: return d
+	return {}
+func load_slot(i: int) -> bool: slot = i; return from_dict(_slot_dict(i))
+## What the menu says about a slot; empty if nothing is in it.
+func peek(i: int) -> Dictionary:
+	var d := _slot_dict(i)
+	if d.is_empty(): return {}
+	return {"place": int(Data.ERAS[clampi(int(d.get("era", 0)), 0, Data.ERAS.size() - 1)].place), "played": float(d.stats.get("played", 0.0)), "time": float(d.get("time", 0.0))}
+## The slot played last, or -1 if there is no save at all.
+func latest() -> int:
+	var best := -1; var at := -1.0
+	for i in SLOTS:
+		var p := peek(i)
+		if p and p.time > at: best = i; at = p.time
+	return best
+func free_slot() -> int:
+	for i in SLOTS: if peek(i).is_empty(): return i
+	return -1
+func play_slot(i: int) -> bool:
+	if not load_slot(i): return false
+	playing = true; reset_done.emit(); return true
+func new_game(i: int) -> void:
+	for k in OF_SAVE: settings[k] = false
+	reset_all(); offline_report = {}; slot = i; playing = true; save_game(); reset_done.emit()
+func erase_slot(i: int) -> void:
+	for p in [path(i), path(i) + ".bak"]: if FileAccess.file_exists(p): DirAccess.remove_absolute(p)
+	if slot == i: slot = -1
+## The first start under the new name: takes over the save and the settings of the game when it had another name and only one save. The old files stay where they are.
+func _adopt() -> void:
+	if FileAccess.file_exists(SETTINGS): return
+	for dir in ["user://", OS.get_user_data_dir().get_base_dir().path_join(OLD_NAME) + "/"]:
+		var found := false
+		for x in ["", ".bak"]:
+			if FileAccess.file_exists(dir + "save.json" + x) and not FileAccess.file_exists(path(0) + x): DirAccess.copy_absolute(dir + "save.json" + x, path(0) + x); found = true
+		if found:
+			var d := _slot_dict(0).get("settings", {}) as Dictionary
+			for k in d: if settings.has(k): settings[k] = d[k]
+			break
+	save_settings()
 
 func export_string() -> String: return "SPUD1:" + Marshalls.utf8_to_base64(JSON.stringify(to_dict(), "", true, true))
 func import_string(s: String) -> bool:
@@ -527,7 +584,7 @@ func import_string(s: String) -> bool:
 	if not (d is Dictionary and from_dict(d)): return false
 	save_game(); reset_done.emit(); return true
 func wipe() -> void:
-	var s := settings.duplicate(); reset_all(); settings = s; save_game(); reset_done.emit()
+	reset_all(); save_game(); reset_done.emit()
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST: save_game()

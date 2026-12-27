@@ -1,4 +1,4 @@
-"""Draws ui/logo.png: sign-painted lettering from the font outlines, warped, with a block shade and potatoes for O's.
+"""Draws ui/logo.png: sign-painted lettering from the font outlines, warped, with a block shade and a ribbon of peel. An O in the big word would become a potato.
 Run: python3 tools/logo.py"""
 import math, os
 import numpy as np
@@ -38,9 +38,9 @@ def extrude(m, n, dx, dy):
 img = Image.new("RGBA", (W * SS, H * SS), (0, 0, 0, 0))
 def lay(m, col): img.paste(Image.new("RGBA", img.size, col), (0, 0), m)
 
-# ---- POTATOES: tall in the middle, tight at the ends
-S = .32; SX = .243; cx, base = W / 2, 560; track = 3
-word = "POTATOES"; total = sum(adv(c) * SX + track for c in word) - track; FW = total; cap = 681 * S
+# ---- PEEL: tall in the middle, tight at the ends
+S = .36; SX = .40; cx, base = W / 2, 560; track = 3
+word = "PEEL"; total = sum(adv(c) * SX + track for c in word) - track; FW = total; cap = 681 * S
 def warp(x, y):
     k = math.cos(math.pi * x / FW * .92); y = y - cap / 2; y *= 1 + .42 * k; return cx + x, base - cap / 2 - y - 26 * k
 letters, spuds, x = [], [], -total / 2
@@ -59,8 +59,8 @@ def spud(cx_, r, seed):
 shapes = [spud(a, r, 1.3 + i * 2.1) for i, (a, r) in enumerate(spuds)]
 sm = mask(shapes); every = ImageChops.lighter(big, sm)
 
-# ---- TEN MILLION on an arc above
-T = "TEN MILLION"; s2 = .112; tr = 13; wid = sum(adv(c) * s2 + tr for c in T) - tr; R = 1500.; small = []; x = -wid / 2; top = 178
+# ---- ONE MORE on an arc above
+T = "ONE MORE"; s2 = .165; tr = 15; wid = sum(adv(c) * s2 + tr for c in T) - tr; R = 1500.; small = []; x = -wid / 2; top = 178
 for c in T:
     a = adv(c) * s2; mid = x + a / 2; th = mid / R
     if c != " ":

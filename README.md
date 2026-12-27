@@ -1,10 +1,10 @@
-# Ten Million Potatoes
+# One More Peel
 
 You bet Baron von Frittenberg that you could peel ten million potatoes. Peel them, fry them, sell the fries, win the bet.
 
 ## Play
 
-- Standalone (Linux): run `dist/ten-million-potatoes.x86_64` (keep the `.pck` file next to it).
+- Standalone (Linux): run `dist/one-more-peel.x86_64` (keep the `.pck` file next to it).
 - From source: open this folder in Godot 4.8 and press F5, or run `godot --path .`
 
 Hold the left mouse button and drag across the potato to peel it. Right-drag spins it. Peeled potatoes jump into the fryer by themselves.
@@ -13,7 +13,9 @@ Cartons you leave on the counter for more than five seconds are taken along by t
 The shop is the clipboard that leans on the fryer. A click on a line buys, holding it goes on buying, the tabs change the page. "Hang" hangs it on a thread at the top of the screen, facing you, and "Put back" returns it to the counter. A click anywhere else on it, or B or Tab, picks it up: that one has everything, with franchise, Spud-dex and awards. Esc puts it down, and otherwise opens the menu.
 At first you do everything by hand. Cousin Timmy takes over the peeling, the Frying Pan the frying and the Tray Kid the selling, each from the moment you hire them.
 For testing, Settings has "Money (cheat): Unlimited": everything in the shop is free, and your real money comes back when you switch it off.
-The game saves every 15 seconds and when you quit, to `user://save.json` (on Linux, `~/.local/share/godot/app_userdata/Ten Million Potatoes/`).
+The main menu is a carton of fries. On the first start it has New game, Settings and Quit; once there is a save, Continue and Load game as well. Mouse, arrow keys and Enter, or a controller; Esc goes back.
+There are three save slots. The game saves every 15 seconds and when you leave, to `user://save_1.json` to `save_3.json`; the settings are in `user://settings.json` (on Linux, `~/.local/share/godot/app_userdata/One More Peel/`).
+The game used to be called Ten Million Potatoes and had a single save. The first start under the new name copies that one into slot 1 and leaves the old folder alone (`_adopt` in `src/game.gd`).
 
 ## Layout
 
@@ -39,9 +41,10 @@ The game saves every 15 seconds and when you quit, to `user://save.json` (on Lin
 | `src/ui/parts.gd` | The shop fittings: bulbs, stages, receipts, enamel pins, roller shutter, the clipboard's thread |
 | `src/world/clipboard.gd` | The clipboard on the counter and on its thread, and the small sheet printed on it. Shape, surfaces and its path-traced light, once leaning and once hanging, come from `tools/clipboard.py`; the shaders are `shaders/table/clip_*.gdshader`. The counter's light is measured with and without it |
 | `src/ui/shop.gd` | The clipboard picked up: a path-traced photograph (`ui/clipboard.webp`), and everything on it printed into its paper by `shaders/ink.gdshader`. `paper.gd` is what both share: buying from a spot on a sheet, holding it down, what an upgrade does in two words |
-| `src/ui/` (rest) | Title screen, HUD, dialogs |
+| `src/ui/title.gd` | The main menu and its screens. `FULL` and `FIRST` say which fry lies where, with saves and without. `menu_parts.gd` is what they are made of: fries on springs that can be bitten, salt, the sticker that always has one more under it, and the peeler that takes the menu off the game |
+| `src/ui/` (rest) | HUD, dialogs |
 | `shaders/` | Potato skin and flesh, the cut map, peel, peeler, everything on the counter (`table/`), sky, painted props, terraces, menu board, shutter slats |
-| `ui/`, `icons/` | Logo, one-colour glyphs, rendered shop icons |
+| `ui/`, `icons/` | The main menu's pictures (`ui/menu`), logo, one-colour glyphs, rendered shop icons |
 | `tools/` | Blender scripts for every model, Python scripts for sound, music, logo, glyphs and app icon |
 | `tests/` | Logic test, play test, balance bot, screenshots, peeling close-ups and timings, counter close-ups, fryer and queue films, icon renderer |
 
@@ -80,6 +83,7 @@ tools/heaven.sh   # heaven behind the last location: grows the clouds, builds th
 blender -b --factory-startup -P tools/bulbs.py -- /tmp/bulbs && python3 tools/bulbs_grade.py /tmp/bulbs ui   # the glass bulbs of the counter
 blender -b --factory-startup -P tools/stages.py -- /tmp/stages OPTIX && python3 tools/stages_grade.py /tmp/stages ui   # potato, raw sticks and carton beside the money
 blender -b --factory-startup -P tools/scroll.py -- /tmp/scroll && python3 tools/scroll_grade.py /tmp/scroll ui   # the potato peel that news is written on
+blender -b --factory-startup -P tools/menu.py -- /tmp/menu OPTIX && python3 tools/menu_grade.py /tmp/menu ui/menu   # the fries, the carton and the peeler of the main menu, and the words burnt into them. A minute on a graphics card
 python3 tools/glyphs.py && python3 tools/logo.py
 godot --headless --path . --import
 godot --path . res://tests/icons.tscn -- --nosave && python3 tools/appicon.py
@@ -94,6 +98,7 @@ godot --headless --path . res://tests/logic.tscn
 godot --headless --path . res://tests/balance.tscn -- skill=0.6 first=6
 XDG_DATA_HOME=$(mktemp -d) godot --path . res://tests/play.tscn -- part=1
 XDG_DATA_HOME=$(mktemp -d) godot --path . res://tests/play.tscn -- part=2
+XDG_DATA_HOME=$(mktemp -d) godot --path . res://tests/menu.tscn -- part=1   # the main menu, the slots, the settings; part=2 the save of the old name. out=/dir takes pictures
 ```
 
 For work on the peeling itself, `tests/peel.tscn` films strokes up close (`film:russet:wiggle`), measures frame time (`cost:1`) and how long a potato takes (`pace:0:40`), and checks that slow strokes always finish one (`lazy:red:30`) and that no peel lies about for more than three seconds (`gone`). The options are at the top of `tests/peel.gd`.
@@ -127,6 +132,6 @@ Presets are in `export_presets.cfg`. They need Godot's export templates (Editor 
 Models, sound, music, logo and glyphs are generated by the scripts in `tools/`.
 The bodies, skin, eyes, brows and shoes of Cousin Timmy, Grandma and the Tray Kid start from MakeHuman's CC0 figure and assets (makehumancommunity.org), through MPFB for Blender.
 The stones, burned ground, bark and rust round the frying pan are scans from Poly Haven (polyhaven.com, CC0). So is the propane bottle beside the deep fryer.
-Typefaces: Baloo 2 (on the clipboard; Latin letters only), Fira Sans, Fira Sans Condensed and Fira Mono (SIL Open Font License), TeX Gyre Bonum and TeX Gyre Chorus (GUST Font License). The licences are in `fonts/`.
+Typefaces: Bowlby One and Schibsted Grotesk (in the main menu), Baloo 2 (on the clipboard; Latin letters only), Fira Sans, Fira Sans Condensed and Fira Mono (SIL Open Font License), TeX Gyre Bonum and TeX Gyre Chorus (GUST Font License). The licences are in `fonts/`.
 The soil, bootprints, wheel tracks and rocks of the Moon are scans from Poly Haven (CC0). The lunar module, the Z-2 space suit and the ground at Mons Hadley come from NASA 3D Resources.
 The Earth above the Moon: maps by Solar System Scope (solarsystemscope.com), CC BY 4.0, scaled down and lit by the game.

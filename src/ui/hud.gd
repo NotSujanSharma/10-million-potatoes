@@ -35,6 +35,9 @@ var _thread: Parts.Twine
 var _wish: Parts.Wish
 var shop_open := false
 var _taught := false
+var _late := -1            # a milestone, and the last potato, reached while the shop was closed: they wait until the menu is gone
+var _late_last := false
+var _move: Tween            # a move, a letter on its way or the ending
 
 func _ready() -> void:
 	layer = 5
@@ -93,14 +96,11 @@ func _ready() -> void:
 	_moving.offset_left = 90
 	_moving.offset_right = -90
 	shutter.set_shut(0.0)
-	title = Title.new()
-	title.hud = self
-	root.add_child(title)
-	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	modals = Modals.new()
 	modals.hud = self
 	root.add_child(modals)
 	modals.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_show_title()
 	_wire()
 	_shown_cash = Game.real_cash
 	counter.jump(Game.total())
@@ -108,13 +108,34 @@ func _ready() -> void:
 	if Game.headless_sim or OS.get_cmdline_user_args().has("--notitle"):
 		title.queue_free()
 		title = null
+		Game.playing = true; Game.slot = maxi(Game.slot, 0)
 		opened()
 
-## The shutter is up: say what happened while it was down.
+func _show_title() -> void:
+	title = Title.new()
+	title.hud = self
+	root.add_child(title)
+	root.move_child(title, modals.get_index())
+	title.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+## Back to the main menu, with the game saved.
+func leave() -> void:
+	if title != null: return
+	Game.save_game(); Game.playing = false; _late = -1; _late_last = false
+	if _move: _move.kill()
+	shutter.set_shut(0.0); _curtain.color.a = 0.0; _toast_q.clear(); show_shop(false); modals.clear()
+	for t in _toasts.get_children(): t.queue_free()
+	_show_title()
+	title.modulate.a = 0.0; title.create_tween().tween_property(title, "modulate:a", 1.0, 0.18)
+
+## The menu is gone: say what happened while you were away.
 func opened() -> void:
 	if Game.headless_sim: return
 	if Game.offline_report.size() and Game.offline_report.cash > 0.0: modals.offline(Game.offline_report)
 	elif Game.total() < 1.0: modals.letter(0)
+	if _late >= 0: modals.letter(_late)
+	if _late_last: modals.last_potato()
+	_late = -1; _late_last = false
 
 func play_center() -> float: return root.size.x / 2.0
 
@@ -161,7 +182,9 @@ func _wire() -> void:
 		Sfx.play("prestige")
 		world.celebrate()
 		_shown_cash = Game.real_cash)
-	Game.final_ready.connect(func(): Sfx.music("finale"); banner("The last potato", 3.0); modals.last_potato())
+	Game.final_ready.connect(func():
+		if title != null: _late_last = true; return
+		Sfx.music("finale"); banner("The last potato", 3.0); modals.last_potato())
 	Game.finished_game.connect(_finale)
 	Game.reset_done.connect(func(): _shown_cash = Game.real_cash; counter.jump(Game.total()); _refresh())
 
@@ -404,13 +427,14 @@ func banner(t: String, hold: float) -> void:
 
 ## A milestone: a letter from the Baron. Now and then it is moving day as well, and the shutter comes down with the new address painted on it.
 func _on_era(e: int) -> void:
+	if title != null: _late = e; return      # loading a save moves the shop by itself
 	if not Data.moves(e):
 		Sfx.play("era"); world.celebrate()
-		var wait := create_tween(); wait.tween_interval(1.0); wait.tween_callback(func(): modals.letter(e))
+		var wait := create_tween(); _move = wait; wait.tween_interval(1.0); wait.tween_callback(func(): modals.letter(e))
 		return
 	_moving.text = Data.PLACES[Data.ERAS[e].place].name
 	Sfx.play("shutter")
-	var tw := shutter.roll(1.0, 0.75)
+	var tw := shutter.roll(1.0, 0.75); _move = tw
 	tw.tween_callback(func(): world.set_place(Data.ERAS[e].place); world.shake = 0.6; Sfx.play("era"))
 	tw.tween_interval(1.0)
 	tw.tween_callback(func(): Sfx.play("shutter", 1.15, -3))
@@ -423,7 +447,7 @@ func _finale() -> void:
 	Sfx.music("")
 	world.shake = 1.6
 	world.celebrate()
-	var tw := create_tween()
+	var tw := create_tween(); _move = tw
 	tw.tween_interval(0.7)
 	tw.tween_property(_curtain, "color:a", 1.0, 1.2)
 	tw.tween_callback(func(): world.set_place(World.HEAVEN); world.refresh_all(); Sfx.music("finale"); Sfx.play("prestige"))
