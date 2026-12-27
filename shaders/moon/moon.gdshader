@@ -12,7 +12,7 @@ uniform mat4 eye;                                             // where the photo
 uniform mat4 eye_inv;
 uniform vec4 window;                                          // left, right, bottom, top, in tangents
 uniform vec3 to_sun;                                          // seen from the camera
-uniform vec3 globe = vec3(0.41, 0.468, 0.046);                // where the Earth stands and how big it is, in tangents
+uniform vec3 globe = vec3(0.655, 0.425, 0.046);               // where the Earth stands and how big it is, in tangents: in the clear sky between the dish and the menu's sign
 uniform float beacon = 1.0;
 uniform float dim = 1.0;
 varying vec3 wp;

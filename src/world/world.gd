@@ -64,8 +64,7 @@ var _lifted := {}             # cartons taken off it: number -> how far along th
 var flyers: Array = []
 var shake := 0.0
 var cam_base: Transform3D
-const SEE := 52.0            # how wide the camera looks, in degrees from top to bottom. It stays that way, however much the business grows
-const SEE_MOON := 58.5       # the Earth has to be in the picture
+const SEE := 52.0            # how wide the camera looks, in degrees from top to bottom. It stays that way in every place, however much the business grows
 var t := 0.0
 var coins: CPUParticles3D
 var confetti: CPUParticles3D
@@ -488,7 +487,7 @@ func _process(dt: float) -> void:
 	fill.light_energy = (0.0 if place in OPEN else 0.9) + 1.8 * final_mode      # nobody holds a lamp over the potato out in the garden
 	var s := shake * shake * 0.12 * float(Game.settings.shake)
 	var sway := Vector3(sin(t * 0.31) * 0.05, sin(t * 0.43) * 0.03, 0)
-	var see := SEE if place != MOON else SEE_MOON; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
+	var see := SEE; var vs := get_viewport().get_visible_rect().size; var slim := maxf(1.0, (16.0 / 9.0) / maxf(0.5, vs.x / maxf(1.0, vs.y)))
 	see = rad_to_deg(2.0 * atan(tan(deg_to_rad(see) / 2.0) * slim))      # on a squarer screen the fryer and the queue still fit
 	cam.fov = see
 	cam.transform = cam_base
