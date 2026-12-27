@@ -19,15 +19,6 @@ const HEAVEN_STAGE := Vector3(0.15, 0.0, -19.9)      # in heaven on a round of i
 const OPEN := [YARD, MOON]     # places under the open sky, where the light comes from the place itself: see Backyard.light()
 const STAGE_LAYER := -6        # what is see-through on it is drawn first: cars pass in front (roadside.gd)
 
-## The Fry Cart stands on the ground in all of them, among the crew and well behind them: where, how far it is turned, how big.
-const CART := [
-	{at = Vector3(6.1, 0.0, -13.2), turn = -0.20, size = 1.6},      # on the lawn between the ramps and the house, where the garden table is
-	{at = Vector3(7.6, 0.0, -20.4), turn = -0.20, size = 1.7},      # across the road under the sign, level with the front ramp: the card the cars pass on is in front of both (roadside.gd)
-	{at = Vector3(5.5, 0.0, -14.0), turn = -0.20, size = 1.6},      # under the billboard, clear of the rover (MoonWay)
-	{at = Vector3(0.55, 0.0, -6.8), turn = 0.15, size = 1.4},      # between the pan and Grandma
-]
-const CART_INKS := [Color("f4f1e6"), Color("e8965f"), Color("9fd0dc"), Color("f6be3b"), Color("b896ff")]      # its number, one for every upgrade
-
 ## Light and construction per place. `face/alt/top/lip` dress the terraces, `shade` tints occlusion.
 const LOOK := [
 	{sky = ["7fb0c4", "e9dcc0", "8d6a45"], stars = 0.0, sun = "ffefd9", power = 1.464, dir = Vector3(-36, -70, 0), amb = "b4c6dc", amb_e = 1.0, haze = "b8c6d2", haze_d = 0.0,      # the sun of tools/backyard.py, 4.6 / pi strong; the rest of the light comes from the yard itself (backyard.gd)
@@ -166,12 +157,12 @@ func _prop(model: String, pos := Vector3.ZERO) -> Node3D:
 	return n
 
 static func tier_y(row: int) -> float: return TIER_H + row * TIER_STEP
-func row_of(id: String) -> int: return Game.of_kind(Data.BUILDINGS[id][0]).find(id) / 2 - 1      # -1: on the ground, with a place of its own (sitter.gd, waiter.gd, CART)
+func row_of(id: String) -> int: return Game.of_kind(Data.BUILDINGS[id][0]).find(id) / 2 - 1      # -1: on the ground, with a place of its own (sitter.gd, waiter.gd)
 
 func slot_pos(id: String) -> Vector3:
 	var k: String = Data.BUILDINGS[id][0]
 	var i := Game.of_kind(k).find(id)
-	if id == "cart": return CART[maxi(place, 0)].at
+	if id == "cart": return FryCart.STANDS[maxi(place, 0)].origin
 	var row := maxi(row_of(id), 0)
 	var zone := Data.KINDS.find(k)
 	var sp := 1.31 * (1.145 + 0.145 * row)
@@ -184,7 +175,6 @@ func sits_out(id: String) -> bool: return id == "tray" or id in Backyard.OUT    
 func _place_stage() -> void:
 	for r in ROWS: var at := Vector3(0, 0, -0.9 - r * TIER_D) + stage_at(); terraces[r].position.x = at.x; terraces[r].position.z = at.z
 	for id in slots: slots[id].root.position = slot_pos(id)
-	var c: Dictionary = CART[place]; slots.cart.root.basis = Basis(Vector3.UP, c.turn).scaled(Vector3.ONE * c.size)
 
 func _build_stage() -> void:
 	for r in ROWS:
@@ -291,10 +281,10 @@ func _make_slot(id: String) -> void:
 	ped.mesh = cy
 	ped.position.y = 0.016
 	root.add_child(ped)
-	# the count lives on an enamel plate screwed to the lip of the terrace, or hanging under the cart like a number plate
+	# the count lives on an enamel plate screwed to the lip of the terrace
 	var plate: Node3D = load("res://models/plate.glb").instantiate()
 	PropMat.apply(plate)
-	plate.position = Vector3(0, -0.15, TIER_D * 0.5 / root.scale.z + 0.02) if row >= 0 else Vector3(0, 0.19, 0.30)
+	plate.position = Vector3(0, -0.15, TIER_D * 0.5 / root.scale.z + 0.02) 
 	root.add_child(plate)
 	var l := Label3D.new()
 	l.font = Look.display
@@ -327,7 +317,7 @@ func refresh(id: String, pop: bool) -> void:
 	if s.model == null:
 		var m: Node3D = load("res://models/%s.glb" % id).instantiate()
 		PropMat.apply(m)
-		m.position.y = 0.034 if row_of(id) >= 0 else 0.0
+		m.position.y = 0.034
 		root.add_child(m)
 		s.model = m
 		anim.add(m, randf() * 5.0)
@@ -345,8 +335,7 @@ func refresh(id: String, pop: bool) -> void:
 			m.emission_enabled = true
 			m.emission = c
 			m.emission_energy_multiplier = 0.25 if tier == 3 else 0.9
-		s.ped.material_override = m; s.ped.visible = id != "cart"
-		if id == "cart": s.label.modulate = CART_INKS[tier]
+		s.ped.material_override = m
 	if pop:
 		var tw := create_tween()
 		s.model.scale = Vector3(1.18, 0.76, 1.18) if n > 1 else Vector3(0.1, 0.1, 0.1)

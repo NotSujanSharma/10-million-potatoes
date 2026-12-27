@@ -90,7 +90,7 @@ func part2() -> void:
 	var g := Game; g.tutorial = 9
 	var w: World = main.world; var view: float = w.cam.fov; var same := true; ok(not w.terraces.any(func(r): return r.visible), "no ramps before there are machines")
 	for id in ["cart", "drill", "line", "singularity"]: g.owned[id] = 1; g.bought.emit("building", id); await wait(0.5); same = same and w.cam.fov == view and w.terraces.filter(func(r): return r.visible).size() == w.row_of(id) + 1
-	ok(same and w.slots.cart.root.visible and w.slots.cart.root.position == World.CART[World.YARD].at, "the cart stands on the ground, three ramps rise, and the view stays at %.1f degrees" % w.cam.fov)
+	var c: Node = w.env_node.find_children("*", "FryCart", true, false).front() if w.env_node else null; ok(same and c != null and c.visible and not w.slots.cart.root.visible, "the cart stands on the ground, three ramps rise, and the view stays at %.1f degrees" % w.cam.fov)
 	for id in ["cart", "drill", "line", "singularity"]: g.owned[id] = 0
 	w.refresh_all()
 	g.earn(3e7); g.settings.hung = true; await click(main.world.clipboard.seen(Vector2(621, -60))); await wait(0.6); await big("tab:franchise"); await wait(0.1); await big("go"); ok(main.hud.modals.is_open(), "franchise asks first"); await tap("Open it"); ok(g.stats.prestiges == 1 and g.spud_points > 0, "franchise opened, %d Golden Spuds" % g.spud_points)

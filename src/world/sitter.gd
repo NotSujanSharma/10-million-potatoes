@@ -10,7 +10,7 @@ const FPS := 24.0
 const BIG := 1.35 * 1.5            # people here are bigger than life
 const DOTS := 2343.0               # of a picture for every tangent
 const PLACES := ["yard", "road", "moon", "heaven"]      # their folders, in the order of Data.PLACES
-const PICTURES := ["timmy/station.webp", "timmy/film.webp", "grandma/station.webp", "grandma/film.webp", "pan/station.webp", "pan/film.webp", "pan/glow.webp", "deepfryer/station.webp", "deepfryer/film.webp", "deepfryer/flame.webp", "deepfryer/glow.webp"]
+const PICTURES := ["timmy/station.webp", "timmy/film.webp", "grandma/station.webp", "grandma/film.webp", "pan/station.webp", "pan/film.webp", "pan/glow.webp", "deepfryer/station.webp", "deepfryer/film.webp", "deepfryer/flame.webp", "deepfryer/glow.webp", "cart/station.webp", "cart/film.webp"]
 
 var id := ""                       # who it is, in Data.BUILDINGS
 var dir := ""                      # where the pictures are
@@ -45,7 +45,10 @@ var _dice := RandomNumberGenerator.new()
 func _init(world: World) -> void: _world = world
 
 ## Everybody who is out there, for a location to add. `yard` is the material of the backyard, whose air shimmers over the fire.
-static func crew(world: World, at: int, yard: ShaderMaterial = null) -> Array[Sitter]: return [FryingPan.new(world, at, yard), DeepFryer.new(world, at), Timmy.new(world, at), Grandma.new(world, at)]
+static func crew(world: World, at: int, yard: ShaderMaterial = null) -> Array[Sitter]:
+	var all: Array[Sitter] = [FryingPan.new(world, at, yard), DeepFryer.new(world, at), Timmy.new(world, at), Grandma.new(world, at)]
+	if ResourceLoader.exists(_folder(at) + "cart/film.webp"): all.push_front(FryCart.new(world, at))      # not filmed everywhere yet
+	return all
 ## Their pictures, called one location earlier like those of the place itself.
 static func fetch(at: int) -> void:
 	for f in PICTURES: if ResourceLoader.exists(_folder(at) + f): ResourceLoader.load_threaded_request(_folder(at) + f)

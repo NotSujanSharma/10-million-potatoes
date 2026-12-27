@@ -7,7 +7,7 @@ class_name Backyard extends Node3D
 const DIR := "res://shaders/yard/"
 const WINDOW := Vector4(-1.72, 1.72, -0.26, 0.78)       # what the pictures cover: left, right, bottom, top in tangents
 const SOFT := RenderingServer.SHADOW_QUALITY_SOFT_LOW
-const OUT := ["timmy", "grandma", "pan", "deepfryer"]  # they are out here, not on the stage with the machines
+const OUT := ["timmy", "grandma", "pan", "deepfryer", "cart"]  # they are out here, not on the stage with the machines
 const DIM := 0.75                  # how far the lights go down for the last potato
 const FLOWERS := [Vector3(-9.0, 1.15, -7.2), Vector3(-13.6, 1.2, -14.5), Vector3(12.4, 1.35, -9.9), Vector3(-4.0, 1.1, -26.5), Vector3(9.0, 0.9, -9.4)]
 

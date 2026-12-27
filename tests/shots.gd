@@ -69,11 +69,11 @@ func shot(j: String) -> void:
 		"tent":   # tent:<rows of machines>, the backyard with that many ramps; add a name to hide the interface
 			state(0); for r in 3: main.world.terraces[r].visible = r < int(p[1])
 			main.hud.visible = p.size() < 3; await get_tree().create_timer(2.0).timeout; await snap(j); main.hud.visible = true
-		"cart":   # cart:<milestone>:<x>:<z>:<turn>:<size>, the Fry Cart tried out somewhere else, with all the machines there are
+		"cart":   # cart:<milestone>[:<frame>...], the Fry Cart with everybody else there is; the frames are those after a push
 			state(int(p[1])); for id in Data.BUILDINGS: Game.owned[id] = maxi(Game.owned[id], 7)
-			Game.recalc(); main.world.refresh_all(); main.hud.visible = false
-			if p.size() > 2: var r: Node3D = main.world.slots.cart.root; r.position = Vector3(float(p[2]), 0, float(p[3])); r.basis = Basis(Vector3.UP, float(p[4])).scaled(Vector3.ONE * float(p[5]))
-			await get_tree().create_timer(1.5).timeout; await snap(j); main.hud.visible = true
+			Game.recalc(); main.world.refresh_all(); main.hud.visible = false; await get_tree().create_timer(1.5).timeout; await snap("cart:" + p[1])
+			for f in p.slice(2): var c: FryCart = main.world.env_node.find_children("*", "FryCart", true, false)[0]; c.set_process(false); c._clip = 1; c._f = float(f); c._fade = 0.0; c._show(); await wait(2); await snap("cart:%s:%s" % [p[1], f])
+			main.hud.visible = true
 		"skates":   # skates:<milestone>:<frames>, the Tray Kid on roller skates
 			state(int(p[1])); Game.ups["tray_1"] = true; Game.recalc(); Game.reset_done.emit(); main.hud.visible = false; await wait(int(p[2])); print("SKATES ", main.world.waiter.film.skates, " ", main.world.waiter.film._worn); await snap(j); main.hud.visible = true
 		"rows":   # rows:<milestone>:<rows>, that many rows of machines on the stage
